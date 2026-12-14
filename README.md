@@ -1,8 +1,10 @@
 ![Terra Palette · 泰拉拾色](guide/banner.svg)
 
-[English](README.en.md) · [Windows 上手指南](guide/WINDOWS.md) · [本地色库](guide/ASSETS.md) · [更新记录](CHANGELOG.md)
+[English](README.en.md) · [Windows 上手指南](guide/WINDOWS.md) · [本地色库](guide/ASSETS.md) · [增量更新与恢复](guide/UPDATES.md) · [更新记录](CHANGELOG.md)
 
 # Terra Palette · 泰拉拾色
+
+本地候选版本 **v0.2.0-beta.1**
 
 一张傍晚拍的车窗照，最像哪位干员的哪套配色？也可以反过来，带着一套喜欢的颜色出门，用五张照片把它拼回来。
 
@@ -23,6 +25,12 @@ macOS 或 Linux 使用 `python3 tools/preview.py --demo`。不需要安装第三
 3. 选「用这套寻色」，用示例相册或自己的 5–20 张照片完成「五色寻访」。每张照片最多占一个色位。
 4. 给照片起个标题，生成 PNG 明信片。刷新前记得保存。
 
+## 本地素材更新
+
+双击 `Update-Assets.cmd`，选 **1** 检查上游版本和变动，选 **3** 从有权使用的本地目录导入。工具先预演，确认后只处理新增、变化或受损的文件。选 **6** 校验，选 **7** 恢复上次备份。每日启动检查可在 **8** 开启，默认关闭。在线检查只读取公开元数据，不自动下载游戏图片。
+
+更新工具使用 Python 3.11+ 和项目独立的 Pillow 环境，取色使用 Node.js 24。普通预览沿用原启动方式。详见[初次更新指南](guide/UPDATES.md)。
+
 ## 工作原理
 
 - 照片最长边缩小到 144 像素采样，用 OKLab 空间的 K-means 提取至多五个代表色。照片不足五种颜色时仍能计算。
@@ -39,6 +47,8 @@ macOS 或 Linux 使用 `python3 tools/preview.py --demo`。不需要安装第三
 | `docs/app.js`、`poster.js` | 页面交互和 Canvas 明信片 |
 | `docs/catalog.js`、`emblems.js`、`examples/` | 演示数据、纸鹤图形及示例风景 |
 | `tools/preview.py` | 仅监听本机的预览服务器，可挂载本地数据 |
+| `tools/update_assets.py`、`asset_sources.py`、`asset_store.py` | 更新菜单、来源映射、差异校验、备份与恢复 |
+| `tools/build_palettes.cjs` | 复用网页算法为透明立绘生成配色 |
 | `tools/check_repo.py` | 检查即将提交的文件、演示色库和忽略规则 |
 | `.github/workflows/check.yml` | 自动检查项目，不会自行开启网站发布 |
 
@@ -50,6 +60,9 @@ macOS 或 Linux 使用 `python3 tools/preview.py --demo`。不需要安装第三
 py -3 tools/check_repo.py
 py -3 tools/test_preview.py
 node tools/check.cjs
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe tools/test_updates.py
 ```
 
 新增文件时先确认其用途和分享范围，再更新 `tools/check_repo.py` 中的文件清单。准备部署时，静态站点目录是 `docs/`。本地 JSON 和 WebP 文件不会由静态托管代码加载。

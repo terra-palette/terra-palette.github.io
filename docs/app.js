@@ -366,7 +366,15 @@ const sourceInfo=`
 <p class="references"><a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">明日方舟官网</a>
 <a href="https://github.com/Kengxxiao/ArknightsGameData" target="_blank" rel="noopener noreferrer">游戏数据参考</a>
 <a href="https://github.com/yuanyan3060/ArknightsGameResource" target="_blank" rel="noopener noreferrer">美术资源参考</a></p>`
+function archiveInfo(){
+  const missing=data.filter(o=>!o.hasFace).length+variants.filter(v=>!v.hasArt).length
+  const status=!LOCAL_MODE?'内置演示图形':missing?'缺少 '+missing+' 张图片':'文件齐全'
+  const info=[['干员数量',data.length.toLocaleString('en-US')],['立绘配色',variants.length.toLocaleString('en-US')],
+    ['素材状态',status],['数据版本',ARCHIVE_INFO.version||'未记录'],['最近更新',ARCHIVE_INFO.updatedAt||'未记录']]
+  return `<h3>DATA ARCHIVE</h3><dl class="archiveInfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
+}
 $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
+${archiveInfo()}
 <h3>照片匹配</h3>
 <p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
 <h3>五色寻访</h3>

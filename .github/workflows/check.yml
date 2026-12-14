@@ -23,4 +23,10 @@ jobs:
       - name: Test palettes, extraction and photo assignment
         run: |
           for source in docs/*.js; do node --check "$source"; done
+          node --check tools/build_palettes.cjs
           node tools/check.cjs
+      - name: Exercise offline imports and recovery in isolated directories
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python tools/test_updates.py

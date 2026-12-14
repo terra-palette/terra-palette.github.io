@@ -7,6 +7,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CORE = {
+    "Update-Assets.cmd", "requirements.txt", "guide/UPDATES.md",
+    "tools/update_assets.py", "tools/asset_sources.py", "tools/asset_store.py",
+    "tools/build_palettes.cjs", "tools/test_updates.py",
     ".gitattributes", ".gitignore", ".github/workflows/check.yml", "README.md",
     "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
     "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/colors.js",
@@ -17,6 +20,9 @@ CORE = {
 }
 EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
 PRIVATE = ("Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
+           "local-assets/faces/test.webp", ".terra-updates/backups/manifest.json",
+           ".terra-updates/state.json", "asset-import/character_table.json", ".venv/pyvenv.cfg",
+           "private/qa/test.json", "tools/__pycache__/preview.pyc",
            "photos/example.jpg", ".openai/hosting.json", "dist/palettes.js")
 
 

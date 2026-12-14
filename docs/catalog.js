@@ -1,5 +1,6 @@
 // Synthetic fixture. Local data is served in memory and never written here.
 const LOCAL_MODE = false
+const ARCHIVE_INFO = {}
 const FEATURED = []
 const OPERATORS = [
   {"id":"demo_01","n":"汐灯","en":"Tidelight","job":"先锋","no":"TP01","skins":[{"key":"demo_01_0","title":"蓝港","line":"原色","by":"Terra Palette","type":"初始","p":[["#1A253D",0.25],["#25547C",0.24],["#319DB8",0.22],["#75E5E5",0.17],["#FFE7A2",0.12]]},{"key":"demo_01_1","title":"日落码头","line":"变奏","by":"Terra Palette","type":"时装","p":[["#302234",0.25],["#79394E",0.24],["#E46448",0.22],["#FABE74",0.17],["#FFF2C2",0.12]]}]},

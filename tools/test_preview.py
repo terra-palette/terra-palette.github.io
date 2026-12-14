@@ -45,6 +45,7 @@ class PreviewTests(unittest.TestCase):
                 with self.assertRaises(HTTPError) as error:
                     fetch(denied)
                 self.assertEqual(error.exception.code, 404)
+                error.exception.close()
 
     def test_overlay(self):
         with TemporaryDirectory() as tmp:
@@ -53,7 +54,8 @@ class PreviewTests(unittest.TestCase):
             original = (preview.WEB / "catalog.js").read_bytes()
             row = json.loads(original.decode().split("const OPERATORS = ")[-1])[0]
             row["n"] = "test operator"
-            data = {"format": "terra-palette-1", "operators": [row]}
+            row["skins"][0].pop("by")
+            data = {"format": "terra-palette-1", "operators": [row], "version": "check-01"}
             path.write_text(json.dumps(data), encoding="utf-8")
             key = row["skins"][0]["key"]
             (root / "art").mkdir()
@@ -63,9 +65,13 @@ class PreviewTests(unittest.TestCase):
                 self.assertIn(b"LOCAL_MODE = true", loaded)
                 self.assertIn(b"test operator", loaded)
                 self.assertIn(b'"hasArt":true', loaded)
+                self.assertIn(b'"hasArt":false', loaded)
+                self.assertIn(b'const ARCHIVE_INFO = {"version": "check-01"}', loaded)
                 self.assertEqual(fetch("art/" + key + ".webp"), b"test")
-                with self.assertRaises(HTTPError):
-                    fetch("external.json")
+                for resource in ("external.json", ".terra-updates/state.json", "asset-import/catalog.json"):
+                    with self.assertRaises(HTTPError) as error:
+                        fetch(resource)
+                    error.exception.close()
             self.assertEqual(original, (preview.WEB / "catalog.js").read_bytes())
             row["skins"][0]["key"] = "../bad"
             path.write_text(json.dumps(data), encoding="utf-8")
