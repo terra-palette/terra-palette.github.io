@@ -50,3 +50,16 @@ for(let i=0;i<=20;i++){
   pool.push({id: i, p: ops[(i*13)%ops.length].p})
 }
 console.log('Monochrome, transparency, greedy trap, 0–20 photos, no repeats and non-increasing cost OK')
+
+const build=require('./build_palettes.cjs')
+for(const rgb of [[0,0,0],[255,255,255],[134,135,134],[90,8,234]]){
+  const sample={width:2,height:1,rgba:Buffer.from([...rgb,255,255,0,0,0]).toString('base64')}
+  const generated=build(sample)
+  assert.deepEqual(generated,build(sample))
+  assert.equal(generated.count,1)
+  assert.equal(generated.p.length,5)
+  assert(generated.p.every(([hex,w])=>hex==='#'+Buffer.from(rgb).toString('hex').toUpperCase()&&w>0))
+  assert.equal(generated.p.reduce((sum,t)=>sum+t[1],0),1)
+}
+assert.throws(()=>build({width:1,height:1,rgba:'AAAAAA=='}),/No visible pixels/)
+console.log('Portrait extraction, extreme luminance, low chroma, deterministic padding and alpha OK')

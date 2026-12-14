@@ -1,5 +1,7 @@
 # Terra Palette · 第一次把项目放到 GitHub
 
+**v0.2.0-beta.1 本地使用**　平时双击 `Start-Windows.cmd`。如需核对色库、导入或恢复，双击 `Update-Assets.cmd`，参阅[素材更新指南](UPDATES.md)。在已有 Git 仓库中使用这些功能无需重新初始化仓库或发布网站。
+
 适用于 Windows 11、VS Code 和 PowerShell。第一次建议先把第 1 到 6 步做完，得到一份有提交记录、会自动检查的私有仓库。想让朋友点开网址体验时，再看第 8 步。
 
 | 你正在做什么 | 结果在哪里 | 其他人能看到吗 |
@@ -71,7 +73,7 @@ git config --local --get user.email
 `git add` 把选择的文件放入暂存区，即下一次准备保存的文件清单。只选下面列出的项目文件，保留私有扩展数据在本机。
 
 ```powershell
-git add -- .github .gitattributes .gitignore README.md README.en.md CHANGELOG.md Start-Windows.cmd docs guide tools
+git add -- .github .gitattributes .gitignore README.md README.en.md CHANGELOG.md Start-Windows.cmd Update-Assets.cmd requirements.txt docs guide tools
 git status --short
 py -3 tools/check_repo.py
 git diff --cached --stat

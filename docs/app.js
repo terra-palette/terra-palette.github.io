@@ -114,13 +114,36 @@ function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)
 const artUrl=v=>v.hasArt?'art/'+v.key+'.webp':emblem(v)
 const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
 const byKey=new Map(variants.map(v=>[v.key,v]))
+const byId=new Map(data.map(o=>[o.id,o]))
+function attribution(v){
+  if(!LOCAL_MODE||!v.hasArt)return '五色纸鹤 · Terra Palette'
+  return 'ILLUST.  '+(v.by?.trim()||'画师未标注')
+}
+const credit=v=>`<small data-credit="${v.key}">${esc(attribution(v))}</small>`
+const versionInfo=v=>[v.type,v.line].filter(t=>t&&t!==v.title).map(esc).join(' · ')
+const sources='<button class="sources" data-sources>素材来源</button>'
+// A file may be damaged or removed after the preview server started.
+document.addEventListener('error',e=>{
+  if(!(e.target instanceof HTMLImageElement))return
+  const src=e.target.getAttribute('src')
+  const m=/^(art|faces)\/([\w-]+)\.webp$/.exec(src)
+  if(!m)return
+  const op=byId.get(m[2]),v=m[1]==='art'?byKey.get(m[2]):op?.skins[0]
+  if(!v)return
+  if(m[1]==='faces')op.hasFace=false
+  else {
+    v.hasArt=false
+    document.querySelectorAll(`[data-credit="${v.key}"]`).forEach(el=>el.textContent=attribution(v))
+  }
+  e.target.src=emblem(v)
+},true)
 function artButton(v,label){return `<button class="artOpen" data-enlarge="${v.key}" aria-label="放大${esc(v.n)}的${esc(v.title)}图像"><img src="${artUrl(v)}" alt="${esc(v.n+' · '+v.title)}图像"><span class="square">${icon('zoom')}</span></button>`}
 function plate(v,label){
   const o=v.owner
   return `<div class="stage" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}
    <div class="overline">${label}</div>
    <div class="opname">${idTag(v)}<h2 class="${v.n.length>5?'long':''}">${esc(v.n)}</h2><div class="eng">${esc(v.en)}</div></div>
-   </div><div class="skinLine"><div><b>${esc(v.title)}</b><span>${esc(v.line)}</span></div><button data-details="${v.key}">${icon('layers')}${o.skins.length>1?'切换版本':'查看档案'}</button></div>`
+   </div><div class="skinLine"><div><b>${esc(v.title)}</b><span>${esc(v.line)}</span>${credit(v)}</div><button data-details="${v.key}">${icon('layers')}${o.skins.length>1?'切换版本':'查看档案'}</button></div>`
 }
 function display(){
   if(!results.length)return
@@ -146,11 +169,12 @@ function display(){
   $('save').onclick=()=>poster(false)
 }
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-sources]'))modal('素材来源',sourceInfo)
   const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]')
   if(d)openDetail(byKey.get(d.dataset.details))
   if(a){
     const v=byKey.get(a.dataset.enlarge)
-    modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${esc(v.line)}　·　${v.hasArt?'画师 '+esc(v.by||'未标注'):'五色图形'}</p>`)
+    modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${versionInfo(v)} ${credit(v)} ${sources}</p>`)
   }
 })
 $('hide').onclick=()=>{$('pins').hidden=!$('pins').hidden;$('hide').setAttribute('aria-label',$('pins').hidden?'显示取色点':'隐藏取色点');$('hide').style.opacity=$('pins').hidden?.68:1}
@@ -218,7 +242,7 @@ function drawDetail(v){
         <div class="versionBlock"><div class="row"><h3>切换版本</h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 张</button>':'<small>共 '+o.skins.length+' 张</small>'}</div>
           <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(s.title)}"><img src="${artUrl(s)}" alt=""><span>${esc(s.title)}</span></button>`).join('')}</div>
         </div>
-        <div><h2>${esc(v.title)}</h2><p class="credit">${esc(v.line)}　/　${v.hasArt?'画师 '+esc(v.by||'未标注'):'五色图形'}</p></div>
+        <div><h2>${esc(v.title)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sources}</p></div>
         <div class="colorsBlock"><div class="row"><h3>版本特征色</h3><small>点击复制 HEX</small></div>
           <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(t=>`<span>${t.w<.01?'&lt;1':Math.round(t.w*100)}%</span>`).join('')}</div></div>
         <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}与照片对比</button><button id="pickWalk" class="btn primary">${icon('focus')}用这套寻色</button></div>
@@ -335,7 +359,22 @@ window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('intro').hidden)add
 window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('intro').hidden)$('drop').hidden=false})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
 window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
+const sourceInfo=`
+<p>Terra Palette（泰拉拾色）是受《明日方舟》启发的非商业同人配色工具，与游戏官方无隶属关系。</p>
+<p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随立绘版本显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
+<p>演示条目与配色为虚构示例。矢量风景与五色纸鹤是项目原创图形。照片权利归拍摄者或相关权利人。项目代码的许可范围不涵盖第三方素材，署名和来源链接不表示获得公开使用许可。</p>
+<p class="references"><a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">明日方舟官网</a>
+<a href="https://github.com/Kengxxiao/ArknightsGameData" target="_blank" rel="noopener noreferrer">游戏数据参考</a>
+<a href="https://github.com/yuanyan3060/ArknightsGameResource" target="_blank" rel="noopener noreferrer">美术资源参考</a></p>`
+function archiveInfo(){
+  const missing=data.filter(o=>!o.hasFace).length+variants.filter(v=>!v.hasArt).length
+  const status=!LOCAL_MODE?'内置演示图形':missing?'缺少 '+missing+' 张图片':'文件齐全'
+  const info=[['干员数量',data.length.toLocaleString('en-US')],['立绘配色',variants.length.toLocaleString('en-US')],
+    ['素材状态',status],['数据版本',ARCHIVE_INFO.version||'未记录'],['最近更新',ARCHIVE_INFO.updatedAt||'未记录']]
+  return `<h3>DATA ARCHIVE</h3><dl class="archiveInfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
+}
 $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
+${archiveInfo()}
 <h3>照片匹配</h3>
 <p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
 <h3>五色寻访</h3>
@@ -345,7 +384,7 @@ $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
 <p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。</p>
-<p>本项目是受《明日方舟》启发的非官方同人实验，与游戏官方无关联。仓库内置五幅矢量示例图和程序绘制的五色图形。用户另行加载的素材归各权利人所有。</p>`)
+${sourceInfo}`)
 if('scrollRestoration' in history)history.scrollRestoration='manual'
 go(location.hash.slice(1)||'single',true)
 show(samples[0])

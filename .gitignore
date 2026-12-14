@@ -1,6 +1,11 @@
 # Local-only catalog, artwork, personal photos and archives
 Terra-Palette-local*.json
 local-assets/
+.terra-updates/
+asset-import/
+*.bak
+*.tmp
+*.part
 private/
 photos/
 art/
