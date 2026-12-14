@@ -29,4 +29,8 @@ Photo processing runs in your browser. Exported postcards include the photos and
 
 `docs/` is the deployable static site. `tools/preview.py` can serve a locally supplied catalog in memory. Keep private inputs outside `docs/`. Run `python3 tools/check_repo.py` in an indexed Git checkout, `python3 tools/test_preview.py` for server tests and `node tools/check.cjs` for palette tests. CI uses Node.js 24 and read-only repository access. It does not publish a site.
 
-This project is unaffiliated with the game publisher. Third-party assets remain with their respective holders. No open-source license has been selected for this repository.
+## Credits and usage
+
+The selected illustration supplies the artist credit in matches, colour walks, detail views and both PNG formats. Demo and missing images use the project's original paper birds. Game data, game artwork and user photographs belong to their respective rights holders. Credits do not grant permission to distribute them. See [attribution notes in Chinese](guide/ATTRIBUTION.md).
+
+This non-commercial project is unaffiliated with the game publisher. No open-source license has been selected for the code.

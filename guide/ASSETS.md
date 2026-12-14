@@ -49,6 +49,8 @@
 
 ## 来源与边界
 
+每套立绘独立填写 `by`。多人协作时在同一字符串中保留全部名字与原顺序。缺失或留空时显示「画师未标注」。缺图时显示纸鹤及其来源。详见[署名说明](ATTRIBUTION.md)。
+
 - 仓库演示色由项目手工设定，示例场景和纸鹤由 SVG 绘制。虚构条目不代表游戏内容。
 - 原同人项目的本地色库取样参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 和 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource)。其中的名称、著录信息和画师署名用于对应版本。配色由项目计算，不能当作官方标准色。
 - 这些链接只说明来源。公开仓库前应单独核对可以分发哪些内容，尤其是立绘、头像、摄影作品和第三方数据。不要直接把私人色库、用户照片或导出的私人明信片放进仓库。

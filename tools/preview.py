@@ -46,6 +46,7 @@ def load_catalog(path):
         op["hasFace"] = register("faces", op["id"], ids)
         require(isinstance(op["skins"], list) and op["skins"], "No variants")
         for skin in op["skins"]:
+            skin.setdefault("by", "")
             require(all(isinstance(skin[k], str) for k in ("title", "line", "by")), "Invalid variant")
             require(isinstance(skin.get("job", ""), str), "Invalid job")
             skin["hasArt"] = register("art", skin["key"], keys)
