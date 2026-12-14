@@ -1,0 +1,134 @@
+"""Preview the static demo, optionally overlaying a local catalog in memory."""
+import argparse
+import json
+import math
+import re
+import webbrowser
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "docs"
+ASSETS = ROOT / "local-assets"
+CATALOG = ROOT / "Terra-Palette-local.json"
+KEY = re.compile(r"[A-Za-z0-9_-]{1,96}")
+COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def load_catalog(path):
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    require(data.get("format") == "terra-palette-1", "Unknown palette format")
+    entries = data["operators"]
+    require(isinstance(entries, list) and entries, "Empty catalog")
+    featured = data.get("featured", [])
+    require(isinstance(featured, list) and all(isinstance(x, str) for x in featured), "Bad featured list")
+    images, ids, keys = {}, set(), set()
+
+    def register(group, key, seen):
+        require(KEY.fullmatch(key) and key not in seen, f"Bad or repeated key in {group}")
+        seen.add(key)
+        rel = f"{group}/{key}.webp"
+        image = ASSETS / rel
+        if image.is_file() and image.resolve().parent == ASSETS.resolve() / group:
+            images["/" + rel] = image
+            return True
+        return False
+
+    for op in entries:
+        require(all(isinstance(op[k], str) for k in ("n", "en", "no", "job")), "Invalid operator")
+        op["hasFace"] = register("faces", op["id"], ids)
+        require(isinstance(op["skins"], list) and op["skins"], "No variants")
+        for skin in op["skins"]:
+            require(all(isinstance(skin[k], str) for k in ("title", "line", "by")), "Invalid variant")
+            require(isinstance(skin.get("job", ""), str), "Invalid job")
+            skin["hasArt"] = register("art", skin["key"], keys)
+            colors = skin["p"]
+            require(len(colors) == 5, "Expect five colors per variant")
+            for color, weight in colors:
+                require(COLOR.fullmatch(color), "Bad hex color")
+                require(type(weight) in (int, float) and math.isfinite(weight) and 0 <= weight <= 1,
+                        "Invalid color weight")
+            require(abs(sum(w for _, w in colors) - 1) < .001, "Color weights must add up to 1")
+    script = "const LOCAL_MODE = true\nconst FEATURED = " + json.dumps(featured)
+    script += "\nconst OPERATORS = " + json.dumps(entries, separators=(",", ":")) + "\n"
+    return script.encode(), images, len(entries), len(keys)
+
+
+def make_server(port, path=None):
+    catalog, images, count, versions = load_catalog(path) if path else (None, {}, 0, 0)
+    files = {"/" + f.relative_to(WEB).as_posix(): f for f in WEB.rglob("*")
+             if f.is_file() and f.suffix in {".svg", ".js", ".css", ".html"}
+             and WEB in f.resolve().parents}
+    files["/"] = WEB / "index.html"
+    files.update(images)
+
+    class Handler(SimpleHTTPRequestHandler):
+        def send_head(self):
+            # Permit the loopback server name only. Never serve an arbitrary path.
+            if self.headers.get("Host") not in {f"127.0.0.1:{self.server.server_port}",
+                                               f"localhost:{self.server.server_port}"}:
+                self.send_error(400)
+                return
+            name = urlsplit(self.path).path
+            if name == "/catalog.js" and catalog is not None:
+                from io import BytesIO
+                stream, size, mime = BytesIO(catalog), len(catalog), "text/javascript"
+            elif name in files:
+                item = files[name]
+                try:
+                    size, stream = item.stat().st_size, item.open("rb")
+                except OSError:
+                    self.send_error(404)
+                    return
+                mime = {".js": "text/javascript", ".svg": "image/svg+xml",
+                        ".webp": "image/webp", ".css": "text/css",
+                        ".html": "text/html; charset=utf-8"}[item.suffix]
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            return stream
+
+    server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=str(WEB)))
+    server.mode = (f"LOCAL | {count} entries / {versions} palettes / {len(images)} images"
+                   if path else "DEMO | built-in examples")
+    return server
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", help="Ignore local files")
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--port", type=int, default=0, help="Default: choose a free port")
+    args = parser.parse_args()
+    path = CATALOG if not args.demo and CATALOG.is_file() else None
+    try:
+        server = make_server(args.port, path)
+    except (ValueError, OSError, TypeError, KeyError, AttributeError, OverflowError) as error:
+        raise SystemExit(f"Could not start preview: {error}. Check files or try --demo.")
+    with server:
+        address = f"http://127.0.0.1:{server.server_port}/"
+        print("Terra Palette | " + server.mode, flush=True)
+        print(address + "   Press Ctrl+C to stop.", flush=True)
+        if not args.no_browser:
+            webbrowser.open(address)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

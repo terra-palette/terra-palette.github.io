@@ -1,0 +1,351 @@
+'use strict'
+const $=id=>document.getElementById(id)
+const P=Palette
+const paths={
+  layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+  zoom:'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6M9 12h6M12 9v6',
+  book:'M3 4h5v16H3z M11 4h3v16h-3z M17 5l4 14',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 0 1 6 .2c0 2-3 2.5-3 4.2M12 17h.01',
+  add:'M4 12h16M12 4v16',
+  pin:'M19.5 10C19.5 15 12 22 12 22S4.5 15 4.5 10a7.5 7.5 0 0 1 15 0M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  edit:'M15 5l4 4M4 20l4-1L21 6l-3-3L5 16z',
+  focus:'M3 8V4h5 M16 4h5v4M3 16v4h5M16 20h5v-4M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
+  close:'M6 6l12 12M6 18L18 6',
+  card:'M2 4h20v16H2zM15 8h4v4h-4zM5 10h6M5 14h4',
+  sun:'M12 2v20M2 12h20M5 5l14 14M5 19L19 5',
+  compare:'M5 3h14v18H5zM12 3v18M8.5 6v12',
+  camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'
+}
+function icon(n){return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[n]}"/></svg>`}
+document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const data=OPERATORS,variants=[]
+for(const o of data){
+  o.index=[o.n,o.en,o.no,...o.skins.map(v=>v.title)].join(' ').toLowerCase()
+  for(const v of o.skins){
+    const form=v.job||o.job
+    Object.assign(v,{owner:o,n:o.n,en:o.en,no:o.no,job:form})
+    v.p=v.p.map(([hex,w])=>({hex,w,l:P.fromHex(hex)}))
+    const chroma=t=>Math.hypot(t.l[1],t.l[2])
+    v.tint=v.p.reduce((a,b)=>chroma(a)>chroma(b)?a:b).hex
+    variants.push(v)
+  }
+}
+const samples=[['dusk','落日 · 沿海列车'],['bloom','花期 · 远山'],['bay','碧湾 · 灯塔'],['metro','夜行 · 天际线'],['forest','林间 · 晨光']]
+  .map(([id,title])=>({id,title,url:'examples/'+id+'.svg'}))
+const edition = LOCAL_MODE ? '本地色库' : '演示色库'
+let current,results=[],tops=[],selected=0,hunt=false,goal=(data.find(o=>o.n===FEATURED[0])||data[0]).skins[0],collection=[],pairs=[],isDemo=true,busy=false,seq=0,timer
+function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('show');timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function modal(title,content){
+  $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
+  $('modalTitle').textContent=title;$('body').innerHTML=content
+  if(!$('dialog').open)$('dialog').showModal()
+  $('dialog').scrollTop=0;$('dialog').append($('toast'))
+}
+$('close').onclick=()=>$('dialog').close()
+let posterUrl
+$('dialog').onclose=()=>{
+  if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
+  document.body.append($('toast'));$('body').innerHTML=''}
+$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)e.target.close()}}
+async function copy(hex){
+  try{await navigator.clipboard.writeText(hex);say('已复制 '+hex)}
+  catch{let e=document.createElement('input');e.value=hex;($('dialog').open?$('dialog'):document.body).append(e);e.select();let ok=false;try{ok=document.execCommand('copy')}catch{}e.remove();if(ok)say('已复制 '+hex);else window.prompt('复制色值',hex)}
+}
+document.addEventListener('click',e=>{let x=e.target.closest('[data-hex]');if(x)copy(x.dataset.hex)})
+function swatch(t,cl=''){return `<button class="${cl}" style="--c:${t.hex};--ink:${P.ink(t.hex)}" data-hex="${t.hex}" title="复制 ${t.hex}">${t.hex}</button>`}
+function mini(p){return `<span class="mini" aria-hidden="true">${p.map(t=>`<i style="background:${t.hex}"></i>`).join('')}</span>`}
+function imageFrom(url){return new Promise((resolve,reject)=>{let img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('照片无法读取，请尝试 JPG 或 PNG'));img.src=url})}
+function canvas(w,h){
+  let c=document.createElement('canvas');c.width=w;c.height=h
+  return c.getContext('2d')
+}
+function fit(w,h,limit){let k=Math.min(1,limit/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]}
+async function read(info){
+  if(info.p)return info
+  let file=info instanceof File,url=file?URL.createObjectURL(info):info.url
+  let pic;try{pic=await imageFrom(url)}finally{if(file)URL.revokeObjectURL(url)}
+  let w=pic.naturalWidth,h=pic.naturalHeight
+  if(file){
+    let ctx=canvas(...fit(w,h,hunt?1050:2000))
+    w=ctx.canvas.width;h=ctx.canvas.height
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(pic,0,0,w,h)
+    url=ctx.canvas.toDataURL('image/jpeg',.92)
+  }
+  let [x,y]=fit(w,h,144),ctx=canvas(x,y)
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,x,y);ctx.drawImage(pic,0,0,x,y)
+  let p=P.extract(ctx.getImageData(0,0,x,y).data,x,y)
+  const id=file?url:info.id
+  let img={url,w,h,p,id,title:file?'':info.title,pic:file?await imageFrom(url):pic}
+  if(!file)Object.assign(info,img)
+  return img
+}
+function pinBounds(){
+  if(!current||hunt)return
+  let f=$('scene'),k=Math.min(f.clientWidth/current.w,f.clientHeight/current.h)
+  Object.assign($('pins').style,{width:current.w*k+'px',height:current.h*k+'px',left:(f.clientWidth-current.w*k)/2+'px',top:(f.clientHeight-current.h*k)/2+'px'})
+}
+new ResizeObserver(pinBounds).observe($('scene'))
+$('thumbs').innerHTML=samples.map((s,i)=>`<button title="${s.title}" data-s="${i}"><img src="${s.url}" alt="${s.title}"></button>`).join('')
+for(const b of $('thumbs').children)b.onclick=()=>show(samples[b.dataset.s])
+async function show(info){
+  const n=++seq
+  try{
+    let im=await read(info);if(seq!==n)return
+    current=im;selected=0
+    $('photo').src=im.url;$('cap').textContent=im.title||'添加标题'
+    $('picked').innerHTML=im.p.map(t=>swatch(t)).join('')
+    $('pins').innerHTML=im.p.map(t=>`<button class="pin" data-hex="${t.hex}" aria-label="复制 ${t.hex}" title="${t.hex}" style="--c:${t.hex};left:${100*t.x}%;top:${100*t.y}%"></button>`).join('')
+    Array.from($('picked').children).forEach((b,i)=>{
+      b.onmouseenter=()=>$('pins').children[i].classList.add('on')
+      b.onmouseleave=()=>$('pins').children[i].classList.remove('on')
+    })
+    pinBounds()
+    Array.from($('thumbs').children).forEach((b,i)=>b.setAttribute('aria-pressed',im.id===samples[i].id))
+    results=variants.map(op=>P.match(im.p,op)).sort((a,b)=>a.cost-b.cost)
+    tops=[]
+    results.forEach((r,i)=>{r.rank=i;if(tops.length<3&&!tops.some(x=>x.op.owner===r.op.owner))tops.push(r)})
+    display()
+  }catch(e){say(e.message||'无法读取这张照片')}
+}
+function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)}</span>`}
+const artUrl=v=>v.hasArt?'art/'+v.key+'.webp':emblem(v)
+const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
+const byKey=new Map(variants.map(v=>[v.key,v]))
+function artButton(v,label){return `<button class="artOpen" data-enlarge="${v.key}" aria-label="放大${esc(v.n)}的${esc(v.title)}图像"><img src="${artUrl(v)}" alt="${esc(v.n+' · '+v.title)}图像"><span class="square">${icon('zoom')}</span></button>`}
+function plate(v,label){
+  const o=v.owner
+  return `<div class="stage" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}
+   <div class="overline">${label}</div>
+   <div class="opname">${idTag(v)}<h2 class="${v.n.length>5?'long':''}">${esc(v.n)}</h2><div class="eng">${esc(v.en)}</div></div>
+   </div><div class="skinLine"><div><b>${esc(v.title)}</b><span>${esc(v.line)}</span></div><button data-details="${v.key}">${icon('layers')}${o.skins.length>1?'切换版本':'查看档案'}</button></div>`
+}
+function display(){
+  if(!results.length)return
+  let r=results[selected],v=r.op
+  const auto=tops.includes(r)
+  $('result').innerHTML=plate(v,auto?(selected===0?'最佳匹配':'相近干员'):'指定版本')+
+    `<div class="colors" aria-label="干员特征色">${v.p.map(t=>swatch(t)).join('')}</div>
+    <div class="actions">
+      <button id="compare" class="btn light">${icon('compare')}对比色差</button>
+      <button id="seek" class="btn light">${icon('focus')}用 TA 寻色</button>
+      <button id="save" class="btn primary">${icon('card')}生成明信片</button>
+    </div>`
+  $('ranking').innerHTML=`<div class="sectionHead"><h3>相近干员</h3><span>TOP 03</span></div><div class="ranks">${tops.map((x,i)=>{
+    const q=x.op
+    return `<button class="rank" data-r="${x.rank}" aria-pressed="${r===x}"><img src="${face(q.owner)}" alt=""><span class="rankName"><b>${esc(q.n)}</b><small>${esc(q.title)}</small></span>${mini(q.p)}</button>`
+  }).join('')}</div>`
+  $('ranking').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{selected=+b.dataset.r;display();if(innerWidth<825)$('result').scrollIntoView({block:'nearest'})})
+  $('seek').onclick=()=>{goal=v;go('walk')}
+  $('compare').onclick=()=>modal('色差对比',`<p>${esc(v.n)} · ${esc(v.title)}，按最接近的颜色逐一配对。差值越小越接近。</p>
+    <div class="pair"><span>照片</span><span>目标配色</span><span>色差</span></div>${current.p.map((t,i)=>`<div class="pair">${swatch(t,'sampleColor')}${swatch(r.colors[i],'sampleColor')}<b>${P.distance(t.l,r.colors[i].l).toFixed(1)}</b></div>`).join('')}
+    <p>综合差值 <b>${r.cost.toFixed(2)}</b>，在 ${variants.length} 套配色中排第 ${selected+1}。相近干员列表只展示每位干员最接近的一张。</p>
+    <p class="smallprint">色差用于比较配色，不代表识别概率。${current.p.length<5?'照片不足五种主色，未配上的干员色也计入总差值。':''}</p>`)
+  $('save').onclick=()=>poster(false)
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]')
+  if(d)openDetail(byKey.get(d.dataset.details))
+  if(a){
+    const v=byKey.get(a.dataset.enlarge)
+    modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${esc(v.line)}　·　${v.hasArt?'画师 '+esc(v.by||'未标注'):'五色图形'}</p>`)
+  }
+})
+$('hide').onclick=()=>{$('pins').hidden=!$('pins').hidden;$('hide').setAttribute('aria-label',$('pins').hidden?'显示取色点':'隐藏取色点');$('hide').style.opacity=$('pins').hidden?.68:1}
+let albumTitle=''
+function editTitle(multi){
+  if(!multi&&!current)return
+  modal(multi?'五色合辑标题':'照片标题','<p>写下拍摄地点或一句短笺，留在明信片上。</p><form id="captionForm"><input id="entry" aria-label="明信片标题" maxlength="18" placeholder="例如 大阪 · 回酒店的路上"><button class="btn black full">完成</button></form>')
+  $('entry').value=multi?albumTitle:current.title
+  $('entry').focus()
+  $('captionForm').onsubmit=e=>{
+    e.preventDefault()
+    const text=$('entry').value.trim()
+    if(multi)albumTitle=text
+    else current.title=text
+    $(multi?'albumName':'cap').textContent=text||'添加标题'
+    $('dialog').close()
+  }
+}
+$('caption').onclick=()=>editTitle(false)
+$('huntCaption').onclick=()=>editTitle(true)
+let page='single',detailFrom='archive',archiveY=0,job='全部',lastVariant=new Map(),activeVariant,hasRendered=false
+const order=FEATURED
+const ordered=[...data].sort((a,b)=>{
+  const rank=x=>order.indexOf(x.n)<0?100:order.indexOf(x.n)
+  return rank(a)-rank(b)||a.n.localeCompare(b.n,'zh-CN')
+})
+function list(){
+  const q=$('search').value.trim().toLowerCase()
+  const arr=ordered.filter(o=>(job==='全部'||o.skins.some(v=>v.job===job))&&o.index.includes(q))
+  const total=arr.reduce((n,o)=>n+o.skins.length,0)
+  $('archiveCount').textContent=edition+' · '+arr.length+' 位干员 · '+total+' 套配色'
+  $('oplist').innerHTML=arr.map(o=>{
+    const options=job==='全部'?o.skins:o.skins.filter(s=>s.job===job)
+    const v=(q&&options.find(s=>s.title.toLowerCase().includes(q)))||(options.includes(lastVariant.get(o.id))&&lastVariant.get(o.id))||options[0]
+    return `<button class="archiveCard" data-details="${v.key}" title="查看${esc(o.n)}的全部版本">
+      <span class="portrait"><img loading="lazy" decoding="async" src="${face(o)}" alt=""><span>${o.skins.length} 张</span></span>
+      <span class="cardName"><b>${esc(o.n)}</b><small>${esc(v.job)}</small></span>${mini(v.p)}
+    </button>`
+  }).join('')||'<div class="nothing">没有找到匹配的条目。<button id="resetList">清除筛选</button></div>'
+  if($('resetList'))$('resetList').onclick=()=>{$('search').value='';setJob('全部')}
+  hasRendered=true
+}
+function setJob(next){
+  job=next
+  $('filters').innerHTML=['全部','先锋','近卫','重装','狙击','术师','医疗','辅助','特种'].map(t=>`<button data-job="${t}" aria-pressed="${t===job}">${t}</button>`).join('')
+  list()
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-job]');if(b)setJob(b.dataset.job)}
+$('search').oninput=list
+function openDetail(v){
+  if(page==='archive')archiveY=scrollY
+  detailFrom=page
+  go('op/'+v.key)
+}
+function drawDetail(v){
+  const o=v.owner
+  activeVariant=v;lastVariant.set(o.id,v);hasRendered=false
+  const previous=$('versions')?.scrollLeft||0
+  const expanded=$('versions')?.classList.contains('expanded') && $('versions')?.dataset.owner===o.id
+  $('detail').innerHTML=`<div class="detailHead"><button id="return" class="soft">${icon('close')}返回${({single:'照片匹配',walk:'五色寻访',archive:'干员色库'})[detailFrom]}</button><span>OPERATOR FILE　/　${esc(o.no)}</span></div>
+    <div class="fileGrid">
+      <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
+      <div class="sheet">
+        <div>${idTag(v)}<h1>${esc(o.n)}</h1><div class="eng">${esc(o.en)}</div></div>
+        <div class="versionBlock"><div class="row"><h3>切换版本</h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 张</button>':'<small>共 '+o.skins.length+' 张</small>'}</div>
+          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(s.title)}"><img src="${artUrl(s)}" alt=""><span>${esc(s.title)}</span></button>`).join('')}</div>
+        </div>
+        <div><h2>${esc(v.title)}</h2><p class="credit">${esc(v.line)}　/　${v.hasArt?'画师 '+esc(v.by||'未标注'):'五色图形'}</p></div>
+        <div class="colorsBlock"><div class="row"><h3>版本特征色</h3><small>点击复制 HEX</small></div>
+          <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(t=>`<span>${t.w<.01?'&lt;1':Math.round(t.w*100)}%</span>`).join('')}</div></div>
+        <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}与照片对比</button><button id="pickWalk" class="btn primary">${icon('focus')}用这套寻色</button></div>
+      </div>
+    </div>`
+  const box=$('versions'),focus=box.querySelector('[aria-pressed=true]')
+  if($('expandList'))$('expandList').onclick=()=>{
+    const open=box.classList.toggle('expanded')
+    $('expandList').setAttribute('aria-expanded',open)
+    $('expandList').textContent=(open?'收起':'展开全部')+' · '+o.skins.length+' 张'
+    if(!open)box.scrollLeft=focus.offsetLeft-box.clientWidth/2+focus.clientWidth/2
+  }
+  if(expanded)box.scrollTop=Math.max(0,focus.offsetTop+focus.offsetHeight-box.clientHeight+5)
+  box.scrollLeft=previous
+  if(focus.offsetLeft<box.scrollLeft||focus.offsetLeft+focus.clientWidth>box.scrollLeft+box.clientWidth)box.scrollLeft=focus.offsetLeft-box.clientWidth/2+focus.clientWidth/2
+  box.onclick=e=>{
+    const b=e.target.closest('[data-skin]')
+    if(!b)return
+    const s=byKey.get(b.dataset.skin)
+    history.replaceState(history.state,'','#op/'+s.key)
+    drawDetail(s)
+    $('versions').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  }
+  $('return').onclick=()=>go(detailFrom)
+  $('pickWalk').onclick=()=>{goal=v;go('walk')}
+  $('pickMatch').onclick=()=>{
+    const i=results.findIndex(r=>r.op===v)
+    if(i===-1){say('请先选择一张照片');return}
+    selected=i;display();go('single')
+    if(innerWidth<825)$('result').scrollIntoView({block:'nearest'})
+  }
+}
+function go(key,viaHistory=false){
+  if(busy){say('照片处理中，请稍候');return}
+  const variant=key.startsWith('op/')?byKey.get(key.slice(3)):null
+  if(!variant&&!['single','walk','archive'].includes(key))key='single'
+  const prior=page
+  page=variant?'detail':key;hunt=page==='walk'
+  if(!viaHistory&&location.hash!=='#'+key)history.pushState({},'','#'+key)
+  for(const id of ['single','archive','detail','hunt'])$(id).hidden=id!==(hunt?'hunt':page)
+  const active=variant?'archive':page
+  for(const [id,mode]of Object.entries({one:'single',many:'walk',library:'archive'}))$(id).setAttribute('aria-pressed',active===mode)
+  $('intro').hidden=!hunt&&page!=='single';$('file').multiple=hunt
+  $('title').textContent=hunt?'用五张照片，拼出 TA':'这张照片，像哪位干员？'
+  $('sub').textContent=hunt?'从 5 至 20 张照片中，为每个颜色各选一张。':edition+' · '+variants.length.toLocaleString('en-US')+' 套配色参与匹配'
+  $('openText').textContent=hunt?'添加照片':'选择照片'
+  if(variant)drawDetail(variant)
+  if(page==='archive'&&!hasRendered)setJob(job)
+  if(hunt){if(isDemo&&!collection.length)loadDemo();else drawHunt()}
+  if(page==='single')pinBounds()
+  window.scrollTo(0,page==='archive'&&prior==='detail'&&detailFrom==='archive'?archiveY:0)
+}
+$('switch').onclick=$('library').onclick=()=>go('archive')
+$('home').onclick=$('one').onclick=()=>go('single')
+$('many').onclick=()=>go('walk')
+window.addEventListener('popstate',()=>go(location.hash.slice(1)||'single',true))
+
+async function loadDemo(){
+  isDemo=true
+  drawHunt()
+  $('summary').textContent='正在载入示例图…'
+  $('guidance').textContent='也可以直接选择自己的照片。'
+  try{
+    let imgs=await Promise.all(samples.map(read))
+    if(isDemo){collection=imgs;drawHunt()}
+  }catch{if(isDemo){isDemo=false;collection=[];drawHunt();say('无法读取示例，请添加自己的照片')}}
+}
+function drawHunt(){
+  pairs=P.collect(collection,goal)
+  $('target').innerHTML=plate(goal,'目标干员')+'<div class="colors">'+goal.p.map(t=>swatch(t)).join('')+'</div>'
+  $('tiles').innerHTML=pairs.map((p,i)=>{
+    const t=goal.p[i]
+    return `<div class="tile"><div class="tilephoto">${p?`<img src="${p.img.url}" style="object-position:${p.v.x*100}% ${p.v.y*100}%" alt="第 ${i+1} 色的配对照片"><button data-hex="${p.v.hex}" class="pin" style="--c:${p.v.hex};left:${Math.min(86,Math.max(14,p.v.x*100))}%;top:${Math.min(90,Math.max(10,p.v.y*100))}%" title="照片色 ${p.v.hex}" aria-label="复制照片色 ${p.v.hex}"></button>`:'待添加'}</div>
+    ${swatch(t,'sampleColor')}<p>${p?'色差 '+p.d.toFixed(1):'缺一色'}</p></div>`
+  }).join('')
+  let n=pairs.filter(Boolean).length
+  $('summary').textContent=(isDemo?'示例图 · ':'')+'已配对 '+n+' / 5 色'
+  $('guidance').textContent=n<5?(isDemo?'添加自己的照片会替换示例，也可先清空照片。':'再添加 '+(5-n)+' 张不同的照片。选中的照片只在本页保留。'):(isDemo?'添加自己的照片会替换示例。':'')+'圆点是照片取色，色条是干员目标色。'+(isDemo?'':'继续添加可优化组合。')
+  if(n===5&&!isDemo){
+    const weakest=pairs.reduce((a,b)=>a.d>=b.d?a:b)
+    const idx=pairs.indexOf(weakest)
+    $('guidance').textContent='圆点是照片取色，色条是干员配色。'+(weakest.d<1?'这组颜色很接近。':'第 '+(idx+1)+' 格色差最大，可以再找一张接近 '+goal.p[idx].hex+' 的照片。')
+  }
+  $('exportHunt').disabled=n!==5||busy
+  $('traytitle').textContent=(isDemo?'示例相册':'本次照片')+' · '+collection.length+' / 20'
+  $('clear').textContent=collection.length?'清空照片':'载入示例'
+  $('roll').innerHTML=collection.map((p,i)=>`<button data-no="${i}" title="移除第 ${i+1} 张照片"><img src="${p.url}" alt="照片 ${i+1}"><i>${icon('close')}</i></button>`).join('')+'<button id="more" aria-label="添加照片"><i>'+icon('add')+'</i></button>'
+  $('more').onclick=()=>$('file').click()
+}
+$('roll').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||busy)return;collection.splice(+b.dataset.no,1);if(!collection.length)isDemo=false;drawHunt()}
+$('clear').onclick=()=>{if(busy)return;if(collection.length){collection=[];isDemo=false;drawHunt()}else loadDemo()}
+$('exportHunt').onclick=()=>poster(true)
+$('open').onclick=()=>$('file').click()
+$('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(files)}
+async function add(files){
+  if(busy||!files.length)return
+  if(!hunt){await show(files[0]);return}
+  busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
+  try{
+    for(let f of files){
+      if(!isDemo&&collection.length>=20){ignored++;continue}
+      $('openText').textContent='读取中…'
+      try{
+        let img=await read(f)
+        if(isDemo){collection=[];isDemo=false}
+        if(collection.some(p=>p.id===img.id)){ignored++;continue}
+        collection.push(img)
+      }catch{ignored++}
+    }
+    if(ignored)say(ignored+' 张重复、超限或无法读取的照片已跳过')
+  }finally{busy=false;drawHunt();$('open').disabled=false;$('openText').textContent='添加照片'}
+}
+window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('intro').hidden)add([...e.clipboardData.files])})
+window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('intro').hidden)$('drop').hidden=false})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
+window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
+$('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
+<h3>照片匹配</h3>
+<p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
+<h3>五色寻访</h3>
+<p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。系统会保留总色差最小的组合。色差大时仍可配对，试试添加更接近目标色的照片。</p>
+<h3>颜色怎样计算</h3>
+<p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记各组的一处代表色。单张匹配按面积与鲜艳程度加权，并考虑色块面积的差异。计算时给色度比明度更高的权重。五色寻访用动态规划把不同照片分给五个目标色。照片圆点表示缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
+<p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
+<h3>隐私与来源</h3>
+<p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。</p>
+<p>本项目是受《明日方舟》启发的非官方同人实验，与游戏官方无关联。仓库内置五幅矢量示例图和程序绘制的五色图形。用户另行加载的素材归各权利人所有。</p>`)
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+go(location.hash.slice(1)||'single',true)
+show(samples[0])

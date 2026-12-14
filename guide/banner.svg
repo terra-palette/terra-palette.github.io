@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="384" viewBox="0 0 1380 384">
+<defs>
+ <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M0 42V0H42" stroke="#5A8599" stroke-opacity=".15" fill="none"/></pattern>
+ <linearGradient id="bg"><stop stop-color="#10161E"/><stop offset=".65" stop-color="#172632"/><stop offset="1" stop-color="#1C444F"/></linearGradient>
+</defs>
+<path fill="url(#bg)" d="M0 0H1380V384H0z"/><path fill="url(#grid)" d="M0 0H1380V384H0z"/>
+<g font-family="Arial, sans-serif"><text x="68" y="85" letter-spacing="4" font-weight="bold" fill="#76DEEF" font-size="21">PHOTO  /  COLOUR  /  POSTCARD</text>
+<text x="62" y="200" font-weight="bold" letter-spacing="-4" fill="#F1F6FC" font-size="102">Terra Palette</text>
+<text x="694" y="198" font-family="Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif" fill="#F1F6FC" font-size="39" letter-spacing="6">泰拉拾色</text>
+<text x="70" y="290" font-family="monospace" fill="#B3CDDA" font-size="20" letter-spacing="2">OKLab   +   K-means</text></g>
+<g transform="translate(902 -10) scale(.66)">
+      <g fill="none" stroke="#FFE7A2" opacity=".52">
+        <circle cx="330" cy="300" r="238" stroke-dasharray="3 8" stroke-width="3"/>
+        <circle cx="330" cy="300" r="211"/>
+        <path d="M50 300h560M330 21v558" stroke-dasharray="28 12 4 12"/>
+      </g>
+      <circle cx="330" cy="300" r="184" fill="#319DB8" opacity=".22"/>
+      <circle cx="392" cy="174" r="64" fill="#FFE7A2"/>
+      <g transform="rotate(-2 330 300)" stroke="#fff" stroke-opacity=".2" stroke-linejoin="round">
+        <path fill="#25547C" d="M328 347 153 74 222 369Z"/>
+        <path fill="#75E5E5" d="M324 304 500 28 419 284Z"/>
+        <path fill="#1A253D" d="M259 357 50 414 337 383 380 308Z"/>
+        <path fill="#FFE7A2" d="M72 186 350 278 392 377 278 336Z"/>
+        <path fill="#319DB8" d="M72 186 278 336 331 415Z"/>
+        <path fill="#75E5E5" d="M278 336 368 321 331 415Z"/>
+        <path fill="#25547C" d="M331 415 368 321 504 231 435 343Z"/>
+        <path fill="#FFE7A2" d="M504 231 577 293 476 276Z"/>
+        <path fill="#1A253D" d="M278 336 331 415 117 534Z"/>
+        <path fill="#75E5E5" d="M278 336 117 534 230 366Z"/>
+      </g>
+    </g>
+<rect x="0" y="359" width="276" height="25" fill="#1A253D"/><rect x="276" y="359" width="276" height="25" fill="#25547C"/><rect x="552" y="359" width="276" height="25" fill="#319DB8"/><rect x="828" y="359" width="276" height="25" fill="#75E5E5"/><rect x="1104" y="359" width="276" height="25" fill="#FFE7A2"/>
+</svg>

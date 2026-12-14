@@ -1,0 +1,27 @@
+name: 报告问题
+description: 记录复现步骤与预期结果
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: 请优先使用内置示例图复现。不要上传私人照片、令牌、本地色库或未授权素材。
+  - type: input
+    id: environment
+    attributes:
+      label: 系统和浏览器
+      placeholder: Windows 11 / Edge
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请说明使用演示色库还是本地色库，以及点击了哪些按钮。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true

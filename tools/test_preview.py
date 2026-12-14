@@ -1,0 +1,77 @@
+"""Standard library smoke tests for the loopback preview and private overlay."""
+from contextlib import contextmanager
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from unittest.mock import patch
+from urllib.request import build_opener, ProxyHandler
+from urllib.error import HTTPError
+from xml.etree import ElementTree
+
+import preview
+
+
+@contextmanager
+def previewing(path=None):
+    with preview.make_server(0, path) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_port}/"
+            opener = build_opener(ProxyHandler({}))
+            def fetch(resource):
+                with opener.open(base + resource, timeout=5) as response:
+                    return response.read()
+            yield fetch
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+class PreviewTests(unittest.TestCase):
+    def test_static(self):
+        with previewing() as fetch:
+            html = fetch("").decode()
+            for name in ("app.js", "style.css", "poster.js", "colors.js", "catalog.js", "emblems.js", "logo.svg"):
+                self.assertIn(name, html)
+                self.assertTrue(fetch(name))
+            self.assertIn(b"LOCAL_MODE = false", fetch("catalog.js"))
+            for image in sorted((preview.WEB / "examples").glob("*.svg")):
+                ElementTree.fromstring(fetch("examples/" + image.name))
+            for denied in ("Terra-Palette-local.json", ".git/config", "tools/preview.py",
+                           "local-assets/catalog.json", "../README.md", "art/unused.webp"):
+                with self.assertRaises(HTTPError) as error:
+                    fetch(denied)
+                self.assertEqual(error.exception.code, 404)
+
+    def test_overlay(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "external.json"
+            original = (preview.WEB / "catalog.js").read_bytes()
+            row = json.loads(original.decode().split("const OPERATORS = ")[-1])[0]
+            row["n"] = "test operator"
+            data = {"format": "terra-palette-1", "operators": [row]}
+            path.write_text(json.dumps(data), encoding="utf-8")
+            key = row["skins"][0]["key"]
+            (root / "art").mkdir()
+            (root / "art" / (key + ".webp")).write_bytes(b"test")
+            with patch.object(preview, "ASSETS", root), previewing(path) as fetch:
+                loaded = fetch("catalog.js")
+                self.assertIn(b"LOCAL_MODE = true", loaded)
+                self.assertIn(b"test operator", loaded)
+                self.assertIn(b'"hasArt":true', loaded)
+                self.assertEqual(fetch("art/" + key + ".webp"), b"test")
+                with self.assertRaises(HTTPError):
+                    fetch("external.json")
+            self.assertEqual(original, (preview.WEB / "catalog.js").read_bytes())
+            row["skins"][0]["key"] = "../bad"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                preview.load_catalog(path)
+
+
+if __name__ == "__main__":
+    unittest.main()

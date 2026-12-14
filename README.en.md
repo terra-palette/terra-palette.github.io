@@ -1,0 +1,32 @@
+![Terra Palette](guide/banner.svg)
+
+[简体中文](README.md) · [Asset format](guide/ASSETS.md) · [Changelog](CHANGELOG.md)
+
+# Terra Palette
+
+Which palette best matches a photo you took on the way home? Or pick a palette first, go for a walk and photograph its five colours.
+
+Terra Palette is an unofficial fan project inspired by Arknights. The interface is in Simplified Chinese. The static demo includes eight fictional entries, two variants per entry and five original vector landscapes. Folded birds visualise the colours when no illustration is supplied. The repository contains no game portraits or full game catalog.
+
+## Run locally
+
+With Python 3 installed, double-click `Start-Windows.cmd` on Windows. To force demo mode, run the command below from the project root. On macOS or Linux, substitute `python3` for `py -3`.
+
+```powershell
+py -3 tools/preview.py --demo
+```
+
+The server uses a free port on the loopback interface and opens the default browser. Stop it with Ctrl+C. There are no third-party Python dependencies.
+
+- **照片匹配 · Match** extracts up to five colours via K-means in OKLab. It compares the photo to each variant and shows the three closest distinct entries.
+- **干员色库 · Catalog** lets you filter, search and switch variants. Try searching for `Tidelight`.
+- **五色寻访 · Colour walk** assigns five distinct photos to the five target colours by minimising the total colour distance across up to 20 inputs.
+- **生成明信片 · Postcard** exports a PNG with the selected palette and your photo or collage.
+
+Photo processing runs in your browser. Exported postcards include the photos and caption. Save your work before refreshing.
+
+## Development
+
+`docs/` is the deployable static site. `tools/preview.py` can serve a locally supplied catalog in memory. Keep private inputs outside `docs/`. Run `python3 tools/check_repo.py` in an indexed Git checkout, `python3 tools/test_preview.py` for server tests and `node tools/check.cjs` for palette tests. CI uses Node.js 24 and read-only repository access. It does not publish a site.
+
+This project is unaffiliated with the game publisher. Third-party assets remain with their respective holders. No open-source license has been selected for this repository.

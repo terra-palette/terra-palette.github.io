@@ -1,0 +1,72 @@
+"""Check the Git index (what the next commit would contain) before pushing."""
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = {
+    ".gitattributes", ".gitignore", ".github/workflows/check.yml", "README.md",
+    "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
+    "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/colors.js",
+    "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
+    "tools/check_repo.py", "tools/check.cjs", "tools/preview.py", "tools/test_preview.py",
+    "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md",
+    *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
+}
+EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
+PRIVATE = ("Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
+           "photos/example.jpg", ".openai/hosting.json", "dist/palettes.js")
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def check():
+    if Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve() != ROOT:
+        raise ValueError("Open the project root, not a parent repository.")
+    paths = set(git("ls-files", "-z").decode().strip("\0").split("\0")) - {""}
+    if not paths:
+        raise ValueError("Empty index. Run git add on the project first.")
+    problems = []
+    for name in sorted(CORE - paths):
+        problems.append("Missing required file: " + name)
+    for name in sorted(paths - CORE - EXTRA):
+        problems.append("Unreviewed path: " + name)
+    for entry in git("ls-files", "--stage", "-z").decode().split("\0"):
+        if entry and not entry.startswith(("100644 ", "100755 ")):
+            problems.append("Not a regular file: " + entry.split("\t")[-1])
+    for name in sorted(paths & (CORE | EXTRA)):
+        raw = git("show", ":" + name)
+        if len(raw) > 256 * 1024 or b"\0" in raw:
+            problems.append("Unexpected binary or large file: " + name)
+            continue
+        data = raw.decode("utf-8-sig")
+        if re.search(r"(?:gh[pousr]_[a-zA-Z0-9]{32,}|github_pat_[a-zA-Z0-9_]{38,}|"
+                     r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
+                     r"https://[^/\s]+@github\.com/)", data):
+            problems.append("Possible credential: " + name)
+        if name.startswith("docs/") and re.search(r"char_[0-9]+_|data:image/[^,]+;base64,[A-Za-z0-9/+]{100}", data):
+            problems.append("Possible private catalog or image: " + name)
+        if name == "docs/catalog.js":
+            rows = json.loads(data.split("const OPERATORS = ", 1)[-1])
+            if "const LOCAL_MODE = false" not in data or not all(
+                re.fullmatch(r"demo_\d+", x["id"]) for x in rows
+            ):
+                problems.append("Only demo profiles should be in docs/catalog.js.")
+    for name in PRIVATE:
+        if subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT).returncode:
+            problems.append("Not ignored by Git: " + name)
+    if problems:
+        raise ValueError("\n".join(problems))
+    print(f"PASS | {len(paths)} indexed files | demo catalog | ignore rules OK")
+    print("Review git diff --cached --stat too. This check does not inspect past commits.")
+
+
+if __name__ == "__main__":
+    try:
+        check()
+    except (OSError, subprocess.CalledProcessError, ValueError, TypeError, KeyError) as exc:
+        sys.exit(f"STOP | Check the project folder and staged files.\n{exc}")
