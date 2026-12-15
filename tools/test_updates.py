@@ -31,6 +31,38 @@ def picture(path, rgb=(50, 140, 210)):
     im.save(path)
 
 
+class ImageTests(unittest.TestCase):
+    def test_exif_orientation_is_applied_once(self):
+        image = Image.new("RGB", (80, 40), "red")
+        image.paste("blue", (40, 0, 80, 40))
+        exif = Image.Exif()
+        exif[274] = 6  # Rotate clockwise by 90 degrees.
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "preview.webp"
+            for ext in ("jpg", "webp"):
+                with self.subTest(ext=ext):
+                    source = Path(temp) / ("original." + ext)
+                    image.save(source, exif=exif)
+                    updater.convert(source, output, "art/sample")
+                    with Image.open(output) as result:
+                        self.assertEqual(result.size, (40, 80))
+                        self.assertNotIn(274, result.getexif())
+                        self.assertGreater(result.getpixel((20, 10))[0], 220)
+                        self.assertGreater(result.getpixel((20, 70))[2], 220)
+
+    def test_webp_copy_depends_on_content(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp) / "source.webp"
+            output = Path(temp) / "preview.webp"
+            image = Image.new("RGBA", (32, 32), (5, 50, 135, 180))
+            image.save(source, lossless=True, xmp=b"<credit>Example</credit>")
+            updater.convert(source, output, "art/sample")
+            self.assertEqual(source.read_bytes(), output.read_bytes())
+            image.save(source, format="PNG")
+            updater.convert(source, output, "art/sample")
+            self.assertEqual(updater.decode(output, webp=True).getchannel("A").getextrema(), (180, 180))
+
+
 class Updates(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()

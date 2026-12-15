@@ -18,15 +18,17 @@ jobs:
           package-manager-cache: false
       - name: Check tracked files and test the local server
         run: |
+          python3 -m compileall -q tools
           python3 tools/check_repo.py
           python3 tools/test_preview.py
       - name: Test palettes, extraction and photo assignment
         run: |
-          for source in docs/*.js; do node --check "$source"; done
-          node --check tools/build_palettes.cjs
+          for source in docs/*.js tools/*.cjs; do node --check "$source"; done
           node tools/check.cjs
       - name: Exercise offline imports and recovery in isolated directories
         run: |
           python3 -m venv .venv
-          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+          .venv/bin/python -m pip check
+          .venv/bin/python tools/update_assets.py --check-deps
           .venv/bin/python tools/test_updates.py
