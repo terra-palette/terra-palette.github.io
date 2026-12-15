@@ -2,12 +2,12 @@
 
 ## 两种运行方式
 
-| | 仓库演示 | 本地扩展 |
+| | DEMO · 仓库演示 | LOCAL · 本地扩展 |
 | --- | --- | --- |
 | 启动方式 | `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
 | 使用的数据 | `docs/catalog.js` 中的虚构示例 | 你提供的 JSON，可选 WebP |
 | 缺图时 | 自动绘制纸鹤 | 自动绘制纸鹤 |
-| 发布到 GitHub Pages | 可以用 `docs/` | Python 本地覆盖功能不会部署到 Pages |
+| 静态托管 | `docs/` 可独立提供 8 个条目、16 套配色和 5 幅风景图 | GitHub Pages 不运行 Python，也不读取本机文件 |
 
 放在根目录指文件与 `README.md`、`Start-Windows.cmd` 同级。不需要替换任何 JS 文件。打开命令窗口看到 `LOCAL` 表示加载了本地色库，看到 `DEMO` 表示使用内置数据。更换文件后请关闭预览并重新启动。若下载器加了 `(1)` 或 `.txt` 后缀，先改回规定文件名。
 
@@ -55,5 +55,5 @@
 
 - 仓库演示色由项目手工设定，示例场景和纸鹤由 SVG 绘制。虚构条目不代表游戏内容。
 - 原同人项目的本地色库取样参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 和 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource)。其中的名称、著录信息和画师署名用于对应版本。配色由项目计算，不能当作官方标准色。
-- 这些链接只说明来源。公开仓库前应单独核对可以分发哪些内容，尤其是立绘、头像、摄影作品和第三方数据。不要直接把私人色库、用户照片或导出的私人明信片放进仓库。
+- 这些链接仅用于追溯来源。游戏素材公开使用许可仍在咨询中。请勿提交原始数据表、完整色库、头像、立绘、含原画的截图或明信片。个人照片和私有备份也应留在本机，尤其不要复制到 `docs/`。
 - 本地预览只监听本机。加载后，本机能访问预览地址的程序可以读取当前色库。请勿将预览端口转发到公网。
