@@ -4,47 +4,59 @@
 
 # Terra Palette · 泰拉拾色
 
-一张傍晚拍的车窗照，最像哪位干员的哪套配色？也可以反过来，带着一套喜欢的颜色出门，用五张照片把它拼回来。
+**[在线体验原创演示版](https://terra-palette.github.io/)** · [干员色库](https://terra-palette.github.io/#archive) · [五色寻访](https://terra-palette.github.io/#walk) · `v0.2.0-beta.2`
 
-泰拉拾色是受《明日方舟》启发的非官方摄影配色工具。你可以在浏览器里从照片提取颜色，找出相近的配色，再将照片与色卡做成明信片。
+傍晚的沿海列车，最像哪位干员的哪套配色？也可以反过来，带着喜欢的五种颜色出门，用五张照片把它们找回来。
 
-**v0.2.0-beta.2 本地候选** · [项目仓库](https://github.com/terra-palette/terra-palette.github.io) · 网站预留地址 `https://terra-palette.github.io/`（尚未上线）
+泰拉拾色是受《明日方舟》启发的非官方摄影配色工具。打开网页就能用内置风景图制作明信片，无需安装软件。在线版使用 **8 个虚构角色、16 套手调配色和 5 幅原创风景**，用五色纸鹤展示每套配色。网站和仓库均不包含游戏立绘、头像或完整游戏色库。
 
-## 先试一次
+![照片匹配示例。左侧是落日下的沿海列车，右侧是岩帆「赤陶」的五色纸鹤和对应色卡](guide/screens/demo-match.jpg)
 
-Windows 安装 Python 3.11 或以上版本后，解压项目，双击 `Start-Windows.cmd`。预览只用 Python 标准库。要忽略本地色库、直接体验演示，可在项目根目录运行以下命令。
+## 用示例图做一张明信片
+
+1. 打开[照片匹配](https://terra-palette.github.io/)，选「落日 · 沿海列车」。点「对比色差」查看每对颜色的差值，点色块可以复制 HEX 色值。想保留这张图，点「生成明信片」。
+2. 在「干员色库」搜索「汐灯」，从「蓝港」切换到[「日落码头」](https://terra-palette.github.io/#op/demo_01_1)。观察纸鹤和下方的五种特征色如何变化。
+3. 点「用这套寻色」。五色寻访会把示例相册里的五张图各用一次。圆点标出照片中的取色位置，色条显示目标色。
+4. 点「添加标题」，再点「生成五色明信片」并下载 PNG。想换成自己的照片，可以一次选 5–20 张。刷新前记得保存。
+
+| 汐灯 · 日落码头 | 五色寻访 · 配对结果 |
+| --- | --- |
+| ![汐灯的两个版本，以及日落码头的五种特征色和占比](guide/screens/demo-palette.jpg) | ![五张风景图分别与日落码头的五种颜色配对，每格下方显示色差](guide/screens/demo-walk.jpg) |
+
+## 配色怎样匹配
+
+照片匹配在 OKLab 空间提取至多五种代表色，结合色差、面积和鲜艳程度给每套配色排序。每位干员只保留最接近的版本，显示前三名。五色寻访从相册里为五个目标色各选一张不同的照片，让总色差尽可能小。色差越小，颜色越接近。
+
+## 在本机运行
+
+只想试用时，打开[在线演示](https://terra-palette.github.io/)即可。需要使用自备色库或离线预览时，下载[项目仓库](https://github.com/terra-palette/terra-palette.github.io)并解压，安装 Python 3.11 或更高版本。预览只用 Python 标准库。
+
+在 Windows 上双击 `Start-Windows.cmd`。如需暂时忽略自备色库，在项目根目录运行以下命令。
 
 ```powershell
 py -3 tools/preview.py --demo
 ```
 
-macOS 或 Linux 使用 `python3 tools/preview.py --demo`。浏览器会打开本机地址，按 Ctrl+C 可停止预览。
+macOS 或 Linux 使用 `python3 tools/preview.py --demo`。浏览器会打开本机地址，在终端按 Ctrl+C 可停止预览。
 
-1. **照片匹配**　选一张示例图或自己的照片。程序在 OKLab 空间提取至多五种代表色，综合色差、面积和鲜艳程度，列出三个不同条目的最佳版本。点「对比色差」查看颜色对应关系。
-2. **干员色库**　搜索「汐灯」，切换「蓝港」和「日落码头」。每套配色独立参与匹配，署名随版本切换。
-3. **五色寻访**　点「用这套寻色」，使用示例相册或选择 5–20 张照片。程序为五个目标色各选一张不同的照片，让总色差尽可能小。
-4. **明信片**　添加标题，将单张照片或五色合辑连同配色、署名导出为 PNG。刷新前请先保存。
-
-## DEMO 与 LOCAL
-
-| 模式 | 使用的内容 | 如何启动 |
+| 模式 | 内容 | 入口 |
 | --- | --- | --- |
-| **DEMO** | 8 个虚构条目、16 套手调配色、5 幅原创 SVG 风景和五色纸鹤 | 直接运行仓库副本，或加 `--demo` 强制使用内置示例 |
-| **LOCAL** | 自备的 `Terra-Palette-local.json` 和可选的 `local-assets/` WebP 图片，缺图时显示纸鹤 | 将文件放在项目根目录，重启预览，不加 `--demo` |
+| **DEMO** | 原创风景、虚构角色和五色纸鹤 | 在线演示，或在本机加 `--demo` 启动 |
+| **LOCAL** | 自备的 `Terra-Palette-local.json` 和可选的 `local-assets/` WebP 图片，缺图时显示纸鹤 | 把文件放在项目根目录，重启本机预览，不加 `--demo` |
 
-仓库不附带游戏立绘、头像或完整游戏色库。需要维护自备素材时，先阅读[格式说明](guide/ASSETS.md)，再双击 `Update-Assets.cmd`。选择 **3** 从有权使用的目录导入，核对预演后输入 `YES` 才会写入。选择 **6** 校验，**7** 恢复备份。更新工具在项目虚拟环境中使用 Pillow，自动取色建议使用 Node.js 24。详见[更新与恢复](guide/UPDATES.md)。
+维护自备素材前，先阅读[格式说明](guide/ASSETS.md)。双击 `Update-Assets.cmd`，选择 **3** 从有权使用的目录导入，核对预演后输入 `YES` 才会写入。选择 **6** 校验，**7** 恢复备份。更新工具在项目虚拟环境中使用 Pillow，自动取色建议使用 Node.js 24。详见[更新与恢复](guide/UPDATES.md)。
 
 ## 照片与隐私
 
-浏览器通过本地文件对象读取照片，在 Canvas 中缩放、取色和绘制明信片。应用没有照片上传接口或第三方分析。导出的 PNG 包含所选照片和标题，请在保存、分享或提交问题前检查画面内容。
+照片的缩放、取色和明信片绘制都在浏览器中完成。应用没有照片上传接口或第三方分析。导出的 PNG 包含所选照片和标题，请在分享或提交问题前检查画面内容。
 
-可选的在线更新检查只读取公开元数据，不自动下载游戏美术。每日启动检查默认关闭。未来通过 GitHub Pages 访问演示时，托管方会出于安全目的[记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)。
+访问在线演示时，GitHub Pages 会出于安全目的[记录访问者的 IP 地址](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)。本机更新工具的可选在线检查只读取公开元数据，不自动下载游戏美术。每日检查默认关闭。
 
 ## 维护与发布
 
-`docs/` 是独立静态站点，入口为 [index.html](docs/index.html)。[取色算法](docs/colors.js)由网页和本地取色工具共用。[预览服务器](tools/preview.py)仅监听本机，在内存中加载 LOCAL 数据。静态托管只提供 DEMO。
+GitHub Pages 从 `main` 分支的 `/docs` 目录提供 DEMO，入口为 [index.html](docs/index.html)。网页和本地取色工具共用[取色算法](docs/colors.js)。[预览服务器](tools/preview.py)仅监听本机，在内存中加载 LOCAL 数据。
 
-维护者请按 [Windows 指南](guide/WINDOWS.md)核对 Git 暂存区和运行测试。[自动检查](.github/workflows/check.yml)使用只读权限，不部署网站。请勿把本地素材、照片、备份或导出的私人明信片放入 `docs/` 或提交到 Git。
+维护者请按 [Windows 指南](guide/WINDOWS.md)核对 Git 暂存区和运行测试。[项目检查](.github/workflows/check.yml)使用只读权限，不负责部署。请勿把本地素材、私人照片、备份或个人明信片放入 `docs/` 或提交到 Git。
 
 ## 素材与许可
 

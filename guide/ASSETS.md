@@ -2,9 +2,9 @@
 
 ## 两种运行方式
 
-| | DEMO · 仓库演示 | LOCAL · 本地扩展 |
+| | DEMO · 原创演示 | LOCAL · 本地扩展 |
 | --- | --- | --- |
-| 启动方式 | `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
+| 启动方式 | [浏览器直接体验](https://terra-palette.github.io/)或在本机运行 `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
 | 使用的数据 | `docs/catalog.js` 中的虚构示例 | 你提供的 JSON，可选 WebP |
 | 缺图时 | 自动绘制纸鹤 | 自动绘制纸鹤 |
 | 静态托管 | `docs/` 可独立提供 8 个条目、16 套配色和 5 幅风景图 | GitHub Pages 不运行 Python，也不读取本机文件 |
