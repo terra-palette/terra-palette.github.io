@@ -65,3 +65,4 @@ assert.throws(()=>build({width:1,height:1,rgba:'AAAAAA=='}),/No visible pixels/)
 console.log('Portrait extraction, extreme luminance, low chroma, deterministic padding and alpha OK')
 
 require('./test_photo.cjs')(ops)
+require('./test_encounter.cjs')(ops)

@@ -195,7 +195,7 @@ const Palette = (() => {
     const a=assign(costs)
     return {op,cost:a.cost+coverage*.45,colors:a.picks.map(i=>op.p[i])}
   }
-  function collect(photos,op){
+  function collect(photos,op,check){
     photos=photos.filter(img=>img.p.length)
     if(!photos.length)return op.p.map(()=>null)
     // Optimise area-adjusted cost, but always report the actual colour distance.
@@ -206,10 +206,15 @@ const Palette = (() => {
         const d=distances[i]
         // At the noise floor prefer the background even if a pinpoint is exact.
         const cost=d+(1-support(v))*Math.max(0,average+2-d)
-        return {img,v,d,cost}
-      }).sort((a,b)=>a.cost-b.cost||a.d-b.d)[0]
+        const pair={img,v,d,cost}
+        if(check)pair.reason=check(pair)
+        return pair
+      }).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)||a.cost-b.cost||a.d-b.d)[0]
     }))
-    const a=assign(pairs.map(row=>row.map(x=>x.cost)))
+    // An extra passing slot must beat any saving across the whole assignment.
+    // Also prefer eligible swatches within each photo before assigning photos.
+    const penalty=check ? 1+op.p.length*Math.max(...pairs.flat().map(x=>x.cost)) : 0
+    const a=assign(pairs.map(row=>row.map(x=>x.cost+(x.reason?penalty:0))))
     return a.picks.map((r,j)=>r===-1?null:pairs[r][j])
   }
   return {lab,fromHex,ink,distance,extract,assign,match,collect}

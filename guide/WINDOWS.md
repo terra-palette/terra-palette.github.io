@@ -4,6 +4,8 @@
 
 打开[泰拉拾色](https://terra-palette.github.io/)即可用示例图或自己的照片制作明信片。在线版使用原创演示色库，无需安装 Python。想用自己的色库，或在离线环境中使用时，再按以下步骤在本机运行。
 
+分享单图入口时，使用[拾色相遇](https://terra-palette.github.io/#encounter)。旧的 `#single` 会在原历史记录上更新。网址只指向页面，不带照片或相遇结果。分享配对结果请导出明信片。
+
 ## 在本机预览
 
 1. 从[组织仓库](https://github.com/terra-palette/terra-palette.github.io)的 **Code → Download ZIP** 下载并完整解压到可写目录。已有项目副本可直接使用。

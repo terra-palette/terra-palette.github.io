@@ -34,7 +34,7 @@ class PreviewTests(unittest.TestCase):
     def test_static(self):
         with previewing() as fetch:
             html = fetch("").decode()
-            for name in ("app.js", "style.css", "poster.js", "colors.js", "catalog.js", "emblems.js", "logo.svg"):
+            for name in ("app.js", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
                 self.assertIn(name, html)
                 self.assertTrue(fetch(name))
             self.assertIn(b"LOCAL_MODE = false", fetch("catalog.js"))
