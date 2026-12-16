@@ -63,3 +63,5 @@ for(const rgb of [[0,0,0],[255,255,255],[134,135,134],[90,8,234]]){
 }
 assert.throws(()=>build({width:1,height:1,rgba:'AAAAAA=='}),/No visible pixels/)
 console.log('Portrait extraction, extreme luminance, low chroma, deterministic padding and alpha OK')
+
+require('./test_photo.cjs')(ops)

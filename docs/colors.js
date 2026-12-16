@@ -15,15 +15,80 @@ const Palette = (() => {
   function extract(rgba,w,h,art=false){
     // Preserve the smaller chromatic accents of an illustration alongside broad neutral areas.
     const metric=art?((a,b)=>.6*(a[0]-b[0])**2+2.9*((a[1]-b[1])**2+(a[2]-b[2])**2)):dist2
-    let pt=[], sum=[0,0,0], center=[]
+    let pt=[]
     for(let i=0;i<rgba.length;i+=4){
       if(rgba[i+3]<150) continue
       let c=lab(rgba[i],rgba[i+1],rgba[i+2])
-      for(let j=0;j<3;j++) sum[j]+=c[j]
       c.push(i,(i/4%w+.5)/w,(Math.floor(i/4/w)+.5)/h)
       pt.push(c)
     }
     if(!pt.length) return []
+    const total=pt.length
+    if(!art && total>=1/NOISE)pt=withoutSpecks(pt,w,h)
+    let sets=cluster(pt,metric)
+    // Only photos get spatial filtering. Portrait palettes are a separate data contract.
+    if(!art){
+      let kept=photoGroups(sets,total,w,h)
+      if(sets.length===5 && kept.length<5){
+        // A speck can consume the last centre. Give the remaining pixels a second
+        // pass, retaining their original scan order and the original area scale.
+        const visible=new Uint8Array(w*h)
+        for(const a of kept)for(const p of a.p)visible[p[3]/4]=1
+        pt=pt.filter(p=>visible[p[3]/4])
+        kept=photoGroups(cluster(pt,metric),total,w,h)
+      }
+      sets=kept
+    }
+    const size=sets.reduce((n,a)=>n+a.p.length,0)
+    return representatives(sets,rgba,size,metric)
+  }
+
+  const NOISE=.005, SCATTER=.02, FULL=.05
+  // Isolated outliers can alter the very first K-means split. Trim them
+  // before fitting, but leave textured images and tiny rasters intact.
+  function withoutSpecks(pt,w,h){
+    const cells=new Array(w*h), joined=new Uint8Array(w*h)
+    for(const p of pt){
+      const k=p[3]/4
+      cells[k]=p
+      const left=k%w>0 && cells[k-1], above=cells[k-w]
+      if(left && dist2(p,left)<.01)joined[k]=joined[k-1]=1
+      if(above && dist2(p,above)<.01)joined[k]=joined[k-w]=1
+    }
+    const clean=pt.filter(p=>joined[p[3]/4])
+    return pt.length-clean.length<=NOISE*pt.length?clean:pt
+  }
+  // A few connected pixels can be a useful accent, unlike isolated dots.
+  // Count each pixel once if it has a same-cluster neighbour along an edge.
+  function photoGroups(sets,total,w,h){
+    const mask=new Uint8Array(w*h)
+    return sets.filter((a,i)=>{
+      const area=a.p.length/total
+      if(area<NOISE)return false
+      a.area=area
+      if(area>=FULL)return true
+      const tag=i+1
+      for(const p of a.p)mask[p[3]/4]=tag
+      let joined=0
+      for(const p of a.p){
+        const k=p[3]/4
+        if((k%w>0 && mask[k-1]===tag) || (k%w<w-1 && mask[k+1]===tag) ||
+           mask[k-w]===tag || mask[k+w]===tag)joined++
+      }
+      // Give dispersed colours a gradual path back from 2% to full weight.
+      const spread=Math.max(0,(area-SCATTER)/(FULL-SCATTER))
+      a.evidence=(joined+spread*(a.p.length-joined))/total
+      return a.evidence>=NOISE
+    })
+  }
+  function support(v){
+    if(v.support!==undefined)return v.support
+    const x=Math.max(0,Math.min(1,((v.evidence??v.area??v.w)-NOISE)/(FULL-NOISE)))
+    return x*x*(3-2*x)
+  }
+  function cluster(pt,metric){
+    const sum=[0,0,0],center=[]
+    for(const c of pt)for(let j=0;j<3;j++)sum[j]+=c[j]
     // Successively split the cluster with the greatest weighted residual.
     center.push(sum.map(x=>x/pt.length))
     let sets=[]
@@ -61,8 +126,11 @@ const Palette = (() => {
       }
       center.push(n.slice(0,3))
     }
+    return sets.filter(a=>a.p.length)
+  }
+  function representatives(sets,rgba,size,metric){
     let chosen=[]
-    for (let a of sets.filter(a=>a.p.length).sort((a,b)=>b.p.length-a.p.length)){
+    for (let a of sets.sort((a,b)=>b.p.length-a.p.length)){
       let avg=a.s.map(x=>x/a.p.length),best=Infinity,p
       for(let v of a.p){
         let score=metric(v,avg)+.0008*((v[4]-.5)**2+(v[5]-.5)**2)
@@ -71,7 +139,12 @@ const Palette = (() => {
         if(score<best){best=score;p=v}
       }
       let hex='#'+[rgba[p[3]],rgba[p[3]+1],rgba[p[3]+2]].map(q=>q.toString(16).padStart(2,'0')).join('').toUpperCase()
-      chosen.push({hex,l:p.slice(0,3),w:a.p.length/pt.length,x:p[4],y:p[5]})
+      const swatch={hex,l:p.slice(0,3),w:a.p.length/size,x:p[4],y:p[5]}
+      if(a.area!==undefined){
+        swatch.area=a.area
+        swatch.support=support(a)
+      }
+      chosen.push(swatch)
     }
     return chosen.sort((a,b)=>a.l[0]-b.l[0])
   }
@@ -99,17 +172,44 @@ const Palette = (() => {
     return result
   }
   function match(p,op){
-    const extra=t=>Math.sqrt(t.w)*(1+3*Math.hypot(t.l[1],t.l[2]))
-    let ww=p.map(extra),sum=ww.reduce((a,b)=>a+b,0)
-    let a=assign(op.p.map(t=>p.map((v,i)=>(distance(t.l,v.l)+7*Math.abs(t.w-v.w))*ww[i]/sum)))
-    let missing=0
-    if(p.length<5) for (const t of op.p) missing+=t.w*Math.min(...p.map(v=>distance(t.l,v.l)))
-    return {op,cost:a.cost+missing*.45,colors:a.picks.map(i=>op.p[i])}
+    if(!p.length)return {op,cost:Infinity,colors:[]}
+    const trust=p.map(support)
+    const weights=p.map((v,i)=>Math.sqrt(v.w)*(1+3*Math.hypot(v.l[1],v.l[2]))*trust[i])
+    const sum=weights.reduce((a,b)=>a+b,0)
+    if(!sum)return {op,cost:Infinity,colors:[]}
+    let coverage=0
+    const costs=op.p.map(t=>{
+      const distances=p.map(v=>distance(t.l,v.l))
+      // Every target colour contributes, even with five photo swatches.
+      // A very small accent must not explain a broad region all by itself.
+      const average=distances.reduce((s,d,i)=>s+d*p[i].w,0)
+      const demand=support(t)
+      let closest=Infinity
+      for(let i=0;i<p.length;i++){
+        const d=distances[i]
+        closest=Math.min(closest,d+Math.max(0,demand-trust[i])*Math.max(0,average-d))
+      }
+      coverage+=t.w*closest
+      return distances.map((d,i)=>(d+7*Math.abs(t.w-p[i].w))*weights[i]/sum)
+    })
+    const a=assign(costs)
+    return {op,cost:a.cost+coverage*.45,colors:a.picks.map(i=>op.p[i])}
   }
   function collect(photos,op){
+    photos=photos.filter(img=>img.p.length)
     if(!photos.length)return op.p.map(()=>null)
-    let pairs=photos.map(img=>op.p.map(t=>img.p.map(v=>({img,v,d:distance(t.l,v.l)})).sort((a,b)=>a.d-b.d)[0]))
-    let a=assign(pairs.map(row=>row.map(x=>x.d)))
+    // Optimise area-adjusted cost, but always report the actual colour distance.
+    const pairs=photos.map(img=>op.p.map(t=>{
+      const distances=img.p.map(v=>distance(t.l,v.l))
+      const average=distances.reduce((s,d,i)=>s+d*img.p[i].w,0)
+      return img.p.map((v,i)=>{
+        const d=distances[i]
+        // At the noise floor prefer the background even if a pinpoint is exact.
+        const cost=d+(1-support(v))*Math.max(0,average+2-d)
+        return {img,v,d,cost}
+      }).sort((a,b)=>a.cost-b.cost||a.d-b.d)[0]
+    }))
+    const a=assign(pairs.map(row=>row.map(x=>x.cost)))
     return a.picks.map((r,j)=>r===-1?null:pairs[r][j])
   }
   return {lab,fromHex,ink,distance,extract,assign,match,collect}

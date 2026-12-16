@@ -162,10 +162,10 @@ function display(){
   }).join('')}</div>`
   $('ranking').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{selected=+b.dataset.r;display();if(innerWidth<825)$('result').scrollIntoView({block:'nearest'})})
   $('seek').onclick=()=>{goal=v;go('walk')}
-  $('compare').onclick=()=>modal('色差对比',`<p>${esc(v.n)} · ${esc(v.title)}，按最接近的颜色逐一配对。差值越小越接近。</p>
+  $('compare').onclick=()=>modal('色差对比',`<p>${esc(v.n)} · ${esc(v.title)}，结合色差与面积逐一配对。下表显示原始色差，越小越接近。</p>
     <div class="pair"><span>照片</span><span>目标配色</span><span>色差</span></div>${current.p.map((t,i)=>`<div class="pair">${swatch(t,'sampleColor')}${swatch(r.colors[i],'sampleColor')}<b>${P.distance(t.l,r.colors[i].l).toFixed(1)}</b></div>`).join('')}
     <p>综合差值 <b>${r.cost.toFixed(2)}</b>，在 ${variants.length} 套配色中排第 ${selected+1}。相近干员列表只展示每位干员最接近的一张。</p>
-    <p class="smallprint">色差用于比较配色，不代表识别概率。${current.p.length<5?'照片不足五种主色，未配上的干员色也计入总差值。':''}</p>`)
+    <p class="smallprint">综合差值还考虑了面积、鲜艳程度和目标色覆盖情况。数值越小越接近，不能当作识别概率。</p>`)
   $('save').onclick=()=>poster(false)
 }
 document.addEventListener('click',e=>{
@@ -234,7 +234,7 @@ function drawDetail(v){
   activeVariant=v;lastVariant.set(o.id,v);hasRendered=false
   const previous=$('versions')?.scrollLeft||0
   const expanded=$('versions')?.classList.contains('expanded') && $('versions')?.dataset.owner===o.id
-  $('detail').innerHTML=`<div class="detailHead"><button id="return" class="soft">${icon('close')}返回${({single:'照片匹配',walk:'五色寻访',archive:'干员色库'})[detailFrom]}</button><span>OPERATOR FILE　/　${esc(o.no)}</span></div>
+  $('detail').innerHTML=`<div class="detailHead"><button id="return" class="soft">${icon('close')}返回${({single:'拾色相遇',walk:'五色寻访',archive:'干员色库'})[detailFrom]}</button><span>OPERATOR FILE　/　${esc(o.no)}</span></div>
     <div class="fileGrid">
       <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
       <div class="sheet">
@@ -322,10 +322,14 @@ function drawHunt(){
   $('summary').textContent=(isDemo?'示例图 · ':'')+'已配对 '+n+' / 5 色'
   $('guidance').textContent=n<5?(isDemo?'添加自己的照片会替换示例，也可先清空照片。':'再添加 '+(5-n)+' 张不同的照片。选中的照片只在本页保留。'):(isDemo?'添加自己的照片会替换示例。':'')+'圆点是照片取色，色条是干员目标色。'+(isDemo?'':'继续添加可优化组合。')
   if(n===5&&!isDemo){
-    const weakest=pairs.reduce((a,b)=>a.d>=b.d?a:b)
+    const weakest=pairs.reduce((a,b)=>(a.cost??a.d)>=(b.cost??b.d)?a:b)
     const idx=pairs.indexOf(weakest)
-    $('guidance').textContent='圆点是照片取色，色条是干员配色。'+(weakest.d<1?'这组颜色很接近。':'第 '+(idx+1)+' 格色差最大，可以再找一张接近 '+goal.p[idx].hex+' 的照片。')
+    const tip=weakest.v.support<1 ? '试试让目标色占更多画面。'
+      : (weakest.cost??weakest.d)<1 ? '这组颜色很接近。' : '第 '+(idx+1)+' 格可以试试更接近 '+goal.p[idx].hex+' 的照片。'
+    $('guidance').textContent='圆点是照片取色，色条是干员配色。'+tip
   }
+  const small=pairs.flatMap((pair,i)=>pair && pair.v.support<1?[i+1]:[])
+  if(small.length)$('guidance').textContent+=' 第 '+small.join('、')+' 格使用了点缀色，显示的是原始色差。'
   $('exportHunt').disabled=n!==5||busy
   $('traytitle').textContent=(isDemo?'示例相册':'本次照片')+' · '+collection.length+' / 20'
   $('clear').textContent=collection.length?'清空照片':'载入示例'
@@ -375,12 +379,14 @@ function archiveInfo(){
 }
 $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
 ${archiveInfo()}
-<h3>照片匹配</h3>
+<h3>拾色相遇</h3>
 <p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
 <h3>五色寻访</h3>
-<p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。系统会保留总色差最小的组合。色差大时仍可配对，试试添加更接近目标色的照片。</p>
+<p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。系统会综合色差和取色面积选择组合。格子里显示的是原始色差。小面积点缀色仍有机会入选，试试让目标色占更多画面。</p>
 <h3>颜色怎样计算</h3>
-<p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记各组的一处代表色。单张匹配按面积与鲜艳程度加权，并考虑色块面积的差异。计算时给色度比明度更高的权重。五色寻访用动态规划把不同照片分给五个目标色。照片圆点表示缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
+<p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
+<p>面积按相近颜色在缩略图中占的比例计算。忽略不足 0.5% 的色组。0.5% 到 5% 之间会参考相邻像素，连续的点缀色比零散杂点更容易保留。达到 5% 后按正常权重计算。</p>
+<p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
 <p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。</p>

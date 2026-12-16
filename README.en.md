@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.2.0-beta.2`
+**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.3.0-beta.1`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
@@ -12,9 +12,11 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 ![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
 
+*Screenshots show the previous demo. Photo match is now called Colour encounter (拾色相遇). Swatches and matches may differ.*
+
 ## Make a postcard with the sample images
 
-1. Open [Photo match](https://terra-palette.github.io/) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
+1. Open [Colour encounter](https://terra-palette.github.io/) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
 2. In **干员色库**, search for `Tidelight`. Switch from 蓝港 to [日落码头](https://terra-palette.github.io/#op/demo_01_1). Watch the crane and its five swatches change.
 3. Choose **用这套寻色** to start a colour walk. Each sample image appears once. The dots show where the colours came from in each image. The bars show the target colours.
 4. Choose **添加标题** to add a title, then **生成五色明信片** to create the collage. Download the PNG before refreshing. To replace the samples, select 5–20 of your own photos.
@@ -25,7 +27,9 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 ## How matching works
 
-Photo match extracts up to five representative colours in OKLab. It ranks each variant by colour distance, area and saturation, then shows the three closest characters with their best matching variants. Colour walk picks five different photos to minimise the total distance to the five targets. Smaller numbers mean closer colours.
+Colour encounter extracts up to five colours in OKLab from a thumbnail. It filters out clusters below 0.5% of the visible area and checks spatial support for accents below 5%. Distance, area, saturation and coverage of all five targets determine the ranking. Each of the top three characters appears once, with the closest matching variant.
+
+Colour walk assigns a different photo to each target. It favours colours that occupy more of the photo over small accents. The number under each photo shows the original colour distance. Smaller values mean closer colours.
 
 ## Run locally
 
