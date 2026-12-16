@@ -10,7 +10,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, __version__ as pillow_version, features
 
 from asset_sources import find_image, local_source, online
 from asset_store import (DB, INDEX, PRIVATE, atomic, digest, encode, locked, publish,
@@ -36,19 +36,24 @@ def entries(data):
             yield "art/" + skin["key"], skin
 
 
-def decode(path, *, webp=False):
+def read_image(path, *, webp=False):
     with Image.open(path, formats=["WEBP"] if webp else ["WEBP", "PNG", "JPEG"]) as im:
         require(im.width*im.height <= 40_000_000 and not getattr(im, "is_animated", False),
                 f"图片过大或为动画 {path.name}")
+        can_copy = im.format == "WEBP" and im.getexif().get(274, 1) == 1
         image = ImageOps.exif_transpose(im).convert("RGBA")
         require(image.getchannel("A").getextrema()[1] >= 150, f"无有效像素 {path.name}")
-        return image
+        return image, can_copy
+
+
+def decode(path, *, webp=False):
+    return read_image(path, webp=webp)[0]
 
 
 def convert(path, output, key):
-    image = decode(path)
+    image, can_copy = read_image(path)
     limit = LIMIT[key.split("/")[0]]
-    if path.suffix.lower() == ".webp" and max(image.size) <= limit:
+    if can_copy and max(image.size) <= limit:
         # Preserve an already sized preview byte for byte, including any embedded credit.
         shutil.copyfile(path, output)
     else:
@@ -410,6 +415,7 @@ def menu():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-deps", action="store_true", help="仅检查 Pillow 版本和 WebP 支持")
     parser.add_argument("action", nargs="?", default="menu",
                         choices=("check", "update", "import", "repair", "rebuild", "info", "restore",
                                  "auto-on", "auto-off", "menu"))
@@ -422,6 +428,11 @@ def main():
     mode.add_argument("--apply", action="store_true", help="实际写入，默认预演")
     mode.add_argument("--dry-run", action="store_true", help="模拟导入、修复、取色或恢复")
     args = vars(parser.parse_args())
+    pins = (ROOT / "requirements.txt").read_text(encoding="utf-8-sig").splitlines()
+    if f"Pillow=={pillow_version}" not in pins or not features.check("webp"):
+        parser.error("请用 Update-Assets.cmd 安装 requirements.txt 指定且支持 WebP 的 Pillow。")
+    if args.pop("check_deps"):
+        return 0
     action = args.pop("action")
     dry = args.pop("dry_run")
     if dry and action in ("auto-on", "auto-off", "menu"):

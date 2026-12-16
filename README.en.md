@@ -1,44 +1,51 @@
 ![Terra Palette](guide/banner.svg)
 
-[简体中文](README.md) · [Asset format](guide/ASSETS.md) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Windows guide](guide/WINDOWS.md) · [Local catalog](guide/ASSETS.md) · [Updates and recovery](guide/UPDATES.md) · [Changelog](CHANGELOG.md)
 
 # Terra Palette
 
-Local candidate **v0.2.0-beta.1**
-
 Which palette best matches a photo you took on the way home? Or pick a palette first, go for a walk and photograph its five colours.
 
-Terra Palette is an unofficial fan project inspired by Arknights. The interface is in Simplified Chinese. The static demo includes eight fictional entries, two variants per entry and five original vector landscapes. Folded birds visualise the colours when no illustration is supplied. The repository contains no game portraits or full game catalog.
+Terra Palette is an unofficial photography and colour tool inspired by Arknights. It extracts colours from your photos, finds similar palettes and turns your selections into postcards. The interface and detailed guides are in Simplified Chinese.
 
-## Run locally
+**v0.2.0-beta.2 local candidate** · [Repository](https://github.com/terra-palette/terra-palette.github.io) · Planned site `https://terra-palette.github.io/` (not live yet)
 
-With Python 3 installed, double-click `Start-Windows.cmd` on Windows. To force demo mode, run the command below from the project root. On macOS or Linux, substitute `python3` for `py -3`.
+## Try it locally
+
+On Windows, install Python 3.11 or later, extract the project and double-click `Start-Windows.cmd`. Preview uses only the Python standard library. To ignore any local catalog and try the built-in demo, run the following command in the project root.
 
 ```powershell
 py -3 tools/preview.py --demo
 ```
 
-The server uses a free port on the loopback interface and opens the default browser. Stop it with Ctrl+C. Preview requires only the Python standard library.
+On macOS or Linux, run `python3 tools/preview.py --demo`. Your browser opens a loopback address. Press Ctrl+C in the terminal to stop the server.
 
-- **照片匹配 · Match** extracts up to five colours via K-means in OKLab. It compares the photo to each variant and shows the three closest distinct entries.
-- **干员色库 · Catalog** lets you filter, search and switch variants. Try searching for `Tidelight`.
-- **五色寻访 · Colour walk** assigns five distinct photos to the five target colours by minimising the total colour distance across up to 20 inputs.
-- **生成明信片 · Postcard** exports a PNG with the selected palette and your photo or collage.
+1. **照片匹配 · Match** picks up to five representative colours in OKLab from an example or your own photo. The three closest distinct entries are ranked by colour distance, area and saturation. Choose 对比色差 to compare swatches.
+2. **干员色库 · Catalog** lets you search for `Tidelight` and switch between variants. Each variant has its own palette and credit.
+3. **五色寻访 · Colour walk** assigns five different photos to five target colours, minimising total colour distance. Use the sample album or select 5–20 of your own photos.
+4. **明信片 · Postcard** exports a single photo or a five-photo collage with a title, palette and credit as a PNG. Save your work before refreshing.
 
-Photo processing runs in your browser. Exported postcards include the photos and caption. Save your work before refreshing.
+## DEMO and LOCAL
 
-## Optional local updates
+| Mode | Content | How to start |
+| --- | --- | --- |
+| **DEMO** | Eight fictional entries, 16 hand-picked palettes, five original SVG landscapes and paper birds | Run a fresh copy or use `--demo` to force the built-in examples |
+| **LOCAL** | Your `Terra-Palette-local.json` and optional WebP files in `local-assets/`. Paper birds stand in for missing images. | Place both in the project root and restart preview without `--demo` |
 
-Double-click `Update-Assets.cmd` to check upstream metadata (1), update from `asset-import/` (2), import your own authorised local files (3), repair missing images (4), rebuild palettes (5), verify the collection (6) or restore the last backup (7). Startup checks (8) are off by default and limited to one attempt per 24 hours when enabled. The tool never downloads game artwork automatically.
+The repository includes no game illustrations, avatars or full game catalog. To maintain files you have permission to use, see the [asset format](guide/ASSETS.md) and run `Update-Assets.cmd`. Choose **3** to preview an import, then type `YES` to apply it. Choose **6** to verify files or **7** to restore the last backup. The updater installs Pillow in a project virtual environment. Node.js 24 is recommended for palette extraction. See [updates and recovery](guide/UPDATES.md).
 
-The updater uses Python 3.11+, Pillow in a project-local virtual environment and Node.js 24 for extraction. Confirm the preview with `YES` to write changes. Keep the catalog, images, source packages, logs, backups and personal photographs out of Git. See the [Chinese update guide](guide/UPDATES.md).
+## Photos and privacy
 
-## Development
+The browser reads local file objects and uses Canvas to resize images, sample colours and draw postcards. The app has no photo upload endpoint or third-party analytics. Exported PNGs include your photos and title. Check the image before sharing it or attaching it to an issue.
 
-`docs/` is the deployable static site. `tools/preview.py` can serve a locally supplied catalog in memory. Keep private inputs outside `docs/`. Run `python3 tools/check_repo.py` in an indexed Git checkout, `python3 tools/test_preview.py` for server tests and `node tools/check.cjs` for palette tests. In a virtual environment, run `python -m pip install -r requirements.txt` and `python tools/test_updates.py` for offline update and rollback tests. CI uses Node.js 24 and read-only repository access. It does not publish a site.
+Optional online update checks read public metadata without downloading game artwork. Daily checks are off by default. Once the demo is hosted on GitHub Pages, GitHub will [log visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+
+## Maintenance and publishing
+
+The static site starts at [docs/index.html](docs/index.html). The web app and local updater share the [colour algorithms](docs/colors.js). The [preview server](tools/preview.py) listens on loopback and serves the local catalog from memory. Static hosting serves DEMO only.
+
+Maintainers can find the Git and test checklist in the [Windows guide](guide/WINDOWS.md). [CI](.github/workflows/check.yml) uses read-only access and does not deploy a site. Keep private assets, photos, backups and personal postcards out of Git and `docs/`.
 
 ## Credits and usage
 
-The selected illustration supplies the artist credit in matches, colour walks, detail views and both PNG formats. Demo and missing images use the project's original paper birds. Game data, game artwork and user photographs belong to their respective rights holders. Credits do not grant permission to distribute them. See [attribution notes in Chinese](guide/ATTRIBUTION.md).
-
-This non-commercial project is unaffiliated with the game publisher. No open-source license has been selected for the code.
+This non-commercial fan project is unaffiliated with the game publisher. No open-source license has been selected for the code. Game data, artwork and user photographs belong to their respective rights holders. Permission to publish game assets remains unconfirmed. Credits do not grant distribution rights. See [attribution](guide/ATTRIBUTION.md) and [licensing](guide/LICENSE.md).

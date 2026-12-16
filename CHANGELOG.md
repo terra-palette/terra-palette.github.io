@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.2.0-beta.2 · 2026-12-15 · 本地候选
+
+- 将 Pillow 升级至 13.0.0，修复 [GHSA-wqgw-9xfh-qf2g](https://github.com/python-pillow/Pillow/security/advisories/GHSA-wqgw-9xfh-qf2g) 涉及的 EXIF 解析风险。Windows 更新工具与 CI 共用 `requirements.txt`，并校验 WebP 支持。
+- 修正小尺寸 WebP 带 EXIF 方向时跳过转向的问题。新增 JPEG、WebP 方向、半透明像素、原样复制与文件格式识别回归测试。
+- 补充本地报告、备份、数据表、密钥、照片和视频的忽略规则。提交前检查同时核对已跟踪文件是否被误忽略。
+- 更新中英文说明与 Windows 维护指南，明确组织仓库地址、照片处理、素材权利和 DEMO 静态发布范围。LOCAL 预览、导入和恢复仍在本机运行。
+
 ## 0.2.0-beta.1 · 2026-12-14 · 本地候选
 
 - 匹配、寻访、详情和放大图跟随当前版本显示署名。两类 PNG 保留完整画师名，并区分本地立绘与原创纸鹤。

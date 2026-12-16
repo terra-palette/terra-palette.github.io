@@ -23,11 +23,17 @@ PRIVATE = ("Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
            "local-assets/faces/test.webp", ".terra-updates/backups/manifest.json",
            ".terra-updates/state.json", "asset-import/character_table.json", ".venv/pyvenv.cfg",
            "private/qa/test.json", "tools/__pycache__/preview.pyc",
-           "photos/example.jpg", ".openai/hosting.json", "dist/palettes.js")
+           "photos/example.jpg", ".openai/hosting.json", "dist/palettes.js",
+           "STEP7_STEP8_REPORT.md", "STEP12_PUBLIC_AUDIT.md", "STEP12_5_RELEASE_PREPARATION.md",
+           "reports/dev.md", "Terra-Palette-Reports/notes.md", "Terra-Palette-Backups/SHA256SUMS.txt",
+           "backups/catalog.json", "character_table.json", "skin_table.json",
+           "zh_CN/gamedata/excel/char_patch_table.json", "data_version.txt",
+           "id_rsa", "id_ed25519", "test.crt", "test.cer", "test.der", "test.key",
+           "photo.heif", "photo.tiff", "photo.bmp", "recording.mp4", "test.webm", "test.mov")
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT)
+def git(*args, input_data=None):
+    return subprocess.check_output(["git", *args], cwd=ROOT, input=input_data)
 
 
 def check():
@@ -62,9 +68,14 @@ def check():
                 re.fullmatch(r"demo_\d+", x["id"]) for x in rows
             ):
                 problems.append("Only demo profiles should be in docs/catalog.js.")
-    for name in PRIVATE:
-        if subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT).returncode:
-            problems.append("Not ignored by Git: " + name)
+    # Also check tracked paths as if untracked, so broad rules cannot hide public files.
+    probes = "\0".join([*PRIVATE, *sorted(paths)]) + "\0"
+    matches = git("check-ignore", "--no-index", "--stdin", "-z", input_data=probes.encode())
+    ignored = set(matches.decode().split("\0"))
+    for name in sorted(set(PRIVATE) - ignored):
+        problems.append("Not ignored by Git: " + name)
+    for name in sorted(paths & ignored):
+        problems.append("Tracked file covered by ignore rules: " + name)
     if problems:
         raise ValueError("\n".join(problems))
     print(f"PASS | {len(paths)} indexed files | demo catalog | ignore rules OK")
