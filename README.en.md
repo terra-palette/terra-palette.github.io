@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.3.0-beta.1`
+**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.3.0-beta.2`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
@@ -12,11 +12,11 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 ![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
 
-*Screenshots show the previous demo. Photo match is now called Colour encounter (拾色相遇). Swatches and matches may differ.*
+*Screenshots show an earlier demo. Photo match is now called Colour encounter (拾色相遇). Swatches and matches may differ.*
 
 ## Make a postcard with the sample images
 
-1. Open [Colour encounter](https://terra-palette.github.io/) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
+1. Open [Colour encounter](https://terra-palette.github.io/#encounter) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
 2. In **干员色库**, search for `Tidelight`. Switch from 蓝港 to [日落码头](https://terra-palette.github.io/#op/demo_01_1). Watch the crane and its five swatches change.
 3. Choose **用这套寻色** to start a colour walk. Each sample image appears once. The dots show where the colours came from in each image. The bars show the target colours.
 4. Choose **添加标题** to add a title, then **生成五色明信片** to create the collage. Download the PNG before refreshing. To replace the samples, select 5–20 of your own photos.
@@ -29,7 +29,11 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 Colour encounter extracts up to five colours in OKLab from a thumbnail. It filters out clusters below 0.5% of the visible area and checks spatial support for accents below 5%. Distance, area, saturation and coverage of all five targets determine the ranking. Each of the top three characters appears once, with the closest matching variant.
 
-Colour walk assigns a different photo to each target. It favours colours that occupy more of the photo over small accents. The number under each photo shows the original colour distance. Smaller values mean closer colours.
+**Colour encounter** evaluates only the top automatic result for a photo you choose. The overall cost must be at most 10. At least three distinct colours must each cover 3% or more of the photo and be within 12 units of their respective targets. Qualifying matches with a cost of 7 or less receive the highest grade. Old `#single` bookmarks now open `#encounter`.
+
+**Five-colour resonance** (五色共鸣) requires five different photos, one for each target. Each photo needs at least two distinct colours. The matching colour must cover at least 4% of that photo and be within 8 units of its target. The app maximises the number of qualifying slots before comparing area-adjusted distances. Switching targets previews the pairing. At least one newly added photo must be selected to earn resonance for a new target.
+
+Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears the session.
 
 ## Run locally
 

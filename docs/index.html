@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#10151b">
 <title>Terra Palette · 泰拉拾色</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
-<script defer src="colors.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="app.js"></script><script defer src="poster.js"></script>
+<script defer src="colors.js"></script><script defer src="encounter.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="app.js"></script><script defer src="poster.js"></script>
 </head>
 <body>
 <header><div class="bar wrap">
@@ -28,12 +28,13 @@
       <div class="under"><div class="samples"><span>示例图</span><div id="thumbs"></div></div><span class="privacy"><i data-i="lock"></i>照片仅在本机处理</span></div>
     </div>
     <div class="result" id="result"></div>
+    <div class="response" id="response" role="status" hidden></div>
     <div id="ranking"></div>
   </section>
   <section id="hunt" hidden>
     <div id="target"></div>
     <div class="album">
-      <div class="row"><b id="summary"></b><button id="switch"><i data-i="book"></i>更换干员</button></div>
+      <div class="row"><b id="summary" role="status"></b><button id="switch"><i data-i="book"></i>更换干员</button></div>
       <div id="tiles"></div>
       <p id="guidance"></p>
       <div class="actions"><button class="btn light" id="huntCaption"><i data-i="edit"></i><span id="albumName">添加标题</span></button><button class="btn primary" id="exportHunt"><i data-i="card"></i>生成五色明信片</button></div>
