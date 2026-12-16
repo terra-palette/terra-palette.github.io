@@ -76,6 +76,6 @@ Get-FileHash -Algorithm SHA256 -Path .\guide\screens\demo-*.jpg
 
 1. 修改网页时，检查 `docs/index.html`、`docs/.nojekyll`、脚本、样式、Logo 和示例图。只在发布目录中保留原创 DEMO。文档截图放在 `guide/screens/`，无需复制到 `docs/`。
 2. 合并网页修改后，在 **Actions** 核对 Pages 部署结果。项目自身的 **Project checks** 只做检查。若部署异常，先核对[发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-3. 用未登录窗口打开首页和[汐灯 · 日落码头](https://terra-palette.github.io/#op/demo_01_1)，刷新后确认版本正确。用内置风景试一次照片匹配和五色寻访，检查两种 PNG 导出以及手机布局。
+3. 用未登录窗口打开首页和[汐灯 · 日落码头](https://terra-palette.github.io/#op/demo_01_1)，刷新后确认版本正确。用内置风景试一次拾色相遇和五色寻访，检查两种 PNG 导出以及手机布局。
 
 静态站点不运行 Python，不能读取维护者电脑上的 LOCAL 色库。其他独立托管的版本也不会随仓库自动同步。若将来计划展示游戏美术，须先明确获准范围、署名和明信片分享条件，再单独准备可发布的静态资源。

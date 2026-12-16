@@ -22,7 +22,7 @@ CORE = {
     "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
     "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/colors.js",
     "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
-    "tools/check_repo.py", "tools/check.cjs", "tools/preview.py", "tools/test_preview.py",
+    "tools/check_repo.py", "tools/check.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }

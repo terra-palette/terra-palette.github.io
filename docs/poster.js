@@ -40,7 +40,7 @@ async function poster(multi){
     block(ink,0,0,W,H)
     ctx.drawImage(mark,margin,28,62,62)
     text('Terra Palette',126,75,41,750)
-    text(multi?'五色寻访    /    COLOR WALK':'照片匹配    /    PHOTO MATCH',1152,72,25,650,muted,615,'right')
+    text(multi?'五色寻访    /    COLOR WALK':'拾色相遇    /    COLOR ENCOUNTER',1152,72,25,650,muted,615,'right')
     if(multi){
       collage.forEach(({img,v},i)=>draw(img.pic,48+221.6*i,118,217.6,ih,true,v))
     }else{
