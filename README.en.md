@@ -4,15 +4,34 @@
 
 # Terra Palette
 
-Which palette best matches a photo you took on the way home? Or pick a palette first, go for a walk and photograph its five colours.
+**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.2.0-beta.2`
 
-Terra Palette is an unofficial photography and colour tool inspired by Arknights. It extracts colours from your photos, finds similar palettes and turns your selections into postcards. The interface and detailed guides are in Simplified Chinese.
+Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
-**v0.2.0-beta.2 local candidate** · [Repository](https://github.com/terra-palette/terra-palette.github.io) · Planned site `https://terra-palette.github.io/` (not live yet)
+Terra Palette is an unofficial photography and colour tool inspired by Arknights. Make a postcard in your browser using **eight fictional characters, 16 hand-picked palettes and five original landscapes**. Each paper crane shows the colours of one palette. The demo and repository contain no game illustrations, avatars or full game catalog. The interface and detailed guides are in Simplified Chinese.
 
-## Try it locally
+![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
 
-On Windows, install Python 3.11 or later, extract the project and double-click `Start-Windows.cmd`. Preview uses only the Python standard library. To ignore any local catalog and try the built-in demo, run the following command in the project root.
+## Make a postcard with the sample images
+
+1. Open [Photo match](https://terra-palette.github.io/) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
+2. In **干员色库**, search for `Tidelight`. Switch from 蓝港 to [日落码头](https://terra-palette.github.io/#op/demo_01_1). Watch the crane and its five swatches change.
+3. Choose **用这套寻色** to start a colour walk. Each sample image appears once. The dots show where the colours came from in each image. The bars show the target colours.
+4. Choose **添加标题** to add a title, then **生成五色明信片** to create the collage. Download the PNG before refreshing. To replace the samples, select 5–20 of your own photos.
+
+| Tidelight · 日落码头 | Colour walk · Five matches |
+| --- | --- |
+| ![Tidelight’s two variants and the five colour weights for the sunset palette](guide/screens/demo-palette.jpg) | ![Five landscapes paired with the target colours and their colour distances](guide/screens/demo-walk.jpg) |
+
+## How matching works
+
+Photo match extracts up to five representative colours in OKLab. It ranks each variant by colour distance, area and saturation, then shows the three closest characters with their best matching variants. Colour walk picks five different photos to minimise the total distance to the five targets. Smaller numbers mean closer colours.
+
+## Run locally
+
+The [online demo](https://terra-palette.github.io/) needs no installation. To use your own catalog or preview offline, download and extract the [repository](https://github.com/terra-palette/terra-palette.github.io) and install Python 3.11 or later. Preview uses only the Python standard library.
+
+On Windows, double-click `Start-Windows.cmd`. To ignore any local catalog, run the following command in the project root.
 
 ```powershell
 py -3 tools/preview.py --demo
@@ -20,31 +39,24 @@ py -3 tools/preview.py --demo
 
 On macOS or Linux, run `python3 tools/preview.py --demo`. Your browser opens a loopback address. Press Ctrl+C in the terminal to stop the server.
 
-1. **照片匹配 · Match** picks up to five representative colours in OKLab from an example or your own photo. The three closest distinct entries are ranked by colour distance, area and saturation. Choose 对比色差 to compare swatches.
-2. **干员色库 · Catalog** lets you search for `Tidelight` and switch between variants. Each variant has its own palette and credit.
-3. **五色寻访 · Colour walk** assigns five different photos to five target colours, minimising total colour distance. Use the sample album or select 5–20 of your own photos.
-4. **明信片 · Postcard** exports a single photo or a five-photo collage with a title, palette and credit as a PNG. Save your work before refreshing.
-
-## DEMO and LOCAL
-
 | Mode | Content | How to start |
 | --- | --- | --- |
-| **DEMO** | Eight fictional entries, 16 hand-picked palettes, five original SVG landscapes and paper birds | Run a fresh copy or use `--demo` to force the built-in examples |
-| **LOCAL** | Your `Terra-Palette-local.json` and optional WebP files in `local-assets/`. Paper birds stand in for missing images. | Place both in the project root and restart preview without `--demo` |
+| **DEMO** | Original landscapes, fictional characters and paper cranes | Open the live demo or run locally with `--demo` |
+| **LOCAL** | Your `Terra-Palette-local.json` and optional WebP files in `local-assets/`. Paper cranes stand in for missing images. | Place the files in the project root and restart the preview without `--demo` |
 
-The repository includes no game illustrations, avatars or full game catalog. To maintain files you have permission to use, see the [asset format](guide/ASSETS.md) and run `Update-Assets.cmd`. Choose **3** to preview an import, then type `YES` to apply it. Choose **6** to verify files or **7** to restore the last backup. The updater installs Pillow in a project virtual environment. Node.js 24 is recommended for palette extraction. See [updates and recovery](guide/UPDATES.md).
+To maintain files you have permission to use, see the [asset format](guide/ASSETS.md) and run `Update-Assets.cmd`. Choose **3** to preview an import, then type `YES` to apply it. Choose **6** to verify files or **7** to restore the last backup. The updater installs Pillow in a project virtual environment. Node.js 24 is recommended for palette extraction. See [updates and recovery](guide/UPDATES.md).
 
 ## Photos and privacy
 
-The browser reads local file objects and uses Canvas to resize images, sample colours and draw postcards. The app has no photo upload endpoint or third-party analytics. Exported PNGs include your photos and title. Check the image before sharing it or attaching it to an issue.
+Your browser resizes photos, samples colours and draws postcards locally. The app has no photo upload endpoint or third-party analytics. Exported PNGs include your photos and title. Check the image before sharing it or attaching it to an issue.
 
-Optional online update checks read public metadata without downloading game artwork. Daily checks are off by default. Once the demo is hosted on GitHub Pages, GitHub will [log visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages).
+GitHub Pages [logs visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) when you visit the demo. Optional online checks in the local updater read public metadata without downloading game artwork. Daily checks are off by default.
 
 ## Maintenance and publishing
 
-The static site starts at [docs/index.html](docs/index.html). The web app and local updater share the [colour algorithms](docs/colors.js). The [preview server](tools/preview.py) listens on loopback and serves the local catalog from memory. Static hosting serves DEMO only.
+GitHub Pages serves DEMO from `/docs` on `main`, starting at [index.html](docs/index.html). The web app and local updater share the [colour algorithms](docs/colors.js). The [preview server](tools/preview.py) listens on loopback and serves the local catalog from memory.
 
-Maintainers can find the Git and test checklist in the [Windows guide](guide/WINDOWS.md). [CI](.github/workflows/check.yml) uses read-only access and does not deploy a site. Keep private assets, photos, backups and personal postcards out of Git and `docs/`.
+Maintainers can find the Git and test checklist in the [Windows guide](guide/WINDOWS.md). [Project checks](.github/workflows/check.yml) use read-only access and do not deploy the site. Keep private assets, photos, backups and personal postcards out of Git and `docs/`.
 
 ## Credits and usage
 

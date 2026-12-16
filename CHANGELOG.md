@@ -1,5 +1,10 @@
 # 更新记录
 
+## 2026-12-16 · 在线演示与文档
+
+- 在中英文 README 中加入[原创演示](https://terra-palette.github.io/)入口和三张示例截图，说明怎样用「日落码头」配色制作五色明信片。
+- 同步本机预览和 GitHub Pages 维护说明。提交检查仅接受已核对的三张演示截图，其他图片仍受原有规则保护。
+
 ## 0.2.0-beta.2 · 2026-12-15 · 本地候选
 
 - 将 Pillow 升级至 13.0.0，修复 [GHSA-wqgw-9xfh-qf2g](https://github.com/python-pillow/Pillow/security/advisories/GHSA-wqgw-9xfh-qf2g) 涉及的 EXIF 解析风险。Windows 更新工具与 CI 共用 `requirements.txt`，并校验 WebP 支持。

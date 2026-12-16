@@ -1,4 +1,5 @@
 """Check the Git index (what the next commit would contain) before pushing."""
+from hashlib import sha256
 from pathlib import Path
 import json
 import re
@@ -6,7 +7,14 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+# Only these exact, reviewed demo screenshots may be stored as binary files.
+DEMO_SCREENSHOTS = {
+    "guide/screens/demo-match.jpg": "22ec071479ae160ca13bf5aeed81943f3e60e38f8d256e1dd99eb4cbabcbce28",
+    "guide/screens/demo-palette.jpg": "e0b49d04b3cd616756e72e48a9daf2ea6eb6579101a06fab53e9d7b03f9bafa9",
+    "guide/screens/demo-walk.jpg": "59f4bc16a40d7ef708734636e06ab380e9dab8e5aca9a5a458b99de42dc052b3",
+}
 CORE = {
+    *DEMO_SCREENSHOTS,
     "Update-Assets.cmd", "requirements.txt", "guide/UPDATES.md",
     "tools/update_assets.py", "tools/asset_sources.py", "tools/asset_store.py",
     "tools/build_palettes.cjs", "tools/test_updates.py",
@@ -19,7 +27,9 @@ CORE = {
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
 EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
-PRIVATE = ("Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
+PRIVATE = ("guide/screens/other.jpg", "guide/screens/demo-match.png",
+           "guide/screens/demo-walk.webp", "photos/demo-match.jpg",
+           "Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
            "local-assets/faces/test.webp", ".terra-updates/backups/manifest.json",
            ".terra-updates/state.json", "asset-import/character_table.json", ".venv/pyvenv.cfg",
            "private/qa/test.json", "tools/__pycache__/preview.pyc",
@@ -52,6 +62,10 @@ def check():
             problems.append("Not a regular file: " + entry.split("\t")[-1])
     for name in sorted(paths & (CORE | EXTRA)):
         raw = git("show", ":" + name)
+        if name in DEMO_SCREENSHOTS:
+            if len(raw) > 256 * 1024 or sha256(raw).hexdigest() != DEMO_SCREENSHOTS[name]:
+                problems.append("Unreviewed or oversized demo screenshot: " + name)
+            continue
         if len(raw) > 256 * 1024 or b"\0" in raw:
             problems.append("Unexpected binary or large file: " + name)
             continue
