@@ -11,7 +11,7 @@ const Progress=require('../docs/progress.js')
 function client(){
   const items=new Map(),win={},net={offline:false,cookie:'',pending:0},nodes={},calls=[],timers=new Map()
   const store={getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)}
-  let seq=0
+  let seq=0,mediaResets=0
   function $(id){
     return nodes[id]??={id,style:{},open:false,checked:false,value:'',innerHTML:'',textContent:'',
       setAttribute(k,v){this[k]=v},addEventListener(k,f){this['on'+k]=f},showModal(){this.open=true},
@@ -22,6 +22,7 @@ function client(){
     byKey:new Map([[skin.key,skin]]),esc:x=>x,location:{hostname:'127.0.0.1',reload(){}},
     window:{localStorage:store,addEventListener:(k,f)=>win[k]=f},document:{documentElement:{dataset:{accounts:'on'}},addEventListener(){}},
     setTimeout:(f,d)=>{timers.set(++seq,{f,d});return seq},clearTimeout:t=>timers.delete(t),setInterval(){},AbortController,
+    resetProfileMedia(){mediaResets++},
     say(){},fetch:async(path,init)=>{
       assert.match(path,/^\/tp\/(register|login|session|sync|logout)$/)
       if(net.offline)throw Error('offline')
@@ -51,7 +52,7 @@ function client(){
     assert.equal($('profileName').textContent,'sync_user',$('profileMessage').textContent)
   }
   const cached=()=>JSON.parse([...items].find(([k])=>/^terra\.v1\.demo\.[a-f0-9]{32}$/.test(k))[1])
-  return {net,calls,click,auth,$,flush,win,cached,profile,items}
+  return {net,calls,click,auth,$,flush,win,cached,profile,items,get mediaResets(){return mediaResets}}
 }
 async function run(){
   const a=client(),b=client()
@@ -59,11 +60,13 @@ async function run(){
   for(const c of [a,b]){assert.equal(c.$('guestHint').hidden,false);c.click('settings')}
   a.profile.record(skin,'high')
   await a.auth('register')
+  assert.equal(a.mediaResets,1)
   assert.equal(a.cached().book.records.length,0)
   a.click('mergeGuest');a.click('confirmImport')
   assert(a.cached().pending);await a.win.online()
   assert(!a.cached().pending)
   await b.auth('login')
+  assert.equal(b.mediaResets,1)
   assert.equal(b.cached().book.records[0][4],3)
   a.net.offline=true;a.profile.toggle('effects');a.profile.record(skin,'walk')
   await a.win.online()
@@ -76,9 +79,11 @@ async function run(){
   assert.equal(b.cached().book.records[1][4],7)
   assert(!JSON.stringify([...a.items]).includes(password))
   a.click('signOut');a.click('confirmExit');await a.flush()
+  assert.equal(a.mediaResets,2)
   assert.equal(a.$('profileName').textContent,'本机访客')
   assert.equal(JSON.parse(a.items.get('terra.v1.demo.guest')).book.records.length,1)
   await b.win.focus()
+  assert.equal(b.mediaResets,1) // normal synchronization must keep the current photos
   assert.equal(b.$('profileName').textContent,'sync_user')
   console.log('Two JS clients + real SQLite service: opt-in import, offline changes, reconciliation and logout OK')
 }

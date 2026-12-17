@@ -4,12 +4,13 @@ from http.client import HTTPConnection
 import json
 from pathlib import Path
 import secrets
+import socket
 import subprocess
 import tempfile
 import threading
 import unittest
 from wsgiref.simple_server import make_server
-from accounts import AccountService, Problem, Quiet
+from accounts import AccountService, LoopbackServer, Problem, Quiet
 
 
 class AccountTests(unittest.TestCase):
@@ -17,7 +18,7 @@ class AccountTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.file = Path(tmp.name)/"test.sqlite3"
-        self.http = make_server("127.0.0.1", 0, None, handler_class=Quiet)
+        self.http = make_server("127.0.0.1", 0, None, server_class=LoopbackServer, handler_class=Quiet)
         self.origin = "http://127.0.0.1:"+str(self.http.server_port)
         self.service = AccountService(self.file, self.origin)
         self.http.set_app(self.service)
@@ -54,6 +55,14 @@ class AccountTests(unittest.TestCase):
     def test_client_roundtrip(self):
         subprocess.run(["node", "tools/test_sync.cjs", self.origin], check=True,
                        cwd=Path(__file__).resolve().parents[1], timeout=45)
+
+    def test_browser_preconnect_does_not_block_assets(self):
+        address = self.http.server_address
+        with socket.create_connection(address, timeout=3), closing(HTTPConnection(*address, timeout=3)) as client:
+            client.request("GET", "/catalog.js")
+            response = client.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertIn(b"LOCAL_MODE = false", response.read())
 
     def test_public_paths(self):
         self.assertIn(b'data-accounts="on"', self.get("/", 200))

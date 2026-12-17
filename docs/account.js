@@ -72,7 +72,7 @@ const Profile=(()=>{
         '<label>用户名<input required autocomplete="username" id="username" maxlength="24" pattern="[A-Za-z0-9_\\-]{3,24}" autocapitalize="none" spellcheck="false" placeholder="3–24 位字母、数字、短横线或下划线"></label>'+
         '<label>密码<input required type="password" id="pass" minlength="15" maxlength="256" placeholder="15–128 个字符，可用长短语" autocomplete="'+(reg?'new-password':'current-password')+'"></label>'+
         (reg?'<label>确认密码<input required type="password" autocomplete="new-password" id="confirmPass"></label><p>请妥善保存密码。当前没有邮箱找回功能。</p>':'')+
-        '<p>仅向本站同步干员与版本编号、相遇时间、达标记录和设置。游客记录需单独确认合并。</p>'+
+        '<p>仅向本站同步干员与版本编号、相遇时间、达标记录和设置。游客记录需单独确认合并。登录后会清空页面中的照片和标题，请先保存明信片。</p>'+
         (location.hostname==='127.0.0.1'?'<p>正在本机测试，请使用专用测试密码。</p>':'')+
         '<div class="profileButtons">'+btn('cancel','返回')+'<button class="btn primary" id="authSubmit">'+(reg?'注册并登录':'登录')+'</button></div></form>'
       $('identity').onsubmit=authenticate
@@ -95,7 +95,8 @@ const Profile=(()=>{
     try{const g=local.guest();return !!g.records.length||!g.settings.effects||!g.settings.pins}catch{return false}
   }
   function hideHint(){clearTimeout(hintTimer);$('guestHint').hidden=true}
-  document.addEventListener('pointerdown',e=>{if(!$('guestHint').contains(e.target))hideHint()})
+  // Collapsing the mobile hint on pointerdown could move the tapped button before click.
+  document.addEventListener('click',e=>{if(!$('guestHint').contains(e.target))hideHint()})
   function hint(){
     if(panel.open||!enabled||account)return
     $('guestHint').hidden=false;hintTimer=setTimeout(hideHint,5400)
@@ -136,6 +137,7 @@ const Profile=(()=>{
   }
   function resetIdentity(info){
     version++;clearTimeout(syncTimer);account=null;syncing=false
+    resetProfileMedia()
     local.switchTo('guest');note=info;lastSync=''
     if(panel.open)page()
     renderStatus()
@@ -163,6 +165,7 @@ const Profile=(()=>{
     if(!res.uid)return
     Progress.validate(res.book,library)
     version++
+    resetProfileMedia()
     account={uid:res.uid,name:res.name}
     local.switchTo(res.uid)
     local.accept({uid:res.uid,settings:{}},res)

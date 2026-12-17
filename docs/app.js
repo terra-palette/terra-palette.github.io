@@ -207,7 +207,21 @@ document.addEventListener('click',e=>{
   }
 })
 $('hide').onclick=()=>Profile.toggle('pins')
-let albumTitle=''
+let albumTitle='',mediaEpoch=0
+// Photos and drafts belong to the current page identity, never to a merged book.
+function resetProfileMedia(){
+  mediaEpoch++
+  if($('dialog').open)$('dialog').close()
+  current=null;results=[];tops=[];selected=0;outcome=null
+  $('photo').removeAttribute('src')
+  for(const id of ['cap','picked','pins','result','response','ranking'])$(id).textContent=''
+  $('response').hidden=true
+  show(samples[0]) // also invalidates any single photo that is still decoding
+  albumTitle='';$('albumName').textContent='添加标题'
+  collection=[];isDemo=true;resonantGoals.clear()
+  if(hunt)loadDemo()
+  else drawHunt()
+}
 function editTitle(multi){
   if(!multi&&!current)return
   modal(multi?'五色合辑标题':'照片标题','<p>写下拍摄地点或一句短笺，留在明信片上。</p><form id="captionForm"><input id="entry" aria-label="明信片标题" maxlength="18" placeholder="例如 大阪 · 回酒店的路上"><button class="btn black full">完成</button></form>')
@@ -217,7 +231,7 @@ function editTitle(multi){
     e.preventDefault()
     const text=$('entry').value.trim()
     if(multi)albumTitle=text
-    else current.title=text
+    else current={...current,title:text} // never edit a shared, cached example
     $(multi?'albumName':'cap').textContent=text||'添加标题'
     $('dialog').close()
   }
@@ -394,7 +408,7 @@ $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(fil
 async function add(files){
   if(busy||!files.length)return
   if(!hunt){await show(files[0]);return}
-  const targetAtInput=goal,added=[],startedAs=Profile.owner
+  const targetAtInput=goal,added=[],startedAs=Profile.owner,epoch=mediaEpoch
   busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
   try{
     for(let f of files){
@@ -402,15 +416,16 @@ async function add(files){
       $('openText').textContent='读取中…'
       try{
         let img=await read(f,true)
+        if(epoch!==mediaEpoch)return
         if(isDemo){collection=[];isDemo=false}
         if(collection.some(p=>p.id===img.id)){ignored++;continue}
         collection.push(img);added.push(img)
-      }catch{ignored++}
+      }catch{if(epoch!==mediaEpoch)return;ignored++}
     }
     if(ignored)say(ignored+' 张重复、超限或无法读取的照片已跳过')
   }finally{
     busy=false
-    drawHunt(targetAtInput===goal?added:[],startedAs)
+    drawHunt(epoch===mediaEpoch&&targetAtInput===goal?added:[],startedAs)
     $('open').disabled=false
     $('openText').textContent=hunt?'添加照片':'选择照片'
   }

@@ -12,12 +12,13 @@ import os
 from pathlib import Path
 import re
 import secrets
+from socketserver import ThreadingMixIn
 import sqlite3
 import threading
 import time
 from urllib.parse import urlsplit
 import webbrowser
-from wsgiref.simple_server import make_server, WSGIRequestHandler
+from wsgiref.simple_server import make_server, WSGIRequestHandler, WSGIServer
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs"
@@ -255,7 +256,15 @@ def hosted():
     return AccountService(os.environ["TP_DB"], origin)
 
 
+class LoopbackServer(ThreadingMixIn, WSGIServer):
+    # Browsers preconnect and fetch a page's assets in parallel on each device.
+    request_queue_size = 64
+    daemon_threads = True
+
+
 class Quiet(WSGIRequestHandler):
+    timeout = 15
+
     def log_message(self, *args):
         pass
 
@@ -271,7 +280,7 @@ def main():
     if args.local:
         from preview import load_catalog, CATALOG
         overlay = load_catalog(CATALOG)
-    with make_server("127.0.0.1", args.port, None, handler_class=Quiet) as server:
+    with make_server("127.0.0.1", args.port, None, server_class=LoopbackServer, handler_class=Quiet) as server:
         origin = f"http://127.0.0.1:{server.server_port}"
         server.set_app(AccountService(args.database, origin, overlay))
         print("Terra Palette | account preview | " + ("LOCAL" if overlay else "DEMO"), flush=True)
