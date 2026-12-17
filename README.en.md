@@ -37,6 +37,8 @@ Both modes check the spatial support of small accents. Each qualifying swatch ne
 
 ## Run locally
 
+The optional [cloud test server](guide/CLOUD.md) runs separately from Pages and the Python username service. Without configuration, `Start-Cloud.cmd` serves the guest demo only. Email login requires a configured test environment.
+
 In Settings, review encounters and export or merge a JSON backup. GitHub Pages runs in guest mode. To test username and password sign-in across browsers, run `Start-Account.cmd` on Windows or `python3 tools/accounts.py` elsewhere. Both browsers must connect to the same account service. Public account hosting is not configured. See the [account guide in Chinese](guide/ACCOUNTS.md).
 
 The [online demo](https://terra-palette.github.io/) needs no installation. To use your own catalog or preview offline, download and extract the [repository](https://github.com/terra-palette/terra-palette.github.io) and install Python 3.11 or later. Preview uses only the Python standard library.

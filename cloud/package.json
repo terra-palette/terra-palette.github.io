@@ -1,0 +1,23 @@
+{
+  "name": "terra-cloud-progress",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "@neon/auth": "0.9.0",
+    "esbuild": "0.28.2",
+    "jose": "6.3.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "playwright-core": "1.62.1"
+  }
+}

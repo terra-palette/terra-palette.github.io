@@ -14,6 +14,9 @@ DEMO_SCREENSHOTS = {
     "guide/screens/demo-walk.jpg": "59f4bc16a40d7ef708734636e06ab380e9dab8e5aca9a5a458b99de42dc052b3",
 }
 CORE = {
+    "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
+    "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
+    "cloud/test.js", "cloud/browser.js",
     *DEMO_SCREENSHOTS,
     "Update-Assets.cmd", "requirements.txt", "guide/UPDATES.md",
     "tools/update_assets.py", "tools/asset_sources.py", "tools/asset_store.py",
@@ -30,7 +33,8 @@ CORE = {
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
 EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
-PRIVATE = ("profiles.sqlite3", "database.sqlite3-wal", "Terra-Progress-demo-example.json",
+PRIVATE = ("cloud/.env.local", "cloud/node_modules/pg/index.js", "cloud/test.dump",
+           "profiles.sqlite3", "database.sqlite3-wal", "Terra-Progress-demo-example.json",
            "guide/screens/other.jpg", "guide/screens/demo-match.png",
            "guide/screens/demo-walk.webp", "photos/demo-match.jpg",
            "Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
@@ -78,6 +82,8 @@ def check():
                      r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|"
                      r"https://[^/\s]+@github\.com/)", data):
             problems.append("Possible credential: " + name)
+        if re.search(r"postgres(?:ql)?://[^\s]+|eyJ[\w-]{15,}\.[\w-]{15,}\.[\w-]{20,}", data):
+            problems.append("Possible database URL or token: " + name)
         if name.startswith("docs/") and re.search(r"char_[0-9]+_|data:image/[^,]+;base64,[A-Za-z0-9/+]{100}", data):
             problems.append("Possible private catalog or image: " + name)
         if name == "docs/catalog.js":

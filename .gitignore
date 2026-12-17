@@ -84,3 +84,5 @@ node_modules/
 *.db
 *.db-*
 Terra-Progress-*.json
+/cloud/*.dump
+/cloud/*.sql.gz
