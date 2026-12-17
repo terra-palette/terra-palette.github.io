@@ -100,7 +100,8 @@ const Progress=(()=>{
       if(res.rev<state.rev)return false
       const merged=union(res.book.records,state.book.records)
       // A photo or toggle may have arrived after the request was sent.
-      for(const k of names)if(sent.settings[k]===state.dirty[k]&&sent.settings[k]===res.book.settings[k])delete state.dirty[k]
+      for(const k of names)if(sent.settings[k]===state.dirty[k]&&
+        (sent.settings[k]===res.book.settings[k]||res.conflicts?.includes(k)))delete state.dirty[k]
       state.book={...res.book,records:merged,settings:{...res.book.settings,...state.dirty}}
       state.rev=res.rev
       state.pending=!!Object.keys(state.dirty).length||JSON.stringify(merged)!==JSON.stringify(union([],res.book.records))
