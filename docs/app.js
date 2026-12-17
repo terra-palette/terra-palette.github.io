@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id)
 const P=Palette, rules=Encounter.rules
 const paths={
+  settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10M11 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
   zoom:'M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6M9 12h6M12 9v6',
@@ -93,7 +94,7 @@ new ResizeObserver(pinBounds).observe($('scene'))
 $('thumbs').innerHTML=samples.map((s,i)=>`<button title="${s.title}" data-s="${i}"><img src="${s.url}" alt="${s.title}"></button>`).join('')
 for(const b of $('thumbs').children)b.onclick=()=>show(samples[b.dataset.s])
 async function show(info){
-  const n=++seq
+  const n=++seq,startedAs=info instanceof File?Profile.owner:null
   try{
     let im=await read(info,false);if(seq!==n)return
     current=im;selected=0
@@ -111,6 +112,7 @@ async function show(info){
     results.forEach((r,i)=>{r.rank=i;if(tops.length<3&&!tops.some(x=>x.op.owner===r.op.owner))tops.push(r)})
     outcome=Encounter.single(im,results[0])
     display()
+    if(outcome.earned)Profile.record(results[0].op,outcome.grade==='high'?'high':'single',startedAs)
   }catch(e){say(e.message||'无法读取这张照片')}
 }
 function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)}</span>`}
@@ -204,7 +206,7 @@ document.addEventListener('click',e=>{
     modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${versionInfo(v)} ${credit(v)} ${sources}</p>`)
   }
 })
-$('hide').onclick=()=>{$('pins').hidden=!$('pins').hidden;$('hide').setAttribute('aria-label',$('pins').hidden?'显示取色点':'隐藏取色点');$('hide').style.opacity=$('pins').hidden?.68:1}
+$('hide').onclick=()=>Profile.toggle('pins')
 let albumTitle=''
 function editTitle(multi){
   if(!multi&&!current)return
@@ -346,11 +348,14 @@ async function loadDemo(){
     if(isDemo){collection=imgs;drawHunt()}
   }catch{if(isDemo){isDemo=false;collection=[];drawHunt();say('无法读取示例，请添加自己的照片')}}
 }
-function drawHunt(added=[]){
+function drawHunt(added=[],startedAs){
   const walk=Encounter.walk(collection,goal)
   pairs=walk.pairs
   // Repainting the album or trying a different target cannot award a new encounter.
-  if(!isDemo && walk.earned && pairs.some(p=>added.includes(p.img)))resonantGoals.add(goal.key)
+  if(!isDemo && walk.earned && pairs.some(p=>added.includes(p.img))){
+    resonantGoals.add(goal.key)
+    Profile.record(goal,'walk',startedAs)
+  }
   const resonant=!isDemo && walk.earned && resonantGoals.has(goal.key)
   const reasons={sample:'示例',flat:'颜色少',distance:'色差大',area:'色块小','':'达标'}
   $('target').innerHTML=plate(goal,resonant?'已相遇 · 五色共鸣':'目标干员')+'<div class="colors">'+goal.p.map(t=>swatch(t)).join('')+'</div>'
@@ -389,7 +394,7 @@ $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(fil
 async function add(files){
   if(busy||!files.length)return
   if(!hunt){await show(files[0]);return}
-  const targetAtInput=goal,added=[]
+  const targetAtInput=goal,added=[],startedAs=Profile.owner
   busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
   try{
     for(let f of files){
@@ -405,15 +410,15 @@ async function add(files){
     if(ignored)say(ignored+' 张重复、超限或无法读取的照片已跳过')
   }finally{
     busy=false
-    drawHunt(targetAtInput===goal?added:[])
+    drawHunt(targetAtInput===goal?added:[],startedAs)
     $('open').disabled=false
     $('openText').textContent=hunt?'添加照片':'选择照片'
   }
 }
-window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('intro').hidden)add([...e.clipboardData.files])})
-window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('intro').hidden)$('drop').hidden=false})
+window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)add([...e.clipboardData.files])})
+window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)$('drop').hidden=false})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
-window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
+window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
 const sourceInfo=`
 <p>Terra Palette（泰拉拾色）是受《明日方舟》启发的非商业同人配色工具，与游戏官方无隶属关系。</p>
 <p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随立绘版本显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
@@ -435,7 +440,7 @@ $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
 ${archiveInfo()}
 <h3>拾色相遇</h3>
 <p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
-<p>${singleRule()} 手动对比和示例图不触发相遇。不论结果如何，都可以保存明信片。刷新后不会保留相遇结果。</p>
+<p>${singleRule()} 手动对比和示例图不触发相遇。不论结果如何，都可以保存明信片。相遇进度会保存在此浏览器中，可在设置中备份。照片和本次配对画面会随刷新清空。</p>
 <h3>五色寻访</h3>
 <p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。每张照片需要至少两种明显不同的主色。每格目标色占比至少 ${rules.walkArea*100}%，原始色差不超过 ${rules.walkDistance}。系统优先让更多格达标，再比较色差与面积。五格全部达标即可相遇并达成「五色共鸣」。换目标仅预览，需要为新目标添加照片，且至少一张新照片入选。</p>
 <p>两种模式都检查颜色是否成片出现。主色之间的色差要达到 ${rules.separation}，每种有效色在缩略图中至少有 ${rules.pixels} 个像素。</p>
@@ -445,7 +450,7 @@ ${archiveInfo()}
 <p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
-<p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。</p>
+<p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。登录后只同步相遇的干员与版本编号、时间、达标记录和偏好。</p>
 ${sourceInfo}`)
 if('scrollRestoration' in history)history.scrollRestoration='manual'
 go(location.hash.slice(1)||'single',true)

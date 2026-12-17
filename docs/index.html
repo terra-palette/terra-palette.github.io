@@ -4,14 +4,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10151b">
 <title>Terra Palette · 泰拉拾色</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
-<script defer src="colors.js"></script><script defer src="encounter.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="app.js"></script><script defer src="poster.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="account.css">
+<script defer src="colors.js"></script><script defer src="encounter.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="progress.js"></script><script defer src="app.js"></script><script defer src="account.js"></script><script defer src="poster.js"></script>
 </head>
 <body>
 <header><div class="bar wrap">
   <button class="brand" id="home" aria-label="泰拉拾色首页"><img src="logo.svg" alt=""><span>Terra Palette<small>泰 拉 拾 色</small></span></button>
   <nav aria-label="模式"><button id="one" aria-pressed="true"><i data-i="focus"></i>拾色相遇</button><button id="many" aria-pressed="false"><i data-i="layers"></i>五色寻访</button><button id="library" aria-pressed="false"><i data-i="book"></i>干员色库</button></nav>
-  <button id="about" aria-label="使用说明"><i data-i="help"></i><span>使用说明</span></button>
+  <div class="navright"><button id="about" aria-label="使用说明"><i data-i="help"></i><span>使用说明</span></button>
+    <button id="settings" aria-label="设置与账号" aria-haspopup="dialog" title="设置与账号"><i data-i="settings"></i><span>设置</span><b id="syncDot" hidden></b></button>
+    <aside id="guestHint" hidden><button id="joinTip">登录或注册，跨设备保存进度</button><button id="closeTip" aria-label="关闭本次提示"><i data-i="close"></i></button></aside></div>
 </div></header>
 <main class="wrap">
   <div id="intro" class="intro"><div><h1 id="title">这张照片，像哪位干员？</h1><p id="sub"></p></div>
@@ -50,6 +52,19 @@
   <section id="detail" hidden></section>
   <footer><span>Terra Palette <b>/</b> 非官方同人配色实验</span><button id="method">算法与素材来源</button></footer>
 </main>
+<dialog id="profilePanel" aria-labelledby="profileTitle">
+  <div class="dialogtop"><h2 id="profileTitle">设置与账号</h2><button id="profileClose" aria-label="关闭设置"><i data-i="close"></i></button></div>
+  <div id="profileBody">
+    <section class="passport">
+      <div class="profileHead"><span id="profileName"></span><small id="libraryLabel"></small></div>
+      <div id="stats"></div><div id="progressTrack" aria-hidden="true"></div>
+      <div id="accountStatus" role="status"></div>
+      <div id="identityActions"></div>
+    </section>
+    <div id="profileMessage" role="alert" hidden></div>
+    <div id="profileView"></div>
+  </div>
+</dialog>
 <dialog id="dialog"><div class="dialogtop"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭"><i data-i="close"></i></button></div><div id="body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop" hidden>松开以添加照片</div>

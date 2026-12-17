@@ -6,11 +6,15 @@
 
 分享单图入口时，使用[拾色相遇](https://terra-palette.github.io/#encounter)。旧的 `#single` 会在原历史记录上更新。网址只指向页面，不带照片或相遇结果。分享配对结果请导出明信片。
 
+## 在本机试用账号
+
+双击 `Start-Account.cmd`，从设置注册一个测试账号，用另一个浏览器登录并同步。账号服务默认使用固定端口 8742，普通预览使用 8741。两个入口的游客数据各自独立，可导出后合并。详见[账号与备份](ACCOUNTS.md)。
+
 ## 在本机预览
 
 1. 从[组织仓库](https://github.com/terra-palette/terra-palette.github.io)的 **Code → Download ZIP** 下载并完整解压到可写目录。已有项目副本可直接使用。
 2. 安装 [Python](https://www.python.org/downloads/windows/) 3.11 或更高版本。双击与 `README.md` 同级的 `Start-Windows.cmd`。普通预览无需 Git、Node.js 或 Pillow。
-3. 保持命令窗口打开。浏览器会访问随机端口上的 `http://127.0.0.1`。如果浏览器没有自动打开，复制窗口里带端口的完整地址。用示例照片试一次匹配，再搜索「汐灯」并切换版本。
+3. 保持命令窗口打开。浏览器会访问固定端口 8741 上的 `http://127.0.0.1`。如果浏览器没有自动打开，复制窗口里带端口的完整地址。用示例照片试一次匹配，再搜索「汐灯」并切换版本。
 4. 保存好明信片，回到命令窗口按 Ctrl+C 停止服务。建议使用近期版本的 Chrome 或 Edge。系统分享不可用时可下载 PNG。
 
 **DEMO** 表示正在使用原创演示内容。**LOCAL** 表示已加载项目根目录下的 `Terra-Palette-local.json`。有权使用的图片可放在同级 `local-assets/` 中。更换素材后重启预览。正常使用不需要修改 `docs/`。

@@ -21,14 +21,17 @@ CORE = {
     ".gitattributes", ".gitignore", ".github/workflows/check.yml", "README.md",
     "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
     "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/colors.js", "docs/encounter.js",
-    "tools/test_encounter.cjs",
+    "tools/test_encounter.cjs", "docs/progress.js", "docs/account.js", "docs/account.css",
+    "Start-Account.cmd", "tools/accounts.py", "tools/test_accounts.py", "tools/test_progress.cjs",
+    "tools/test_sync.cjs", "guide/ACCOUNTS.md",
     "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
     "tools/check_repo.py", "tools/check.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
 EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
-PRIVATE = ("guide/screens/other.jpg", "guide/screens/demo-match.png",
+PRIVATE = ("profiles.sqlite3", "database.sqlite3-wal", "Terra-Progress-demo-example.json",
+           "guide/screens/other.jpg", "guide/screens/demo-match.png",
            "guide/screens/demo-walk.webp", "photos/demo-match.jpg",
            "Terra-Palette-local.json", "local-assets/art/test.webp", ".env",
            "local-assets/faces/test.webp", ".terra-updates/backups/manifest.json",

@@ -78,3 +78,9 @@ __pycache__/
 .venv/
 node_modules/
 *.log
+
+# Local accounts, transient SQLite files and progress exports
+*.sqlite*
+*.db
+*.db-*
+Terra-Progress-*.json

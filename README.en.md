@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.3.0-beta.2`
+**[Try the live demo](https://terra-palette.github.io/)** · [Palette catalog](https://terra-palette.github.io/#archive) · [Colour walk](https://terra-palette.github.io/#walk) · `v0.3.0-beta.3`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
@@ -33,9 +33,11 @@ Colour encounter extracts up to five colours in OKLab from a thumbnail. It filte
 
 **Five-colour resonance** (五色共鸣) requires five different photos, one for each target. Each photo needs at least two distinct colours. The matching colour must cover at least 4% of that photo and be within 8 units of its target. The app maximises the number of qualifying slots before comparing area-adjusted distances. Switching targets previews the pairing. At least one newly added photo must be selected to earn resonance for a new target.
 
-Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears the session.
+Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears photos. The browser retains encounter records and settings.
 
 ## Run locally
+
+In Settings, review encounters and export or merge a JSON backup. GitHub Pages runs in guest mode. To test username and password sign-in across browsers, run `Start-Account.cmd` on Windows or `python3 tools/accounts.py` elsewhere. Both browsers must connect to the same account service. Public account hosting is not configured. See the [account guide in Chinese](guide/ACCOUNTS.md).
 
 The [online demo](https://terra-palette.github.io/) needs no installation. To use your own catalog or preview offline, download and extract the [repository](https://github.com/terra-palette/terra-palette.github.io) and install Python 3.11 or later. Preview uses only the Python standard library.
 

@@ -128,7 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="Ignore local files")
     parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--port", type=int, default=0, help="Default: choose a free port")
+    parser.add_argument("--port", type=int, default=8741, help="Use 0 for a temporary port")
     args = parser.parse_args()
     try:
         if not args.demo and (ROOT / JOURNAL).exists() and "pending" in read(ROOT / JOURNAL):
