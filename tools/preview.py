@@ -83,7 +83,7 @@ def make_server(port, path=None):
     files = {"/" + f.relative_to(WEB).as_posix(): f for f in WEB.rglob("*")
              if f.is_file() and f.suffix in {".svg", ".js", ".css", ".html"}
              and WEB in f.resolve().parents}
-    files["/"] = WEB / "index.html"
+    files["/"] = files["/index.html"] = files.pop("/preview.html")
     files.update(images)
 
     class Handler(SimpleHTTPRequestHandler):

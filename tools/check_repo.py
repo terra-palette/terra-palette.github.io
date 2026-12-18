@@ -14,6 +14,11 @@ DEMO_SCREENSHOTS = {
     "guide/screens/demo-walk.jpg": "59f4bc16a40d7ef708734636e06ab380e9dab8e5aca9a5a458b99de42dc052b3",
 }
 CORE = {
+    "docs/preview.html", "guide/PAGES.md",
+    "cloud/pages/_headers", "cloud/pages/_routes.json", "cloud/pages/robots.txt",
+    "cloud/pages/account.js", "cloud/pages/guest.js", "cloud/pages/build.cjs",
+    "cloud/pages/exchange.sql", "cloud/pages/worker.mjs",
+    "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs",
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
     "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
     "cloud/test.js", "cloud/browser.js",

@@ -22,7 +22,7 @@ from wsgiref.simple_server import make_server, WSGIRequestHandler, WSGIServer
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs"
-PUBLIC = ("index.html style.css logo.svg catalog.js colors.js encounter.js emblems.js "
+PUBLIC = ("preview.html style.css logo.svg catalog.js colors.js encounter.js emblems.js "
           "progress.js account.js account.css app.js poster.js").split()
 PUBLIC += ["examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")]
 TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css",
@@ -121,7 +121,7 @@ class AccountService:
         if os.name == "posix":
             self.database.chmod(0o600)
         self.files = {"/"+s: WEB/s for s in PUBLIC if (WEB/s).resolve().is_relative_to(WEB)}
-        self.files["/"] = self.files["/index.html"]
+        self.files["/"] = self.files["/index.html"] = self.files.pop("/preview.html")
         self.catalog = None
         if overlay:
             self.catalog, files, _, _ = overlay

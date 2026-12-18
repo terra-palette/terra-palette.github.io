@@ -71,7 +71,7 @@ module.exports=ops=>{
 // Drive real navigation and handlers with a minimal DOM. Browser layout is tested separately.
 function routeTests(){
   const src=name=>fs.readFileSync('docs/'+name,'utf8')
-  const scripts=[...src('index.html').matchAll(/<script defer src="([^"]+)"/g)].map(m=>m[1])
+  const scripts=[...src('preview.html').matchAll(/<script defer src="([^"]+)"/g)].map(m=>m[1])
   for(const start of ['','#single','#encounter','#walk','#archive','#op/demo_01_1']){
     const noop=()=>{},listeners={},nodes={},writes=[]
     const element=()=>({style:{},children:[],dataset:{},value:'',scrollLeft:0,

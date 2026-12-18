@@ -65,7 +65,12 @@ class AccountTests(unittest.TestCase):
             self.assertIn(b"LOCAL_MODE = false", response.read())
 
     def test_public_paths(self):
-        self.assertIn(b'data-accounts="on"', self.get("/", 200))
+        for page in ("/", "/index.html"):
+            html = self.get(page, 200)
+            self.assertIn(b'data-accounts="on"', html)
+            self.assertIn(b'<script defer src="account.js">', html)
+            self.assertNotIn(b'data-build=', html)
+        self.get("/preview.html", 404)
         for path in ("/catalog.js", "/account.js", "/progress.js", "/account.css", "/examples/dusk.svg"):
             self.get(path, 200)
         for path in ("/Terra-Palette-local.json", "/test.sqlite3", "/tools/accounts.py", "/.git/config"):
