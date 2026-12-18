@@ -54,7 +54,7 @@ export async function application({origin,authURL,db,keys}){
       if(!['GET','HEAD'].includes(req.method))return fail(405)
       let content
       if(sdk&&name==='cloud.js')content=sdk
-      else if(files.has(name))content=await readFile(new URL('../docs/'+name,import.meta.url))
+      else if(files.has(name))content=await readFile(new URL('../docs/'+(name==='index.html'?'preview.html':name),import.meta.url))
       else return fail(404)
       if(name==='index.html'){
         const mode=authURL?'cloud':'unconfigured'

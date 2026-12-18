@@ -34,6 +34,9 @@ class PreviewTests(unittest.TestCase):
     def test_static(self):
         with previewing() as fetch:
             html = fetch("").decode()
+            self.assertEqual(html, fetch("index.html").decode())
+            self.assertIn('<script defer src="catalog.js">', html)
+            self.assertNotIn('data-build=', html)
             for name in ("app.js", "progress.js", "account.js", "account.css", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
                 self.assertIn(name, html)
                 self.assertTrue(fetch(name))
@@ -41,7 +44,7 @@ class PreviewTests(unittest.TestCase):
             self.assertIn(b"LOCAL_MODE = false", fetch("catalog.js"))
             for image in sorted((preview.WEB / "examples").glob("*.svg")):
                 ElementTree.fromstring(fetch("examples/" + image.name))
-            for denied in ("Terra-Palette-local.json", ".git/config", "tools/preview.py",
+            for denied in ("preview.html", "Terra-Palette-local.json", ".git/config", "tools/preview.py",
                            "local-assets/catalog.json", "../README.md", "art/unused.webp"):
                 with self.assertRaises(HTTPError) as error:
                     fetch(denied)
@@ -62,6 +65,10 @@ class PreviewTests(unittest.TestCase):
             (root / "art").mkdir()
             (root / "art" / (key + ".webp")).write_bytes(b"test")
             with patch.object(preview, "ASSETS", root), previewing(path) as fetch:
+                html = fetch("")
+                self.assertEqual(html, fetch("index.html"))
+                self.assertIn(b'<script defer src="catalog.js">', html)
+                self.assertNotIn(b'data-build=', html)
                 loaded = fetch("catalog.js")
                 self.assertIn(b"LOCAL_MODE = true", loaded)
                 self.assertIn(b"test operator", loaded)

@@ -64,6 +64,14 @@ async function serve(config,run){
   await new Promise((resolve,reject)=>server.once('error',reject).listen(18754,'127.0.0.1',resolve))
   try{await run()}finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
 }
+async function previewTests(mode){
+  const home=await (await fetch(issuer+'/')).text()
+  assert.equal(await (await fetch(issuer+'/index.html')).text(),home)
+  assert(home.includes('data-accounts="'+mode+'"'))
+  assert(home.includes('<script defer src="account.js">'))
+  assert(!home.includes('data-build='))
+  assert.equal((await fetch(issuer+'/preview.html')).status,404)
+}
 async function httpTests(){
   const request=async(path,body,id)=>{
     const headers={origin:issuer,'content-type':'application/json'}
@@ -83,9 +91,10 @@ try{
   await regression()
   await serve({},async()=>{
     assert.equal((await fetch(issuer+'/cloud.js')).status,404)
-    assert.match(await (await fetch(issuer)).text(),/data-accounts="unconfigured"/)
+    await previewTests('unconfigured')
   })
   await serve({authURL:issuer+'/auth',db,keys:publicKey},async()=>{
+    await previewTests('cloud')
     await httpTests()
     if(process.argv.includes('--browser'))await (await import('./browser.js')).run(issuer,token)
   })
