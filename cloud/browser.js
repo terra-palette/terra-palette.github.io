@@ -79,7 +79,7 @@ async function newPass(p){
 async function login(p,id){
   await click(p,'login');await fill(p,id);await click(p,'authSubmit');await visible(p,'syncNow');await confirmed(p)
 }
-async function photo(p,index){
+async function photo(p,index,reveal=true){
   // Generate synthetic stripes from the public DEMO palette.
   const bytes=await p.evaluate(i=>{
     const c=document.createElement('canvas')
@@ -94,6 +94,8 @@ async function photo(p,index){
   },index)
   await p.setInputFiles('#file',{name:'demo.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')})
   await p.waitForFunction(i=>current?.userPhoto&&outcome.earned&&results[0].op.key==='demo_01_'+i,index)
+  if(reveal){await visible(p,'arrivalContinue');await click(p,'arrivalContinue')}
+  else assert.equal(await p.locator('#reveal[open]').count(),0)
 }
 async function walk(p){
   await click(p,'seek')
@@ -110,6 +112,12 @@ async function walk(p){
   })))
   await p.waitForFunction(()=>document.querySelector('#summary').textContent.includes('五色共鸣'))
   await click(p,'one')
+}
+async function archiveCounts(p,expected){
+  await close(p);await click(p,'library')
+  await p.waitForFunction(x=>[...document.querySelectorAll('#archiveStats strong')].map(n=>n.firstChild.nodeValue).join()===x,expected)
+  assert.equal(await p.locator('.archiveCard:not([data-state=new])').count(),Number(expected.split(',')[0]))
+  await click(p,'one');await open(p)
 }
 async function sync(p){
   await p.waitForFunction(()=>!document.querySelector('#accountStatus').textContent.includes('正在同步'))
@@ -148,7 +156,7 @@ async function round(browsers,origin,token,width){
   b.rate=false;b.deny=true;await click(q,'authSubmit')
   await q.waitForFunction(()=>document.querySelector('#profileMessage').textContent.includes('Cookie'))
   b.deny=false;await fill(q,user);await click(q,'authSubmit');await confirmed(q)
-  await counts(q,'1,1,1');await effects(q,false)
+  await counts(q,'1,1,1');await effects(q,false);await archiveCounts(q,'1,1,1')
   b.fail=1
   await click(q,'syncNow');await status(q,'读写失败');await counts(q,'1,1,1')
   await sync(q)
@@ -159,7 +167,7 @@ async function round(browsers,origin,token,width){
   await layout(q)
   console.log(width,'离线双端并发、第二版本与失败重试')
   await p.context().setOffline(true)
-  await click(p,'pref-pins');await close(p);await photo(p,1)
+  await click(p,'pref-pins');await close(p);await photo(p,1,false)
   await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('记录已更新'))
   await open(p);await status(p,'待同步')
   await click(q,'pref-effects');await close(q);await photo(q,0);await open(q);await confirmed(q)
@@ -167,7 +175,7 @@ async function round(browsers,origin,token,width){
   a.fail=1
   await p.context().setOffline(false)
   await status(p,'读写失败');await confirmed(p)
-  await effects(p,true);await counts(p,'1,2,1');await sync(q)
+  await effects(p,true);await counts(p,'1,2,1');await sync(q);await archiveCounts(p,'1,2,1')
   await q.waitForFunction(()=>document.querySelector('#pref-pins').getAttribute('aria-checked')==='false')
   console.log(width,'重复导入、过期清理、换号退出')
   const when=Date.now()
@@ -185,7 +193,7 @@ async function round(browsers,origin,token,width){
   await visible(p,'login');await counts(p,'0,0,0')
   await p.waitForFunction(()=>current&&!current.userPhoto&&current.title!=='DEMO')
   a.id=randomUUID();await login(p,a.id);await counts(p,'0,0,0')
-  await sync(p);await counts(p,'0,0,0')
+  await sync(p);await counts(p,'0,0,0');await archiveCounts(p,'0,0,0')
   await click(p,'signOut');await click(p,'confirmExit');await visible(p,'guestHint')
   a.id=user;await open(p);await login(p,user);await confirmed(p)
   await counts(p,'1,2,1')
@@ -193,7 +201,7 @@ async function round(browsers,origin,token,width){
   await q.waitForFunction(()=>document.querySelector('#pref-pins').getAttribute('aria-checked')==='true')
   await click(p,'signOut');await click(p,'confirmExit');await visible(p,'guestHint')
   a.down=true;await p.reload();await visible(p,'save');await photo(p,1)
-  await open(p);await counts(p,'1,1,0')
+  await open(p);await counts(p,'1,1,0');await archiveCounts(p,'1,1,0')
   await visible(p,'retrySession')
   await click(p,'pref-effects');await effects(p,false)
   await close(p);await click(p,'save');await p.waitForFunction(()=>document.querySelector('#poster')?.naturalWidth===1200)

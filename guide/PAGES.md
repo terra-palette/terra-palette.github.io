@@ -17,6 +17,8 @@ pnpm --dir cloud install --frozen-lockfile --ignore-scripts
 node cloud/pages/build.cjs --check
 node cloud/pages/test-db.mjs
 node cloud/pages/test-guest.mjs
+node cloud/pages/test-reveal.mjs
+node cloud/pages/test-archive.mjs
 ```
 
 - 修改模板、示例、取色逻辑、样式或账号界面后，执行 `node cloud/pages/build.cjs --write-guest`，再运行上述检查，审阅并提交更新后的 `docs/index.html`。勿手改该生成文件，内联脚本和内容安全策略里的哈希必须匹配。

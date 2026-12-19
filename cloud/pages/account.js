@@ -28,6 +28,7 @@ const Profile=(()=>{
   }
   function explicitRetryText(){return checking?'正在读取…':'重新检查登录状态'}
   function renderStatus(){
+    updateArchive(local.book.records,local.uid)
     pins()
     const warning=local.error||(checking?'':note)
     $('syncDot').hidden=!warning&&!local.pending
@@ -69,7 +70,7 @@ const Profile=(()=>{
       view.innerHTML=(enabled&&!alive()?'<button class="textLink" id="retrySession" hidden>重新检查登录状态</button>':'')+
         (canMerge?'<button class="textLink" id="mergeGuest">合并本机游客进度</button>':'')+
         '<h3>相遇偏好</h3>'+preference('pins','显示照片取色点','控制拾色相遇照片上的取色标记。')+
-        preference('effects','相遇演出','提前保存偏好。演出上线后，关闭将跳过首次演出。')+
+        preference('effects','相遇演出','每套立绘首次相遇时展示。关闭后只显示轻提示，照常记录进度。')+
         '<h3>进度备份</h3><p>保存当前色库的相遇记录和设置。备份不含照片、标题或登录信息，请妥善保管。</p>'+
         '<div class="profileButtons">'+btn('exportProgress','导出备份')+btn('importProgress','导入备份')+'</div>'+
         '<input id="jsonFile" type="file" accept=".json,application/json" aria-label="选择进度备份" hidden>'+
@@ -203,10 +204,9 @@ const Profile=(()=>{
   }
   function toggle(k){change(()=>local.apply([],{[k]:!local.book.settings[k]}))}
   function record(v,method,startedAs=local.uid){
-    if(startedAs!==local.uid){say('账号已更换，请重新选图');return false}
+    if(startedAs!==local.uid){say('账号已更换，请重新选图');return null}
     let fresh=false
-    if(change(()=>{fresh=local.record(v,method)})&&!local.book.settings.effects&&!local.error)
-      say(method==='walk'?'五色共鸣已记录':fresh?'相遇已记录':'相遇记录已更新')
+    if(!change(()=>{fresh=local.record(v,method)})||local.error)return null
     return fresh
   }
   function resetIdentity(info){
@@ -353,5 +353,5 @@ const Profile=(()=>{
     window.addEventListener('focus',resume)
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()})
   }
-  return {toggle,record,get owner(){return local.uid}}
+  return {toggle,record,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
 })()

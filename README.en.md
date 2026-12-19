@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Guest site](https://terra-palette.github.io/)** · **[Cloud accounts and sync · Beta](https://terra-palette.pages.dev/)** · `v0.3.0-beta.3`
+**[Guest site](https://terra-palette.github.io/)** · **[Cloud accounts and sync · Beta](https://terra-palette.pages.dev/)** · `v0.3.0-beta.4`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
@@ -34,6 +34,10 @@ Colour encounter extracts up to five colours in OKLab from a thumbnail. It filte
 **Five-colour resonance** (五色共鸣) requires five different photos, one for each target. Each photo needs at least two distinct colours. The matching colour must cover at least 4% of that photo and be within 8 units of its target. The app maximises the number of qualifying slots before comparing area-adjusted distances. Switching targets previews the pairing. At least one newly added photo must be selected to earn resonance for a new target.
 
 Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears photos.
+
+**First encounters** show the artwork and five colours in a centred dialog. Create a postcard there or return to the result. Each artwork version appears once. Repeat matches only show a brief notification. Turning off 相遇演出 in Settings keeps the brief notification and saves progress without opening the dialog, even on your first encounter.
+
+**Operator archive** tracks encounters per illustration. Operators with at least one recorded version appear under 已相遇. Those with every version recorded also appear under 已集齐. 五色共鸣 finds operators with a five-colour resonance on any version. Combine these filters with class and search. The totals always cover the entire library. Open a version to see its first and latest encounter dates, high matches, and resonance.
 
 ## Save progress and switch devices
 

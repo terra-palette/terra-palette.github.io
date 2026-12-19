@@ -43,7 +43,7 @@ function splice(s,a,b,replace){
  if(i<0||j<i)throw Error(a+' or '+b)
  return s.slice(0,i)+replace+'\n'+s.slice(j)
 }
-const css=transformSync(src('style.css')+'\n'+src('account.css')+'\n.cloudGo{display:inline-flex;align-items:center;min-height:42px;font-weight:650;text-underline-offset:4px} #profilePanel .passport{overflow-wrap:anywhere}dialog:not([open]){display:none}dialog[open].fallback{display:block;position:fixed;inset:5vh 0 auto;margin:auto;z-index:1500;overflow:auto;box-shadow:0 0 0 100vw #070b12c0}',{loader:'css',charset:'utf8',minify:true,target:'chrome89'}).code
+const css=transformSync(src('style.css')+'\n'+src('account.css')+'\n'+src('reveal.css')+'\n.cloudGo{display:inline-flex;align-items:center;min-height:42px;font-weight:650;text-underline-offset:4px} #profilePanel .passport{overflow-wrap:anywhere}dialog:not([open]){display:none}dialog[open].fallback{display:block;position:fixed;inset:5vh 0 auto;margin:auto;z-index:1500;overflow:auto;box-shadow:0 0 0 100vw #070b12c0}',{loader:'css',charset:'utf8',minify:true,target:'chrome89'}).code
 const shim=String.raw`for(const panel of document.querySelectorAll('dialog'))if(!panel.showModal){
  panel.classList.add('fallback')
  panel.showModal=()=>{panel.open=true;panel.setAttribute('open','')}
@@ -53,7 +53,7 @@ const shim=String.raw`for(const panel of document.querySelectorAll('dialog'))if(
 function page(cloud){
  const app=src('app.js').replace("'examples/'+id+'.svg'",'('+JSON.stringify(samples)+')[id]')
    .replace("new ResizeObserver(pinBounds).observe($('scene'))","if(window.ResizeObserver)new ResizeObserver(pinBounds).observe($('scene'));else window.addEventListener('resize',pinBounds)")
- let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>src(k+'.js')),app,cloud?src('account.js'):src('guest.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
+ let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>src(k+'.js')),app,src('reveal.js'),cloud?src('account.js'):src('guest.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
  let code='{(function(){\n'+js+'\n})()}'
  code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019'}).code.trim()
  if(/<\/script/i.test(code))throw Error('unsanitized')
@@ -62,7 +62,7 @@ function page(cloud){
  let html=src('index.html')
  html=splice(html,'<link rel="icon"','</head>', '<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><link rel="icon" href="'+pic+'"><style id="inlined">'+css+'</style>')
  html=html.replace('src="logo.svg"','src="'+pic+'"').replace('</body>',()=>'<script>'+code+'</script></body>')
- html=html.replace('<html ', '<html data-build="19G.1" ')
+ html=html.replace('<html ', '<html data-build="20AB" ')
  if(!cloud){
    html=html.replace('data-accounts="cloud" ','').replace(/<aside id="guestHint".*?<\/aside>/,'').replace('设置与账号','设置与进度')
    if(/type=["']password|\/sign-in\/email|\/tp\/v2\/|neon\.tech/.test(html))throw Error('not static')

@@ -71,7 +71,7 @@ class AccountTests(unittest.TestCase):
             self.assertIn(b'<script defer src="account.js">', html)
             self.assertNotIn(b'data-build=', html)
         self.get("/preview.html", 404)
-        for path in ("/catalog.js", "/account.js", "/progress.js", "/account.css", "/examples/dusk.svg"):
+        for path in ("/catalog.js", "/account.js", "/progress.js", "/account.css", "/reveal.js", "/reveal.css", "/examples/dusk.svg"):
             self.get(path, 200)
         for path in ("/Terra-Palette-local.json", "/test.sqlite3", "/tools/accounts.py", "/.git/config"):
             self.get(path, 404)
