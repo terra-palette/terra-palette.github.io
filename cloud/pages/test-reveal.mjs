@@ -55,6 +55,27 @@ async function run(edition,width,height){
     assert.equal(await p.locator('#poster').evaluate(e=>e.naturalWidth),1200)
     await click('close')
   }
+  async function shortScreen(){
+    // Stress the actual dialog without adding a private catalog to either build.
+    const labels={
+      '#arrivalTitle b':'星海观测站的巡航记录员',
+      '.arrival-meta strong':'先锋 / 最遥远的日落码头与最后一班列车',
+      '.arrival-credit small':'ILLUST. 合成画师与署名排版测试小组 · 北方星海联合创作社'
+    }
+    await p.setViewportSize({width:320,height:568})
+    await p.locator('#reveal').evaluate((box,labels)=>{
+      for(const [selector,text] of Object.entries(labels))box.querySelector(selector).textContent=text
+      box.querySelector('#arrivalTitle').classList.add('long')
+      box.querySelector('.arrival-callsign').firstChild.nodeValue='SyntheticTidelightObservatory'
+    },labels)
+    assert(await p.locator('#reveal').evaluate(box=>{
+      const rect=s=>box.querySelector(s).getBoundingClientRect()
+      return box.scrollWidth<=box.clientWidth+1 && box.scrollHeight<=box.clientHeight+1 &&
+        rect('.arrival-credit').top>rect('#arrivalClose').bottom &&
+        rect('.arrival-actions').bottom<box.getBoundingClientRect().bottom
+    }))
+    await p.setViewportSize({width,height})
+  }
   const notice=text=>p.locator('#toast.show').filter({hasText:text}).waitFor()
   try{
     await p.goto(site+'#encounter');await p.locator('#save').waitFor()
@@ -71,6 +92,7 @@ async function run(edition,width,height){
     await click('return')
     await p.setInputFiles('#file',file);await notice('相遇记录已更新');await closed()
     await p.setInputFiles('#file',second);await check(bay,'高度契合')
+    if(reduced)await shortScreen()
     await p.keyboard.press('Escape');await closed()
     await p.reload();await p.locator('#save').waitFor()
     await p.setInputFiles('#file',second);await notice('相遇记录已更新');await closed()
@@ -105,6 +127,9 @@ async function run(edition,width,height){
     await check(bay,'五色共鸣');await card()
     await click('clear');await p.setInputFiles('#file',imgs)
     await notice('五色共鸣已记录');await closed()
+    // The same version was already earned through resonance.
+    await click('one')
+    await p.setInputFiles('#file',second);await notice('相遇记录已更新');await closed()
     await click('library')
     await p.click('[data-status=walk]')
     assert.equal(await p.locator('.archiveCard .resonance').count(),1)

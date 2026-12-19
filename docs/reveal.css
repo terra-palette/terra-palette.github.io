@@ -76,6 +76,14 @@
   .arrival-palette i{height:15px}
   .arrival-actions button{min-height:46px}
 }
+/* Leave room for wrapped names and credits on short portrait screens. */
+@media(max-width:565px) and (max-height:600px){
+  .arrival-scene{height:clamp(150px,30vh,180px);height:clamp(150px,30dvh,180px)}
+  .arrival-sheet{padding-block:16px}
+  .arrival-callsign{row-gap:3px}
+  .arrival-meta{margin-top:14px}
+  .arrival-palette{margin-bottom:16px}
+}
 @media(max-height:470px) and (min-width:566px){
   .arrival-sheet{padding:30px 7% 18px}
   #arrivalTitle{margin-top:12px;font-size:36px}
