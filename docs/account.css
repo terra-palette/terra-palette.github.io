@@ -1,0 +1,56 @@
+.navright{position:relative;gap:16px}
+#settings{position:relative;font-size:.94rem;min-height:44px;color:#cae2f2}
+#settings:hover,#profilePanel .textLink{color:var(--cyan)}
+#syncDot{position:absolute;right:-5px;top:7px;width:7px;height:7px;border-radius:50%;background:#ffc56f}
+#guestHint{position:absolute;top:calc(100% + 4px);right:0;display:flex;align-items:center;background:#1a2c39;border:1px solid #4d7386;border-top:2px solid var(--cyan);z-index:5;box-shadow:0 8px 20px #08162355}
+#guestHint button{white-space:nowrap;font-size:.82rem;min-height:38px;padding:0 10px}
+#joinTip{color:#d7f4ff}
+#closeTip{border-left:1px solid var(--line)}
+#closeTip svg{width:15px}
+#profilePanel{width:min(94vw,498px);max-height:90dvh;overscroll-behavior:contain;scrollbar-width:thin}
+#profilePanel .dialogtop{padding:14px 20px;margin:0;border-bottom:1px solid var(--line)}
+#profileClose{width:36px;height:36px;background:#26323d}
+#profileBody{padding:18px 20px 20px;font-size:.92rem}
+#profilePanel .passport{position:relative;background:linear-gradient(118deg,#1e3d50,#162533 73%);padding:16px;border-left:3px solid var(--cyan)}
+.profileHead,#identityActions,.prefRow,.profileButtons,.recentRow{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#profileName{font-weight:720;font-size:1.13rem;overflow-wrap:anywhere}
+#libraryLabel{font-size:.8rem;color:#86dbfc;flex:none}
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 12px}
+#stats span{display:grid;gap:5px;font-size:.79rem;color:#bed0da}
+#stats strong{font:650 1.46rem/1.1 var(--mono);color:#f6fbff}
+#stats small{font:500 .76rem var(--mono);color:#a9becd}
+#progressTrack{height:3px;background:#415462}
+#progressTrack span{display:block;height:100%;background:var(--cyan)}
+#accountStatus,#profileMessage,#profilePanel p{font-size:.84rem;line-height:1.6;overflow-wrap:anywhere}
+#accountStatus{margin-top:11px;color:#c5d4e0}
+#identityActions:not(:empty),.profileButtons{margin-top:13px}
+#profilePanel .btn{flex:1;padding:0 9px;font-size:.9rem;min-height:42px}
+#profileMessage{color:#ffd6a2;padding:8px 12px;margin-top:10px;background:#413327}
+#profilePanel h3{font-size:.95rem;margin:20px 0 10px}
+#profilePanel h3:before{content:'';display:inline-block;width:3px;background:var(--cyan);height:.88em;margin-right:8px}
+#profilePanel .prefRow,.recentRow{min-height:48px;padding:9px 0;border-bottom:1px solid var(--line)}
+.prefRow span,.recentRow span{display:grid;gap:4px}
+.prefRow small,.recentRow small{color:var(--mute);font-size:.8rem;line-height:1.45}
+.recentRow span{overflow-wrap:anywhere}
+.recentRow b{font-size:.79rem;white-space:nowrap;color:var(--cyan)}
+#profilePanel button[role=switch]{width:43px;height:25px;flex:none;justify-content:start;padding:3px;border-radius:15px;background:#53616c}
+#profilePanel button[role=switch]:after{content:'';width:19px;height:19px;border-radius:50%;background:white}
+#profilePanel button[aria-checked=true]{justify-content:end;background:var(--cyan)}
+#profilePanel button[aria-checked=true]:after{background:#092030}
+#profilePanel p{margin:8px 0}
+#profilePanel label{display:block;margin-top:12px}
+#profilePanel input{margin:6px 0;padding:11px;font-size:16px}
+#profilePanel input[type=checkbox]{width:17px;height:17px;margin:0 7px 0 0;vertical-align:middle;accent-color:var(--cyan)}
+#profilePanel .textLink{min-height:40px;font-size:.86rem;text-decoration:underline;text-underline-offset:4px}
+@media(min-width:826px) and (max-width:1160px){.navright{gap:6px}.navright button span{display:none}#about,#settings{width:38px}.brand{font-size:1.12rem}.brand img{width:34px}.brand small{font-size:.69rem}nav{gap:4px}nav button{padding:0 11px}}
+@media(max-width:825px){
+ .navright{position:static}
+ header:has(#guestHint:not([hidden])){padding-bottom:42px}
+ #guestHint{top:calc(100% + 1px)}
+}
+@media(max-width:560px){
+ .navright{gap:8px}#about span{display:none}#about{width:36px}#settings{gap:5px;font-size:.88rem}
+ #profileBody{padding:12px 13px 15px}#profilePanel .dialogtop{padding:10px 14px}
+ #profilePanel .passport{padding:12px}#stats strong{font-size:1.24rem}#stats small{font-size:.69rem}
+ #profilePanel .btn{font-size:.86rem;padding:0 6px}.profileButtons,#identityActions{gap:8px}
+}

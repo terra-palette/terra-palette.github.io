@@ -2,15 +2,19 @@
 
 ## 在线体验
 
-打开[泰拉拾色](https://terra-palette.github.io/)即可用示例图或自己的照片制作明信片。在线版使用原创演示色库，无需安装 Python。想用自己的色库，或在离线环境中使用时，再按以下步骤在本机运行。
+[游客版](https://terra-palette.github.io/)无需登录。[账号版 Beta](https://terra-palette.pages.dev/)支持邮箱登录和跨设备同步。两站均使用原创演示色库，无需安装 Python。照片在浏览器中处理，账号版登录后会联网同步进度与偏好。两站游客存档独立，跨站转移请用同色库 JSON 备份。
 
-分享单图入口时，使用[拾色相遇](https://terra-palette.github.io/#encounter)。旧的 `#single` 会在原历史记录上更新。网址只指向页面，不带照片或相遇结果。分享配对结果请导出明信片。
+旧书签 `#single` 会跳转到拾色相遇。网址不含照片或相遇结果，分享结果请导出明信片。使用自己的色库或离线预览时，再按下文在本机运行。
+
+## 在本机试用账号
+
+双击 `Start-Account.cmd`，从设置注册一个独立的本机用户名账号，用另一个浏览器登录并同步。账号服务默认使用固定端口 8742，普通预览使用 8741。两个入口的游客数据各自独立，可导出后合并。本机用户名不能登录公网账号版。详见[账号与备份](ACCOUNTS.md)。维护者也可以使用 `Start-Cloud.cmd` 验证 [Node 方案](CLOUD.md)，未配置时仅启用游客模式。
 
 ## 在本机预览
 
 1. 从[组织仓库](https://github.com/terra-palette/terra-palette.github.io)的 **Code → Download ZIP** 下载并完整解压到可写目录。已有项目副本可直接使用。
 2. 安装 [Python](https://www.python.org/downloads/windows/) 3.11 或更高版本。双击与 `README.md` 同级的 `Start-Windows.cmd`。普通预览无需 Git、Node.js 或 Pillow。
-3. 保持命令窗口打开。浏览器会访问随机端口上的 `http://127.0.0.1`。如果浏览器没有自动打开，复制窗口里带端口的完整地址。用示例照片试一次匹配，再搜索「汐灯」并切换版本。
+3. 保持命令窗口打开。浏览器会访问固定端口 8741 上的 `http://127.0.0.1`。如果浏览器没有自动打开，复制窗口里带端口的完整地址。用示例照片试一次匹配，再搜索「汐灯」并切换版本。
 4. 保存好明信片，回到命令窗口按 Ctrl+C 停止服务。建议使用近期版本的 Chrome 或 Edge。系统分享不可用时可下载 PNG。
 
 **DEMO** 表示正在使用原创演示内容。**LOCAL** 表示已加载项目根目录下的 `Terra-Palette-local.json`。有权使用的图片可放在同级 `local-assets/` 中。更换素材后重启预览。正常使用不需要修改 `docs/`。
@@ -46,6 +50,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe tools/update_assets.py --check-deps
 .\.venv\Scripts\python.exe -m compileall -q tools
 .\.venv\Scripts\python.exe tools/test_preview.py
+.\.venv\Scripts\python.exe tools/test_accounts.py
 .\.venv\Scripts\python.exe tools/test_updates.py
 Get-ChildItem docs/*.js, tools/*.cjs | ForEach-Object { node --check $_.FullName }
 node tools/check.cjs
@@ -76,8 +81,8 @@ Get-FileHash -Algorithm SHA256 -Path .\guide\screens\demo-*.jpg
 
 [在线演示](https://terra-palette.github.io/)使用组织根地址。发布源为 `main` 分支的 `/docs`，仓库的 **Settings → Pages → Build and deployment** 中对应 **Deploy from a branch**。日常更新无需重新启用 Pages。
 
-1. 修改网页时，检查 `docs/index.html`、`docs/.nojekyll`、脚本、样式、Logo 和示例图。只在发布目录中保留原创 DEMO。文档截图放在 `guide/screens/`，无需复制到 `docs/`。
+1. 本机服务使用 `docs/preview.html`。修改共享网页源码后，按[网页构建指南](PAGES.md)运行 `node cloud/pages/build.cjs --write-guest` 和 `node cloud/pages/build.cjs --check`，检查生成的 `docs/index.html`、`docs/.nojekyll`、脚本、样式、Logo 和示例图。只在发布目录中保留原创 DEMO。文档截图放在 `guide/screens/`，无需复制到 `docs/`。
 2. 合并网页修改后，在 **Actions** 核对 Pages 部署结果。项目自身的 **Project checks** 只做检查。若部署异常，先核对[发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-3. 用未登录窗口打开首页和[汐灯 · 日落码头](https://terra-palette.github.io/#op/demo_01_1)，刷新后确认版本正确。用内置风景试一次拾色相遇和五色寻访，检查两种 PNG 导出以及手机布局。
+3. 用未登录窗口打开首页，在干员色库切换到汐灯「日落码头」，刷新后确认版本正确。用内置风景试一次拾色相遇和五色寻访，检查两种 PNG 导出以及手机布局。
 
 静态站点不运行 Python，不能读取维护者电脑上的 LOCAL 色库。其他独立托管的版本也不会随仓库自动同步。若将来计划展示游戏美术，须先明确获准范围、署名和明信片分享条件，再单独准备可发布的静态资源。

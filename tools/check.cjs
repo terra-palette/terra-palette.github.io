@@ -66,3 +66,4 @@ console.log('Portrait extraction, extreme luminance, low chroma, deterministic p
 
 require('./test_photo.cjs')(ops)
 require('./test_encounter.cjs')(ops)
+require('./test_progress.cjs')

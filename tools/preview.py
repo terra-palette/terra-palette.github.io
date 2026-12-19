@@ -83,7 +83,7 @@ def make_server(port, path=None):
     files = {"/" + f.relative_to(WEB).as_posix(): f for f in WEB.rglob("*")
              if f.is_file() and f.suffix in {".svg", ".js", ".css", ".html"}
              and WEB in f.resolve().parents}
-    files["/"] = WEB / "index.html"
+    files["/"] = files["/index.html"] = files.pop("/preview.html")
     files.update(images)
 
     class Handler(SimpleHTTPRequestHandler):
@@ -128,7 +128,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="Ignore local files")
     parser.add_argument("--no-browser", action="store_true")
-    parser.add_argument("--port", type=int, default=0, help="Default: choose a free port")
+    parser.add_argument("--port", type=int, default=8741, help="Use 0 for a temporary port")
     args = parser.parse_args()
     try:
         if not args.demo and (ROOT / JOURNAL).exists() and "pending" in read(ROOT / JOURNAL):
