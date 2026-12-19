@@ -22,6 +22,7 @@ function client(){
     byKey:new Map([[skin.key,skin]]),esc:x=>x,location:{hostname:'127.0.0.1',reload(){}},
     window:{localStorage:store,addEventListener:(k,f)=>win[k]=f},document:{documentElement:{dataset:{accounts:'on'}},addEventListener(){}},
     setTimeout:(f,d)=>{timers.set(++seq,{f,d});return seq},clearTimeout:t=>timers.delete(t),setInterval(){},AbortController,
+    updateArchive(rows,owner){net.archive={rows:rows.map(r=>[...r]),owner}},
     resetProfileMedia(){mediaResets++},
     say(){},fetch:async(path,init)=>{
       assert.match(path,/^\/tp\/(register|login|session|sync|logout)$/)
@@ -62,6 +63,8 @@ async function run(){
   await a.auth('register')
   assert.equal(a.mediaResets,1)
   assert.equal(a.cached().book.records.length,0)
+  assert.equal(a.net.archive.rows.length,0)
+  assert.notEqual(a.net.archive.owner,'guest')
   a.click('mergeGuest');a.click('confirmImport')
   assert(a.cached().pending);await a.win.online()
   assert(!a.cached().pending)
@@ -74,12 +77,16 @@ async function run(){
   b.profile.record({...skin,key:'demo_01_0'},'single');b.profile.toggle('pins');await b.win.focus()
   a.net.offline=false;await a.win.online();await b.win.focus()
   assert.deepEqual(a.cached(),b.cached())
+  assert.deepEqual(a.net.archive,b.net.archive)
+  assert.deepEqual(a.net.archive.rows,a.cached().book.records)
   assert.deepEqual(b.cached().book.settings,{effects:false,pins:false})
   assert.equal(b.cached().book.records.length,2)
   assert.equal(b.cached().book.records[1][4],7)
   assert(!JSON.stringify([...a.items]).includes(password))
   a.click('signOut');a.click('confirmExit');await a.flush()
   assert.equal(a.mediaResets,2)
+  assert.equal(a.net.archive.owner,'guest')
+  assert.equal(a.net.archive.rows.length,1)
   assert.equal(a.$('profileName').textContent,'本机访客')
   assert.equal(JSON.parse(a.items.get('terra.v1.demo.guest')).book.records.length,1)
   await b.win.focus()

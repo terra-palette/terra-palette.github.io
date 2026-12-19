@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id)
 const P=Palette, rules=Encounter.rules
 const paths={
+  reset:'M3 4v6h6M3 10a9 9 0 1 1 1.5 7',
   settings:'M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10M11 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
@@ -112,7 +113,7 @@ async function show(info){
     results.forEach((r,i)=>{r.rank=i;if(tops.length<3&&!tops.some(x=>x.op.owner===r.op.owner))tops.push(r)})
     outcome=Encounter.single(im,results[0])
     display()
-    if(outcome.earned)Profile.record(results[0].op,outcome.grade==='high'?'high':'single',startedAs)
+    if(outcome.earned)Reveal.earn(results[0].op,outcome.grade==='high'?'high':'single',startedAs)
   }catch(e){say(e.message||'无法读取这张照片')}
 }
 function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)}</span>`}
@@ -170,7 +171,8 @@ function response(r){
   if(node.hidden){node.textContent='';return}
   const headline=met?'「'+r.op.n+'」回应了':best?'尚未相遇':'配色对比'
   const note=best?hints[outcome.grade]:'只有自动匹配的第一名参与相遇。你仍可以保存当前版本的明信片。'
-  node.innerHTML='<strong>'+esc(headline)+'</strong><span>'+esc(note)+'</span>'
+  node.innerHTML='<strong>'+esc(headline)+'</strong><span>'+esc(note)+'</span>'+
+    (met?`<button class="recordLink" data-details="${r.op.key}">${icon('book')}查看相遇档案</button>`:'')
 }
 function display(){
   if(!results.length)return
@@ -210,6 +212,7 @@ $('hide').onclick=()=>Profile.toggle('pins')
 let albumTitle='',mediaEpoch=0
 // Photos and drafts belong to the current page identity, never to a merged book.
 function resetProfileMedia(){
+  if($('reveal').open)Reveal.clear()
   mediaEpoch++
   if($('dialog').open)$('dialog').close()
   current=null;results=[];tops=[];selected=0;outcome=null
@@ -244,29 +247,108 @@ const ordered=[...data].sort((a,b)=>{
   const rank=x=>order.indexOf(x.n)<0?100:order.indexOf(x.n)
   return rank(a)-rank(b)||a.n.localeCompare(b.n,'zh-CN')
 })
+// A view of the active save only. Never infer an encounter from a visited card.
+let historyFilter='all',archiveOwner,seen=new Map()
+const hasResonance=v=>Boolean(seen.get(v.key)?.[4]&4)
+function updateArchive(rows,owner){
+  const switched=archiveOwner!==undefined&&archiveOwner!==owner
+  archiveOwner=owner
+  const next=new Map()
+  for(const r of rows)if(byKey.get(r[1])?.owner.id===r[0])next.set(r[1],r)
+  if(!switched&&next.size===seen.size&&[...next].every(([key,r])=>{
+    const old=seen.get(key)
+    return old&&r[2]===old[2]&&r[3]===old[3]&&r[4]===old[4]
+  }))return
+  seen=next
+  hasRendered=false
+  if(switched){
+    job='全部';historyFilter='all';$('search').value='';archiveY=0
+    lastVariant.clear()
+  }
+  if(page==='archive'){
+    const active=document.activeElement?.dataset?.details
+    setJob(job)
+    if(active){
+      const buttons=[...$('oplist').querySelectorAll('[data-details]')]
+      const match=buttons.find(b=>byKey.get(b.dataset.details)?.owner===byKey.get(active)?.owner)
+      ;(match||$('search')).focus({preventScroll:true})
+    }
+  }else if(page==='detail'&&activeVariant)refreshDetail(activeVariant)
+}
+function archiveStats(){
+  const stats=Progress.stats([...seen.values()])
+  const groups=[['相遇干员',stats.people,data.length],['相遇立绘',stats.versions,variants.length],['五色共鸣',stats.walk,variants.length]]
+  $('archiveStats').innerHTML=groups.map(([name,n,total])=>
+    `<div><span>${name}</span><strong>${n}<small> / ${total}</small></strong><div aria-hidden="true"><b style="width:${100*n/Math.max(total,1)}%"></b></div></div>`).join('')
+}
+function resetArchive(){
+  historyFilter='all';$('search').value='';setJob('全部')
+  $('search').focus({preventScroll:true})
+}
 function list(){
   const q=$('search').value.trim().toLowerCase()
-  const arr=ordered.filter(o=>(job==='全部'||o.skins.some(v=>v.job===job))&&o.index.includes(q))
-  const total=arr.reduce((n,o)=>n+o.skins.length,0)
-  $('archiveCount').textContent=edition+' · '+arr.length+' 位干员 · '+total+' 套配色'
-  $('oplist').innerHTML=arr.map(o=>{
-    const options=job==='全部'?o.skins:o.skins.filter(s=>s.job===job)
-    const v=(q&&options.find(s=>s.title.toLowerCase().includes(q)))||(options.includes(lastVariant.get(o.id))&&lastVariant.get(o.id))||options[0]
-    return `<button class="archiveCard" data-details="${v.key}" title="查看${esc(o.n)}的全部版本">
-      <span class="portrait"><img loading="lazy" decoding="async" src="${face(o)}" alt=""><span>${o.skins.length} 张</span></span>
-      <span class="cardName"><b>${esc(o.n)}</b><small>${esc(v.job)}</small></span>${mini(v.p)}
-    </button>`
-  }).join('')||'<div class="nothing">没有找到匹配的条目。<button id="resetList">清除筛选</button></div>'
-  if($('resetList'))$('resetList').onclick=()=>{$('search').value='';setJob('全部')}
+  const cards=[]
+  let total=0
+  for(const o of ordered){
+    if(!o.index.includes(q))continue
+    const options=job==='全部'?o.skins:o.skins.filter(v=>v.job===job)
+    if(!options.length)continue
+    const count=o.skins.filter(s=>seen.has(s.key)).length
+    const full=count===o.skins.length,walk=o.skins.some(hasResonance)
+    if((historyFilter==='met'&&!count)||(historyFilter==='new'&&count)||
+      (historyFilter==='full'&&!full)||(historyFilter==='walk'&&!walk))continue
+    total+=o.skins.length
+    const remembered=lastVariant.get(o.id)
+    const preferred=s=>historyFilter==='walk'?hasResonance(s):seen.has(s.key)
+    const v=(q&&options.find(s=>s.title.toLowerCase().includes(q)))||
+      (options.includes(remembered)&&(historyFilter==='all'||preferred(remembered))&&remembered)||
+      options.find(preferred)||options[0]
+    const state=full?'full':count?'met':'new'
+    const label=full?'已集齐':count?'已相遇':'未相遇'
+    cards.push(`<button class="archiveCard" data-state="${state}" data-details="${v.key}" title="查看${esc(o.n)}的全部版本">
+      <span class="portrait"><img loading="lazy" decoding="async" src="${o.hasFace?face(o):emblem(v)}" alt="">${walk?'<span class="resonance">五色共鸣</span>':''}</span>
+      <span class="cardName"><b>${esc(o.n)}</b><small>${esc(v.job)}</small></span>
+      <span class="cardStatus"><span>${label}</span><b aria-label="已相遇 ${count} 套，共 ${o.skins.length} 套">${count} / ${o.skins.length}</b></span>${mini(v.p)}
+    </button>`)
+  }
+  $('archiveCount').textContent=edition+' · '+cards.length+' 位干员 · '+total+' 套配色'
+  $('oplist').classList.toggle('compactDemo',!LOCAL_MODE&&data.length===8)
+  $('oplist').innerHTML=cards.join('')||'<div class="nothing">没有符合条件的干员。<button id="resetList">清除筛选</button></div>'
+  if($('resetList'))$('resetList').onclick=resetArchive
+  for(const b of $('encounterFilters').querySelectorAll('[data-status]'))b.setAttribute('aria-pressed',b.dataset.status===historyFilter)
+  $('clearFilters').disabled=job==='全部'&&historyFilter==='all'&&!$('search').value
   hasRendered=true
 }
 function setJob(next){
   job=next
-  $('filters').innerHTML=['全部','先锋','近卫','重装','狙击','术师','医疗','辅助','特种'].map(t=>`<button data-job="${t}" aria-pressed="${t===job}">${t}</button>`).join('')
+  if(!$('filters').children.length)$('filters').innerHTML=['全部','先锋','近卫','重装','狙击','术师','医疗','辅助','特种'].map(t=>`<button data-job="${t}">${t==='全部'?'全部职业':t}</button>`).join('')
+  for(const b of $('filters').querySelectorAll('[data-job]'))b.setAttribute('aria-pressed',b.dataset.job===job)
+  if(job==='全部')$('filters').scrollLeft=0
+  archiveStats()
   list()
 }
 $('filters').onclick=e=>{const b=e.target.closest('[data-job]');if(b)setJob(b.dataset.job)}
+$('encounterFilters').onclick=e=>{
+  const b=e.target.closest('[data-status]')
+  if(b){historyFilter=b.dataset.status;list()}
+}
+$('clearFilters').onclick=resetArchive
 $('search').oninput=list
+function refreshDetail(v){
+  const skins=v.owner.skins
+  $('skinTotal').textContent='已相遇 '+skins.filter(s=>seen.has(s.key)).length+' / '+skins.length
+  for(const b of $('versions').querySelectorAll('[data-skin]')){
+    const r=seen.get(b.dataset.skin)
+    b.dataset.found=r?'yes':'no'
+    b.querySelector('small').textContent=!r?'未相遇':r[4]&4?'五色共鸣':'已相遇'
+  }
+  const r=seen.get(v.key),el=$('versionRecord')
+  el.dataset.found=r?'yes':'no'
+  if(!r){el.textContent='尚未与这套立绘相遇';return}
+  const date=t=>new Date(t).toLocaleDateString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'})
+  const tags=['已相遇',r[4]&2?'高度契合':'',r[4]&4?'五色共鸣':''].filter(Boolean)
+  el.innerHTML=tags.map(t=>`<b>${t}</b>`).join('')+`<span>首次 ${date(r[2])}</span><span>最近 ${date(r[3])}</span>`
+}
 function openDetail(v){
   if(page==='archive')archiveY=scrollY
   detailFrom=page
@@ -282,15 +364,16 @@ function drawDetail(v){
       <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
       <div class="sheet">
         <div>${idTag(v)}<h1>${esc(o.n)}</h1><div class="eng">${esc(o.en)}</div></div>
-        <div class="versionBlock"><div class="row"><h3>切换版本</h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 张</button>':'<small>共 '+o.skins.length+' 张</small>'}</div>
-          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(s.title)}"><img src="${artUrl(s)}" alt=""><span>${esc(s.title)}</span></button>`).join('')}</div>
+        <div class="versionBlock"><div class="row"><h3>切换版本<small id="skinTotal"></small></h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 张</button>':''}</div>
+          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(s.title)}"><img src="${artUrl(s)}" alt=""><span>${esc(s.title)}</span><small></small></button>`).join('')}</div>
         </div>
-        <div><h2>${esc(v.title)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sources}</p></div>
+        <div><h2>${esc(v.title)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sources}</p><div id="versionRecord"></div></div>
         <div class="colorsBlock"><div class="row"><h3>版本特征色</h3><small>点击复制 HEX</small></div>
           <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(t=>`<span>${t.w<.01?'&lt;1':Math.round(t.w*100)}%</span>`).join('')}</div></div>
         <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}与照片对比</button><button id="pickWalk" class="btn primary">${icon('focus')}用这套寻色</button></div>
       </div>
     </div>`
+  refreshDetail(v)
   const box=$('versions'),focus=box.querySelector('[aria-pressed=true]')
   if($('expandList'))$('expandList').onclick=()=>{
     const open=box.classList.toggle('expanded')
@@ -321,6 +404,7 @@ function drawDetail(v){
 }
 function go(key,viaHistory=false){
   if(busy&&!viaHistory){say('照片处理中，请稍候');return}
+  if($('reveal').open)Reveal.clear()
   if(key==='encounter')key='single'
   if(viaHistory&&location.hash==='#single')history.replaceState(history.state,'','#encounter')
   const variant=key.startsWith('op/')?byKey.get(key.slice(3)):null
@@ -368,7 +452,7 @@ function drawHunt(added=[],startedAs){
   // Repainting the album or trying a different target cannot award a new encounter.
   if(!isDemo && walk.earned && pairs.some(p=>added.includes(p.img))){
     resonantGoals.add(goal.key)
-    Profile.record(goal,'walk',startedAs)
+    Reveal.earn(goal,'walk',startedAs)
   }
   const resonant=!isDemo && walk.earned && resonantGoals.has(goal.key)
   const reasons={sample:'示例',flat:'颜色少',distance:'色差大',area:'色块小','':'达标'}
@@ -406,7 +490,7 @@ $('exportHunt').onclick=()=>poster(true)
 $('open').onclick=()=>$('file').click()
 $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(files)}
 async function add(files){
-  if(busy||!files.length)return
+  if(busy||!files.length||$('reveal').open)return
   if(!hunt){await show(files[0]);return}
   const targetAtInput=goal,added=[],startedAs=Profile.owner,epoch=mediaEpoch
   busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
@@ -430,10 +514,10 @@ async function add(files){
     $('openText').textContent=hunt?'添加照片':'选择照片'
   }
 }
-window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)add([...e.clipboardData.files])})
-window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)$('drop').hidden=false})
+window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)add([...e.clipboardData.files])})
+window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)$('drop').hidden=false})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
-window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('profilePanel').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
+window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
 const sourceInfo=`
 <p>Terra Palette（泰拉拾色）是受《明日方舟》启发的非商业同人配色工具，与游戏官方无隶属关系。</p>
 <p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随立绘版本显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
@@ -456,6 +540,8 @@ ${archiveInfo()}
 <h3>拾色相遇</h3>
 <p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
 <p>${singleRule()} 手动对比和示例图不触发相遇。不论结果如何，都可以保存明信片。相遇进度会保存在此浏览器中，可在设置中备份。照片和本次配对画面会随刷新清空。</p>
+<h3>干员色库</h3>
+<p>相遇进度按立绘分别记录。遇到任一版本就算「已相遇」，遇到当前全部版本即「已集齐」。任一版本达成五色共鸣后，干员卡片上会出现金色标记。打开档案可以查看各版本的记录。</p>
 <h3>五色寻访</h3>
 <p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。每张照片需要至少两种明显不同的主色。每格目标色占比至少 ${rules.walkArea*100}%，原始色差不超过 ${rules.walkDistance}。系统优先让更多格达标，再比较色差与面积。五格全部达标即可相遇并达成「五色共鸣」。换目标仅预览，需要为新目标添加照片，且至少一张新照片入选。</p>
 <p>两种模式都检查颜色是否成片出现。主色之间的色差要达到 ${rules.separation}，每种有效色在缩略图中至少有 ${rules.pixels} 个像素。</p>

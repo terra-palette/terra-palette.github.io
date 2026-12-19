@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10151b">
 <title>Terra Palette · 泰拉拾色</title>
-<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="account.css">
-<script defer src="colors.js"></script><script defer src="encounter.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="progress.js"></script><script defer src="app.js"></script><script defer src="account.js"></script><script defer src="poster.js"></script>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="account.css"><link rel="stylesheet" href="reveal.css">
+<script defer src="colors.js"></script><script defer src="encounter.js"></script><script defer src="catalog.js"></script><script defer src="emblems.js"></script><script defer src="progress.js"></script><script defer src="app.js"></script><script defer src="reveal.js"></script><script defer src="account.js"></script><script defer src="poster.js"></script>
 </head>
 <body>
 <header><div class="bar wrap">
@@ -44,10 +44,18 @@
     <section class="tray"><div class="row"><b id="traytitle"></b><button id="clear"></button></div><div id="roll"></div></section>
   </section>
   <section id="archive" hidden>
-    <div class="intro"><div><h1>干员色库</h1><p id="archiveCount"></p></div>
+    <div class="intro"><div><h1>干员色库</h1><p id="archiveCount" role="status"></p></div>
       <label class="find"><i data-i="search"></i><input id="search" type="search" placeholder="搜索干员、编号或时装名" aria-label="搜索干员、编号或时装名" autocomplete="off"></label>
     </div>
-    <div id="filters" aria-label="职业筛选"></div><div id="oplist"></div>
+    <section id="archiveStats" aria-label="当前色库的相遇进度"></section>
+    <div class="statusRow">
+      <div id="encounterFilters" role="group" aria-label="按干员相遇状态筛选">
+        <button data-status="all">全部</button><button data-status="met">已相遇</button><button data-status="new">未相遇</button>
+        <button data-status="full">已集齐</button><button data-status="walk">五色共鸣</button>
+      </div>
+      <button id="clearFilters" aria-label="清除筛选" title="清除筛选"><i data-i="reset"></i><span>清除筛选</span></button>
+    </div>
+    <div id="filters" role="group" aria-label="职业筛选"></div><div id="oplist"></div>
   </section>
   <section id="detail" hidden></section>
   <footer><span>Terra Palette <b>/</b> 非官方同人配色实验</span><button id="method">算法与素材来源</button></footer>
@@ -66,6 +74,7 @@
   </div>
 </dialog>
 <dialog id="dialog"><div class="dialogtop"><h2 id="modalTitle"></h2><button id="close" aria-label="关闭"><i data-i="close"></i></button></div><div id="body"></div></dialog>
+<dialog id="reveal" aria-labelledby="arrivalTitle" aria-describedby="arrivalMeta"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="drop" hidden>松开以添加照片</div>
 </body></html>

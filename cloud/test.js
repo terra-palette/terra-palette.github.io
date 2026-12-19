@@ -69,6 +69,10 @@ async function previewTests(mode){
   assert.equal(await (await fetch(issuer+'/index.html')).text(),home)
   assert(home.includes('data-accounts="'+mode+'"'))
   assert(home.includes('<script defer src="account.js">'))
+  for(const name of ['reveal.js','reveal.css']){
+    assert(home.includes('"'+name+'"'))
+    assert.equal((await fetch(issuer+'/'+name)).status,200)
+  }
   assert(!home.includes('data-build='))
   assert.equal((await fetch(issuer+'/preview.html')).status,404)
 }

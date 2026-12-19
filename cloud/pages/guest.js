@@ -12,6 +12,7 @@ const Profile=(()=>{
   if(message)panel.scrollTop=0
  }
  function render(){
+  updateArchive(local.book.records,local.uid)
   $('pins').hidden=!local.book.settings.pins
   $('hide').setAttribute('aria-label',local.book.settings.pins?'隐藏取色点':'显示取色点')
   $('hide').style.opacity=local.book.settings.pins?1:.68
@@ -60,8 +61,7 @@ const Profile=(()=>{
  function toggle(k){change(()=>local.apply([],{[k]:!local.book.settings[k]}))}
  function record(v,m){
   let fresh=false
-  if(change(()=>{fresh=local.record(v,m)})&&!local.book.settings.effects&&!local.error)
-   say(m==='walk'?'五色共鸣已记录':fresh?'相遇已记录':'相遇记录已更新')
+  if(!change(()=>{fresh=local.record(v,m)})||local.error)return null
   return fresh
  }
  $('settings').onclick=()=>{if(!panel.open)panel.showModal();home()}
@@ -98,5 +98,5 @@ const Profile=(()=>{
  })
  window.addEventListener('storage',e=>{if(e.key===local.storageKey){local.absorb();render()}})
  render()
- return {toggle,record,get owner(){return local.uid}}
+ return {toggle,record,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
 })()
