@@ -4,7 +4,7 @@
 
 ## 三个本机入口
 
-[GitHub 游客版](https://terra-palette.github.io/)使用独立的静态首页。只有用户主动检查连接或打开账号站时才访问账号站。以下本机服务均使用 `docs/preview.html`。
+GitHub Pages 的旧网址只用于跳转。以下本机服务均使用 `docs/preview.html`。日常用户无需自行安装服务。
 
 | 入口 | 使用范围 |
 | --- | --- |

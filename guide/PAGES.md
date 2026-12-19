@@ -1,38 +1,65 @@
-# 泰拉拾色 · 网页入口与离线构建
+# 泰拉拾色 · 网页入口与部署
 
-| 入口 | 存档位置 | 维护方式 |
-| --- | --- | --- |
-| [GitHub Pages 游客版](https://terra-palette.github.io/) | 当前设备与浏览器 | 静态首页 `docs/index.html`，不接收密码。仅在主动检查连接或打开账号版时访问账号站 |
-| [Cloudflare Pages 账号版](https://terra-palette.pages.dev/) | 游客保存在本机。登录后可同步演示色库进度和设置 | 首页与同源 `/tp/v2/` 由同一发布包提供。只把经过复核的五个文件部署到账号站 |
-| [Windows 本机预览](WINDOWS.md) | 取决于预览模式 | Python 预览、本机用户名账号和 [Node 云端预览](CLOUD.md) 使用独立模板 `docs/preview.html`。本地素材不进构建 |
+[打开泰拉拾色](https://terra-palette.pages.dev/)即可试用。注册和登录都在这里进行。这个入口同时提供游客存档与邮箱同步。使用网站无需配置 GitHub、Cloudflare 或 Neon。
 
-两个网址各有自己的游客存档。若要迁移，先在原站导出 JSON，再到目标站选择同一色库。如需同步，请先登录并核对目标账号，导入并核对预览后合并。网站不会在两个网址之间自动搬运游客记录。不想带入游客偏好时保持该选项关闭。所选照片只在浏览器中处理，备份不含照片、标题和登录凭据。换号前请先保存明信片。
+## 入口与数据
 
-## 从源码构建
+| 地址或文件 | 用途 |
+| --- | --- |
+| `terra-palette.pages.dev` | 在线应用和同源 `/tp/*` 接口。账号与此前的 Cloudflare 站点相同 |
+| `terra-palette.github.io` | 旧书签通过 `docs/index.html` 前往在线应用。禁用脚本时提供手动链接，应用本身需要 JavaScript |
+| `docs/preview.html` | Python 和 Node 本机预览的模板。完整本机功能请通过启动脚本打开 |
 
-在项目根目录使用 Node.js 24 和项目锁定的 pnpm。只安装一次依赖。仓库内的检查不需要正式账号、云数据库或本地色库。
+旧入口只保留 `#encounter`、`#walk`、`#archive` 和 `#op/demo_01_1` 一类的演示立绘位置。`#single` 会换成 `#encounter`。其余片段与查询参数不会转发。跳转页不读取或删除本机游客数据。旧域名的未同步进度不会自动带到新网站。已有 JSON 可在相同色库导入。新网站内，登录后可选择合并当前浏览器的游客记录。
+
+GitHub Pages 继续使用 **Deploy from a branch → main → /docs**。保留 `docs/.nojekyll`。仓库 About 的 Website 和对外分享地址统一使用 Cloudflare 网址。GitHub Pages 部署成功只表示旧入口更新成功。
+
+## 本机验证
+
+在干净的项目根目录运行。需要 Node.js 24 的近期版本、pnpm 11.25.0 和 Chrome。其他 Chromium 浏览器可通过环境变量 `CHROMIUM_PATH` 指定可执行文件。测试只用原创 DEMO、临时浏览器和模拟服务。
 
 ```powershell
 pnpm --dir cloud install --frozen-lockfile --ignore-scripts
 node cloud/pages/build.cjs --check
+node cloud/test.js
 node cloud/pages/test-db.mjs
+node cloud/pages/test-release.mjs
+node cloud/pages/test-entry.mjs
 node cloud/pages/test-guest.mjs
 node cloud/pages/test-reveal.mjs
 node cloud/pages/test-archive.mjs
 ```
 
-- 修改模板、示例、取色逻辑、样式或账号界面后，执行 `node cloud/pages/build.cjs --write-guest`，再运行上述检查，审阅并提交更新后的 `docs/index.html`。勿手改该生成文件，内联脚本和内容安全策略里的哈希必须匹配。
-- `--check` 校验静态首页，并在 `dist/pages/` 生成 `github/` 和 `offline-worker/`。后者含无效示例域名，仅用于本机验证，不能上线。浏览器测试默认使用 Chrome，也可设置 `CHROMIUM_PATH`。数据库测试只使用临时 PGlite，`exchange.sql` 含占位来源，严禁直接在线执行。
-- `docs/account.js` 服务本机预览，`cloud/pages/guest.js` 服务 GitHub，`cloud/pages/account.js` 服务线上账号。后两者共享 `docs/` 内的进度、取色、匹配与明信片逻辑。不要把账号版首页复制到 GitHub。
+`--check` 在 `dist/pages/offline-worker/` 生成使用无效测试地址的构建。它仅供离线验证，不能上传。不要用构建结果覆盖 `docs/index.html`。本机服务使用 `docs/account.js`，线上应用使用 `cloud/pages/account.js`，共享取色、相遇、档案和明信片逻辑。Git 暂存检查与 Python 回归见 [Windows 指南](WINDOWS.md)。
 
-## 账号版维护
+## 首次启用自动部署
 
-线上同源 Worker 向 Neon Auth 验证身份，存档请求走同分支的 Neon Data API 和 `tp19_book`。原 `/tp/session` 与 `/tp/sync` 暂留给旧网页。发布后通过普通首页登录，不需要带检查参数。诊断时可用 `/?check=19G1`。出现“云端已确认”说明最近一次读取或同步得到云端确认，涉及写入还需复核另一独立会话读回的进度。
+沿用 Cloudflare Pages 中的 `terra-palette` Direct Upload 项目。实际生产分支从 Cloudflare API 读取。GitHub 侧仅接受此组织仓库当前的 `main`。其他维护者如需独立部署，请先审阅站点白名单、Worker 来源校验和认证配置。
 
-维护者在仓库外保存仅含 `service`（兼容旧接口的服务来源）和 `authOrigin`（认证来源）两个 HTTPS 地址的 JSON。不要填入密码、数据库连接串、会话或私钥。确认当前账号站域名、对应分支及来源，再构建。在 PowerShell 中将 `$targetFile` 设为该文件的完整路径。以下命令只写本机文件，不发布。
+1. 核对生产站可用，记录 Cloudflare **Deployments** 中上一次可用的生产部署。确认仓库 **Settings → Secrets and variables → Actions → Variables** 中的 `TP_AUTO_DEPLOY` 尚未开启。合并后可先让 GitHub Pages 保持跳转到现有可用版本。
+2. 为部署单独创建 [Cloudflare API Token](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)，权限选 **Account → Cloudflare Pages → Edit**，资源只选现有项目所属账户。此权限作用于该账户的 Pages 项目，妥善保管。不要用 Global API Key。
+3. 在该仓库的 **Settings → Secrets and variables → Actions → Secrets** 添加下表四项 [repository secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)。每项单独填写，勿提交到 Git、聊天、Issue 或 Actions 输入框。
 
-```powershell
-node cloud/pages/build.cjs --check "--target=$targetFile"
-```
+| 名称 | 值 |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | 项目所属账户的 32 位十六进制 Account ID |
+| `CLOUDFLARE_API_TOKEN` | 上一步为部署创建的 Token |
+| `TP_SERVICE_ORIGIN` | 已验证旧版部署配置的 `service`，保留旧会话接口用的 HTTPS 来源 |
+| `TP_AUTH_ORIGIN` | 同一份配置的 `authOrigin`，Neon Auth 的 HTTPS 来源 |
 
-只核对 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`。发布前确认目录无额外文件、无本地素材、无密钥，记录 SHA-256。GitHub 仓库的变更不会自动更新手动上传的 Cloudflare 项目。若账号服务暂时不可用，先保留本机数据、导出备份，恢复后再同步。切忌用清空存储或重建数据库排错。
+后两项只包含协议和主机名。去掉路径和结尾斜杠，不能包含密码、端口、数据库连接串或密钥。线上 Worker 由认证来源推导同一分支的 Data API 地址。此次不改数据库、认证分支、存档表或登录白名单。不要使用其他分支的地址来替代缺失配置。
+
+4. 在 **Actions → Project checks → Run workflow** 选择 `main`，勾选发布后运行。默认不勾选时只测试。`verify` 通过后才会执行 **Publish the account site**。这次操作会真的更新生产站。
+5. 检查已发布提交、网页内容、`/tp/ready`。确认线上能打开「设置与账号」、试用示例图。首次配置或变更账号接口后，使用自己的测试账号验证跨设备同步。自动检查不会读写真实存档、发送邮件或验证密码。
+6. 在 **Variables** 中将仓库变量 `TP_AUTO_DEPLOY` 设为小写 `true`。从下一次推送或合并到 `main` 起生效。推送到其他分支、拉取请求和派生仓库只运行检查。未开启时仍可从 `main` 手动发布。
+
+## 发布检查与回滚
+
+工作流使用只读 GitHub 权限。发布任务在独立工作目录按锁文件安装依赖，按当前提交构建。仅配置步骤读取两个来源，上传步骤使用 Cloudflare 凭据。上传前会核对固定项目、域名、文件列表、脚本哈希以及最新 `main`。同一时间只运行一个生产发布任务。
+
+仅上传 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`。发布后检查 Cloudflare 当前生产提交、在线 HTML 的 SHA-256 和 `/tp/ready` 返回的兼容标记 `19G.1`。该标记表示接口版本，网页更新时不需要跟着改。短暂延迟会重查，上传只执行一次。
+
+- **跳过发布**。核对运行来源、分支、手动勾选项和自动发布变量。旧提交已被新提交替代时，检查最新一次运行。
+- **上传前失败**。核对锁文件、配置来源、Token 权限、项目名称与生产分支。保留当前可用版本，修复后从最新 `main` 重新运行。
+- **上传后核验失败**。新版本可能已上线。先查看 Cloudflare 的生产部署和实际网址。需要恢复时，将 `TP_AUTO_DEPLOY` 设为 `false`，确认没有在途发布，再从 **Workers & Pages → terra-palette → Deployments** 选择之前可用的生产部署，点击 **… → Rollback to this deployment**。核对首页与账号服务后再修复代码。[Cloudflare 回滚说明](https://developers.cloudflare.com/pages/configuration/rollbacks/)
+- **应急手动构建**。在仓库外保存只含 `service` 和 `authOrigin` 的原配置文件。用 `node cloud/pages/build.cjs --check` 构建离线副本后，运行 `node cloud/pages/build.cjs --check "--target=$targetFile"`，其中 `$targetFile` 为该配置文件的绝对路径。用 `node --input-type=module -e "import {inspect} from './cloud/pages/release.mjs'; console.log(inspect())"` 核对结果后，只将上述五个文件上传到原项目。手动上传与自动发布不要并行操作。

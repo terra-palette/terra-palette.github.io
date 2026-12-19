@@ -2,7 +2,7 @@
 
 ## 在线体验
 
-[游客版](https://terra-palette.github.io/)无需登录。[账号版 Beta](https://terra-palette.pages.dev/)支持邮箱登录和跨设备同步。两站均使用原创演示色库，无需安装 Python。照片在浏览器中处理，账号版登录后会联网同步进度与偏好。两站游客存档独立，跨站转移请用同色库 JSON 备份。
+[打开泰拉拾色](https://terra-palette.pages.dev/)。无需安装或注册即可体验原创演示色库。照片在浏览器中处理。需要跨设备同步时，在同一网页打开「设置与账号」登录。重要进度可导出 JSON。
 
 旧书签 `#single` 会跳转到拾色相遇。网址不含照片或相遇结果，分享结果请导出明信片。使用自己的色库或离线预览时，再按下文在本机运行。
 
@@ -77,12 +77,10 @@ Get-FileHash -Algorithm SHA256 -Path .\guide\screens\demo-*.jpg
 
 只在人工复核后，将相应摘要的小写值写入 [check_repo.py](../tools/check_repo.py) 的 `DEMO_SCREENSHOTS`。逐个暂存改动并重新运行检查。请保留其他图片的忽略规则。
 
-## GitHub Pages 维护
+## 维护线上网站
 
-[在线演示](https://terra-palette.github.io/)使用组织根地址。发布源为 `main` 分支的 `/docs`，仓库的 **Settings → Pages → Build and deployment** 中对应 **Deploy from a branch**。日常更新无需重新启用 Pages。
+GitHub Pages 继续使用 `main` 下的 `/docs`，旧书签会直接前往 Cloudflare Pages。仓库 About 和分享链接统一使用 [terra-palette.pages.dev](https://terra-palette.pages.dev/)。本机入口由 `docs/preview.html` 提供。
 
-1. 本机服务使用 `docs/preview.html`。修改共享网页源码后，按[网页构建指南](PAGES.md)运行 `node cloud/pages/build.cjs --write-guest` 和 `node cloud/pages/build.cjs --check`，检查生成的 `docs/index.html`、`docs/.nojekyll`、脚本、样式、Logo 和示例图。只在发布目录中保留原创 DEMO。文档截图放在 `guide/screens/`，无需复制到 `docs/`。
-2. 合并网页修改后，在 **Actions** 核对 Pages 部署结果。项目自身的 **Project checks** 只做检查。若部署异常，先核对[发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-3. 用未登录窗口打开首页，在干员色库切换到汐灯「日落码头」，刷新后确认版本正确。用内置风景试一次拾色相遇和五色寻访，检查两种 PNG 导出以及手机布局。
-
-静态站点不运行 Python，不能读取维护者电脑上的 LOCAL 色库。其他独立托管的版本也不会随仓库自动同步。若将来计划展示游戏美术，须先明确获准范围、署名和明信片分享条件，再单独准备可发布的静态资源。
+1. 修改共享源码后，按[网页构建与部署指南](PAGES.md)运行离线测试。`docs/index.html` 是独立的跳转页，请保留它。
+2. 在 GitHub Actions 检查 **Project checks**。`verify` 验证应用，`Publish the account site` 只在满足发布条件时更新 Cloudflare。单独的 **pages build and deployment** 只负责 GitHub Pages。
+3. 在未登录窗口打开旧书签和正式站点，确认地址栏显示正确域名，能用内置风景图制作明信片。点「设置与账号」可打开邮箱登录界面。

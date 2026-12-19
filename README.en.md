@@ -4,11 +4,11 @@
 
 # Terra Palette
 
-**[Guest site](https://terra-palette.github.io/)** · **[Cloud accounts and sync · Beta](https://terra-palette.pages.dev/)** · `v0.3.0-beta.4`
+**[Open Terra Palette](https://terra-palette.pages.dev/)** · Try it as a guest or sign in with email to sync devices · `v0.3.0-beta.4`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
-Terra Palette is an unofficial photography and colour tool inspired by Arknights. Both sites let you make postcards in your browser with **eight fictional characters, 16 hand-picked palettes and five original landscapes**. Each paper crane shows the colours of one palette. The demo and repository contain no game illustrations, avatars or full game catalog. The interface and detailed guides are in Simplified Chinese.
+Terra Palette is an unofficial photography and colour tool inspired by Arknights. The web app lets you make postcards in your browser with **eight fictional characters, 16 hand-picked palettes and five original landscapes**. Each paper crane shows the colours of one palette. The demo and repository contain no game illustrations, avatars or full game catalog. The interface and detailed guides are in Simplified Chinese.
 
 ![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
 
@@ -43,13 +43,13 @@ Both modes check the spatial support of small accents. Each qualifying swatch ne
 
 | Goal | Steps |
 | --- | --- |
-| Try it without signing in | On the guest site, try a sample or choose your own photo. Progress and preferences stay in this browser. Clearing site data or closing a private session may remove them. |
-| Continue on another device | On the account site, open Settings (设置与账号), select Register (注册), verify your email and sign in. Use the same account on your other devices. |
-| Bring your guest progress across | Export a JSON backup (导出备份) on the guest site. Sign in on the account site and select Import backup (导入备份). Check the account, collection and new records before confirming. Applying preferences is optional. |
+| Try it immediately | Pick a sample or a photo on your device. Guest progress and preferences stay in this browser. Clearing site data or closing a private session can remove them. |
+| Continue on another device | In Settings (设置与账号), register and verify your email or sign in. Choose **合并本机游客进度** to merge guest progress if desired. Sign in with the same account on the other device. |
+| Make a backup | Select Export (导出备份) to save JSON. Choose Import (导入备份) in the same catalog. Check the account, catalog and new records before merging. You can opt into restoring preferences separately. |
 
-The two sites have separate guest saves. If you used the account site as a guest, sign in there and choose **合并本机游客进度** to merge that progress. To return to the guest site, export a JSON backup and import it into the same collection there.
+Old GitHub Pages bookmarks open the same app and retain supported modes and illustration links. Guest saves from the old origin stay there. Existing JSON backups can still be imported. Synced email accounts keep their progress.
 
-If you see **本机已保存 · 等待同步** (saved locally, waiting to sync), keep your browser data. Reconnect and choose **立即同步** (Sync now). Wait for **云端已确认** (Cloud confirmed) before switching devices. Speed can vary by network. The guest site works independently of the account service.
+If you see **本机已保存 · 等待同步** (saved locally, waiting to sync), keep your browser data. Reconnect and select **立即同步** (Sync now). Wait for **云端已确认** (Cloud confirmed) before switching devices. Guest mode is available once the app loads. Network conditions vary. Keep a JSON copy of important progress.
 
 [Windows preview](guide/WINDOWS.md) · [Local accounts](guide/ACCOUNTS.md) · [Site builds](guide/PAGES.md) · [Local Node preview](guide/CLOUD.md)
 
@@ -76,13 +76,13 @@ To maintain files you have permission to use, see the [asset format](guide/ASSET
 
 Your browser resizes photos, samples colours and draws postcards locally. Photos stay on your device. Cloudflare and Neon handle email verification, sign-in and cloud saves. Encounter records, timestamps and preferences can sync. JSON backups exclude photos, captions and login credentials. Save postcards before switching accounts. Exported PNGs include your photos and title. Check the image before sharing it or attaching it to an issue.
 
-GitHub Pages [logs visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) when you visit the guest site. Optional online checks in the local updater read public metadata without downloading game artwork. Daily checks are off by default.
+[Privacy](PRIVACY.md) · [Report a security issue](SECURITY.md). Optional online checks in the local updater read public metadata. Daily checks are off by default.
 
 ## Maintenance and publishing
 
-GitHub Pages serves DEMO from `/docs` on `main`, starting at the generated [index.html](docs/index.html). The local Python and Node servers use [preview.html](docs/preview.html). After changing shared sources, [rebuild and check the guest site](guide/PAGES.md). The account site is maintained separately. The web app and local updater share the [colour algorithms](docs/colors.js). The [preview server](tools/preview.py) listens on loopback and serves the local catalog from memory.
+The [deployment guide](guide/PAGES.md) covers builds, verification and rollback. GitHub Pages serves a [redirect](docs/index.html) from `/docs` on `main`. Cloudflare Pages hosts the only online app. The Python and Node preview servers use [preview.html](docs/preview.html).
 
-Maintainers can find the Git and test checklist in the [Windows guide](guide/WINDOWS.md). [Project checks](.github/workflows/check.yml) use read-only access and do not deploy the site. Keep private assets, photos, backups and personal postcards out of Git and `docs/`.
+[Project checks](.github/workflows/check.yml) verify pushes and pull requests. Once maintainers verify the first manual deployment and enable automatic publishing, the latest verified `main` commit deploys to Cloudflare. Pull requests and feature branches only run checks. Review staged files with the [Windows checklist](guide/WINDOWS.md). Keep private configuration, local assets, photos, backups and personal postcards outside Git.
 
 ## Credits and usage
 

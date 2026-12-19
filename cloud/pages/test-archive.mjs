@@ -1,6 +1,6 @@
+import {serve} from './test-site.mjs'
 // Real application builds, isolated browser storage and synthetic backups only.
 import { chromium } from 'playwright-core'
-import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const site='https://example.invalid/'
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
@@ -8,14 +8,11 @@ const row=(n,skin,flag)=>['demo_0'+n,'demo_0'+n+'_'+skin,1735646400000,176726880
 const book=records=>({format:'terra-progress-1',library:'demo',settings:{pins:true,effects:true},records})
 async function run(mode,width,height){
   const mobile=width<600,errors=[]
-  const html=await readFile(new URL('../../'+(mode==='guest'?'docs/index.html':'dist/pages/offline-worker/index.html'),import.meta.url),'utf8')
   const ctx=await browser.newContext({viewport:{width,height},locale:'zh-CN',isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'})
   ctx.setDefaultTimeout(9000)
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
-  await ctx.route('**/*',r=>{
-    if(r.request().url().split('#')[0]===site)return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
-    errors.push('Unexpected HTTP request');return r.abort()
-  })
+  await serve(ctx,mode,errors)
+
   const p=await ctx.newPage()
   const count=()=>p.locator('.archiveCard').count()
   const totals=()=>p.locator('#archiveStats strong').evaluateAll(ns=>ns.map(n=>Number(n.firstChild.nodeValue)))
@@ -93,5 +90,5 @@ async function run(mode,width,height){
   }finally{await ctx.close()}
 }
 try{
-  for(const mode of ['guest','cloud'])for(const [w,h] of [[1440,900],[390,844],[360,640]])await run(mode,w,h)
+  for(const mode of ['local','cloud'])for(const [w,h] of [[1440,900],[390,844],[360,640]])await run(mode,w,h)
 }finally{await browser.close()}
