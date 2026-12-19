@@ -8,8 +8,10 @@ const read=f=>fs.readFileSync(f,'utf8').replace(/\r\n/g,'\n')
 const save=(p,x)=>fs.writeFileSync(p,x)
 const args=process.argv.slice(2), config=args.find(x=>x.startsWith('--target='))
 const production=args.includes('--production')
-if((production&&config)||new Set(args).size!==args.length||args.some(a=>a!=='--check'&&a!=='--production'&&a!==config))
- throw Error('Use --check and optionally --target=<path> or --production. The redirect is maintained separately.')
+const refresh=args.length===1&&args[0]==='--refresh-preview'
+if(!refresh && ((production&&config)||new Set(args).size!==args.length||
+   args.some(a=>a!=='--check'&&a!=='--production'&&a!==config)))
+ throw Error('Use --check with optional --target=<path> or --production, or use --refresh-preview alone.')
 const raw=config?read(path.resolve(config.slice(9))).replace(/^\uFEFF/,''):null
 const target=production?{service:process.env.TP_SERVICE_ORIGIN,authOrigin:process.env.TP_AUTH_ORIGIN}:raw===null?null:JSON.parse(raw)
 if(config&&!target)throw Error('Missing target')
@@ -45,6 +47,18 @@ const base=path.join(root,'dist','pages')
 const svg=f=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src(f)).replace(/'/g,'%27')
 const pic=svg('logo.svg')
 const samples=Object.fromEntries(['dusk','bloom','bay','metro','forest'].map(id=>[id,svg('examples/'+id+'.svg')]))
+// Only the original demo artwork may be embedded in the file:// preview.
+const fileImages={'logo.svg':pic}
+for(const [id,url] of Object.entries(samples))fileImages['examples/'+id+'.svg']=url
+const preview=path.join(docs,'preview.html')
+const original=read(preview)
+const updated=splice(original,'/* demo-svg:start */','/* demo-svg:end */',
+  '/* demo-svg:start */\n'+JSON.stringify(fileImages,null,2))
+if(refresh){
+  if(updated!==original)save(preview,updated)
+  return
+}
+if(updated!==original)throw Error('Stale demo artwork. Run node cloud/pages/build.cjs --refresh-preview')
 function splice(s,a,b,replace){
  const i=s.indexOf(a),j=s.indexOf(b,i+a.length)
  if(i<0||j<i)throw Error(a+' or '+b)
@@ -62,7 +76,7 @@ function page(){
    .replace("new ResizeObserver(pinBounds).observe($('scene'))","if(window.ResizeObserver)new ResizeObserver(pinBounds).observe($('scene'));else window.addEventListener('resize',pinBounds)")
  let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
  let code='{(function(){\n'+js+'\n})()}'
- code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019'}).code.trim()
+ code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019',define:{fileDemoImages:'undefined'}}).code.trim()
  if(/<\/script/i.test(code))throw Error('unsanitized')
  const hash=crypto.createHash('sha256').update(code).digest('base64')
  const csp="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-"+hash+"'"+"; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"

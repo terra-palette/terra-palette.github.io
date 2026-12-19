@@ -62,9 +62,25 @@ try {
   const local=await browser.newContext({serviceWorkers:'block'}),requests=[]
   await local.route(/^https?:/,r=>{requests.push(r.request().resourceType());return r.abort()})
   const localPage=await local.newPage()
+  localPage.setDefaultTimeout(10000)
   await localPage.goto(new URL('../../docs/index.html#single',import.meta.url).href)
   assert.equal(await localPage.getAttribute('#enter','href'),'./preview.html#encounter')
+  await localPage.click('#enter')
+  await localPage.waitForSelector('#save')
+  for(const action of ['save','exportHunt']){
+    if(action==='exportHunt'){
+      await localPage.click('#many')
+      await localPage.locator('#summary').filter({hasText:'示例图 · 已配对 5 / 5'}).waitFor()
+    }
+    await localPage.click('#'+action)
+    await localPage.waitForSelector('#download')
+    assert.equal(await localPage.locator('#poster').evaluate(async img=>{
+      await img.decode()
+      return img.naturalWidth
+    }),1200)
+    await localPage.click('#close')
+  }
   assert.deepEqual(requests,[])
   await local.close()
-  console.log('PASS local entry stays offline')
+  console.log('PASS local entry, offline sample colours and both postcards')
 }finally{await browser.close()}

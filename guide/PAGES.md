@@ -32,6 +32,8 @@ node cloud/pages/test-archive.mjs
 
 `--check` 在 `dist/pages/offline-worker/` 生成使用无效测试地址的构建。它仅供离线验证，不能上传。不要用构建结果覆盖 `docs/index.html`。本机服务使用 `docs/account.js`，线上应用使用 `cloud/pages/account.js`，共享取色、相遇、档案和明信片逻辑。Git 暂存检查与 Python 回归见 [Windows 指南](WINDOWS.md)。
 
+直接从磁盘打开 `docs/index.html`，点击「打开本机预览」可离线试用 DEMO。为避免浏览器限制本地画布读取，预览页内嵌了五幅原创风景与 Logo。修改这些 SVG 后，运行 `node cloud/pages/build.cjs --refresh-preview`，再运行 `--check` 并核对 `docs/preview.html` 的差异。这个刷新命令只更新预览页。自备色库仍需通过本机服务加载。
+
 ## 首次启用自动部署
 
 沿用 Cloudflare Pages 中的 `terra-palette` Direct Upload 项目。实际生产分支从 Cloudflare API 读取。GitHub 侧仅接受此组织仓库当前的 `main`。其他维护者如需独立部署，请先审阅站点白名单、Worker 来源校验和认证配置。
