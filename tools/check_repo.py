@@ -16,7 +16,10 @@ DEMO_SCREENSHOTS = {
 CORE = {
     "docs/preview.html", "docs/reveal.js", "docs/reveal.css", "guide/PAGES.md",
     "cloud/pages/_headers", "cloud/pages/_routes.json", "cloud/pages/robots.txt",
-    "cloud/pages/account.js", "cloud/pages/guest.js", "cloud/pages/build.cjs",
+    "cloud/pages/account.js", "cloud/pages/build.cjs",
+    "cloud/pages/release.mjs", "cloud/pages/test-release.mjs",
+    "cloud/pages/test-site.mjs", "cloud/pages/test-entry.mjs",
+    "PRIVACY.md", "SECURITY.md",
     "cloud/pages/exchange.sql", "cloud/pages/worker.mjs",
     "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs", "cloud/pages/test-reveal.mjs", "cloud/pages/test-archive.mjs",
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
@@ -38,7 +41,9 @@ CORE = {
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
 EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
-PRIVATE = ("cloud/.env.local", "cloud/node_modules/pg/index.js", "cloud/test.dump",
+PRIVATE = ("target.json", "cloud/target.json", ".wrangler/cache", ".dev.vars.local",
+           "TP_AUTH_ORIGIN.txt", "TP_SERVICE_ORIGIN.txt", "CLOUDFLARE_API_TOKEN.txt",
+           "cloud/.env.local", "cloud/node_modules/ignore-probe.cjs", "cloud/test.dump",
            "profiles.sqlite3", "database.sqlite3-wal", "Terra-Progress-demo-example.json",
            "guide/screens/other.jpg", "guide/screens/demo-match.png",
            "guide/screens/demo-walk.webp", "photos/demo-match.jpg",

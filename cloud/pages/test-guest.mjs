@@ -2,10 +2,9 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
-const github='https://terra-palette.github.io/'
-const cloud='https://terra-palette.pages.dev/'
-const html=await readFile(new URL('../../docs/index.html',import.meta.url),'utf8')
-assert(!/type=["']password|neon\.tech|\/tp\/v2\/|data-accounts=/.test(html))
+const site='https://example.invalid/'
+const html=await readFile(new URL('../../dist/pages/offline-worker/index.html',import.meta.url),'utf8')
+assert(html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/'))
 const catalog=await readFile(new URL('../../docs/catalog.js',import.meta.url),'utf8')
 const stripes=JSON.parse(catalog.split('const OPERATORS = ')[1]).find(x=>x.id==='demo_01').skins.find(x=>x.key==='demo_01_1').p
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
@@ -13,33 +12,25 @@ try{
  for(const width of [360,390,1440]){
    const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,locale:'zh-CN',serviceWorkers:'block'})
    const p=await ctx.newPage(), errors=[], calls=[]
-   let online=false
    p.on('pageerror',e=>errors.push(e.name))
    p.setDefaultTimeout(10000)
    await ctx.route('**/*',async r=>{
      const q=r.request(),url=q.url().split('#')[0]
      calls.push(url)
-     if(url===github&&q.method()==='GET')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
-     if(url===cloud+'tp/ready'&&q.method()==='GET'&&!q.headers().cookie&&!q.headers().authorization){
-       if(!online)return r.abort()
-       return r.fulfill({contentType:'text/plain',headers:{'Access-Control-Allow-Origin':github.slice(0,-1)},body:'19G.1'})
-     }
+     if(url===site&&q.method()==='GET')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
      errors.push('Unexpected request');return r.abort()
    })
    const click=id=>p.locator('#'+id).click()
    const stats=()=>p.waitForFunction(()=>[...document.querySelectorAll('#stats strong')].map(n=>n.firstChild.nodeValue).join()==='1,1,0')
-   await p.goto(github+'#single')
+   await p.goto(site+'#single')
    await p.waitForSelector('#save')
    assert.equal(new URL(p.url()).hash,'#encounter')
    await click('settings')
-   assert.equal(await p.locator('input[type=password],#login,#register').count(),0)
-   assert.equal(await p.getAttribute('#go0','href'),cloud)
-   assert.deepEqual(calls,[github])
-   await click('cloudCheck')
-   await p.waitForFunction(()=>document.querySelector('#profileMessage').textContent.includes('暂时连不上'))
-   online=true
-   await click('cloudCheck')
-   await p.waitForFunction(()=>document.querySelector('#profileMessage').textContent.includes('入口可达'))
+   await click('login')
+   assert.equal(await p.locator('input[type=password]').count(),1)
+   assert.equal(await p.locator('input[type=email]').count(),1)
+   await click('profileClose');await click('settings')
+   assert.deepEqual(calls,[site])
    await click('pref-effects')
    await click('profileClose')
    const data=await p.evaluate(palette=>{
@@ -70,7 +61,7 @@ try{
    assert.equal(new URL(p.url()).hash,'#archive')
    await click('many');assert.equal(new URL(p.url()).hash,'#walk')
    assert.deepEqual(errors,[])
-   assert.equal(calls.filter(x=>x===cloud+'tp/ready').length,2)
+   assert(calls.every(url=>url===site))
    console.log('PASS',width,'guest, routes, no automatic cloud calls, offline, progress, backup, deduplication')
    await ctx.close()
  }

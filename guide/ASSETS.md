@@ -4,10 +4,10 @@
 
 | | DEMO · 原创演示 | LOCAL · 本地扩展 |
 | --- | --- | --- |
-| 启动方式 | [浏览器直接体验](https://terra-palette.github.io/)或在本机运行 `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
+| 启动方式 | [浏览器直接体验](https://terra-palette.pages.dev/)或在本机运行 `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
 | 使用的数据 | `docs/catalog.js` 中的虚构示例 | 你提供的 JSON，可选 WebP |
 | 缺图时 | 自动绘制纸鹤 | 自动绘制纸鹤 |
-| 静态托管 | `docs/` 可独立提供 8 个条目、16 套配色和 5 幅风景图 | GitHub Pages 不运行 Python，也不读取本机文件 |
+| 托管 | Cloudflare Pages 提供原创 DEMO，GitHub Pages 仅作跳转 | 线上网站不读取维护者的本机色库 |
 
 放在根目录指文件与 `README.md`、`Start-Windows.cmd` 同级。不需要替换任何 JS 文件。打开命令窗口看到 `LOCAL` 表示加载了本地色库，看到 `DEMO` 表示使用内置数据。更换文件后请关闭预览并重新启动。若下载器加了 `(1)` 或 `.txt` 后缀，先改回规定文件名。
 

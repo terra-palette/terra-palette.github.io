@@ -1,4 +1,5 @@
-// Exercise the two actual generated pages. No real sessions, uploads or network.
+import {serve} from './test-site.mjs'
+// Exercise the local preview and the Cloudflare build. No real sessions, uploads or network.
 import {chromium} from 'playwright-core'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -8,17 +9,14 @@ const [bay,sunset]=data.find(o=>o.id==='demo_01').skins
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
 const site='https://example.invalid/'
 async function run(edition,width,height){
-  const pageHTML=await read(edition==='cloud'?'dist/pages/offline-worker/index.html':'docs/index.html')
   const mobile=width<600, reduced=width===360
   const context=await browser.newContext({viewport:{width,height},locale:'zh-CN',isMobile:mobile,hasTouch:mobile,
     reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block'})
   const p=await context.newPage(), errors=[]
   p.setDefaultTimeout(8000)
   p.on('pageerror',e=>errors.push(e.message))
-  await context.route('**/*',r=>{
-    if(r.request().url().split('#')[0]===site)return r.fulfill({contentType:'text/html; charset=utf-8',body:pageHTML})
-    errors.push('Unexpected network request');return r.abort()
-  })
+  await serve(context,edition,errors)
+
   const click=id=>p.locator('#'+id).click()
   const opened=()=>p.locator('#reveal[open]').waitFor()
   const closed=()=>p.locator('#reveal[open]').waitFor({state:'detached'})
@@ -141,7 +139,7 @@ async function run(edition,width,height){
   }finally{await context.close()}
 }
 try{
-  for(const edition of ['guest','cloud']){
+  for(const edition of ['local','cloud']){
     for(const [w,h] of [[1440,900],[390,844],[360,640]])await run(edition,w,h)
   }
 }finally{await browser.close()}

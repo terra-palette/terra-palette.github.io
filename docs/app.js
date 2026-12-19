@@ -61,7 +61,15 @@ async function copy(hex){
 document.addEventListener('click',e=>{let x=e.target.closest('[data-hex]');if(x)copy(x.dataset.hex)})
 function swatch(t,cl=''){return `<button class="${cl}" style="--c:${t.hex};--ink:${P.ink(t.hex)}" data-hex="${t.hex}" title="复制 ${t.hex}">${t.hex}</button>`}
 function mini(p){return `<span class="mini" aria-hidden="true">${p.map(t=>`<i style="background:${t.hex}"></i>`).join('')}</span>`}
-function imageFrom(url){return new Promise((resolve,reject)=>{let img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('照片无法读取，请尝试 JPG 或 PNG'));img.src=url})}
+function imageFrom(url){
+  if(typeof fileDemoImages!=='undefined' && fileDemoImages?.[url])url=fileDemoImages[url]
+  return new Promise((resolve,reject)=>{
+    let img=new Image()
+    img.onload=()=>resolve(img)
+    img.onerror=()=>reject(Error('照片无法读取，请尝试 JPG 或 PNG'))
+    img.src=url
+  })
+}
 function canvas(w,h){
   let c=document.createElement('canvas');c.width=w;c.height=h
   return c.getContext('2d')

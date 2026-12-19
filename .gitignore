@@ -86,3 +86,10 @@ node_modules/
 Terra-Progress-*.json
 /cloud/*.dump
 /cloud/*.sql.gz
+
+# Keep deployment configuration outside version control
+.wrangler/
+target.json
+TP_*_ORIGIN.txt
+CLOUDFLARE_API_TOKEN*
+.dev.vars*

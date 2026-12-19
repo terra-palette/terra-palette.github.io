@@ -1,5 +1,14 @@
 name: Project checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the current main commit to terra-palette.pages.dev after verification'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -7,23 +16,24 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Check tracked files and test the local server
+      - name: Check the tracked files, preview server and local accounts
         run: |
           python3 -m compileall -q tools
           python3 tools/check_repo.py
           python3 tools/test_preview.py
-      - name: Test palettes, extraction and photo assignment
+          python3 tools/test_accounts.py
+      - name: Test palettes, extraction, matching and local progress
         run: |
-          for source in docs/*.js tools/*.cjs; do node --check "$source"; done
+          git ls-files -z -- '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
           node tools/check.cjs
       - name: Exercise offline imports and recovery in isolated directories
         run: |
@@ -32,3 +42,62 @@ jobs:
           .venv/bin/python -m pip check
           .venv/bin/python tools/update_assets.py --check-deps
           .venv/bin/python tools/test_updates.py
+      - name: Install locked development dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tp" --no-audit --no-fund --ignore-scripts pnpm@11.25.0
+          "$RUNNER_TEMP/tp/node_modules/.bin/pnpm" --dir cloud install --frozen-lockfile --ignore-scripts
+      - name: Verify the offline build, synthetic accounts and release gates
+        run: |
+          node cloud/pages/build.cjs --check
+          node cloud/test.js
+          node cloud/pages/test-db.mjs
+          node cloud/pages/test-release.mjs
+      - name: Exercise the entry, guest mode, encounters and archive in Chrome
+        run: |
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          export CHROMIUM_PATH
+          node cloud/pages/test-entry.mjs
+          node cloud/pages/test-guest.mjs
+          node cloud/pages/test-reveal.mjs
+          node cloud/pages/test-archive.mjs
+
+  publish:
+    name: Publish the account site
+    needs: verify
+    if: >-
+      github.repository == 'terra-palette/terra-palette.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.TP_AUTO_DEPLOY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: terra-palette-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Rebuild in a clean checkout without artifacts from other jobs
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tp" --no-audit --no-fund --ignore-scripts pnpm@11.25.0
+          "$RUNNER_TEMP/tp/node_modules/.bin/pnpm" --dir cloud install --frozen-lockfile --ignore-scripts
+          node cloud/pages/build.cjs --check
+      - name: Configure the existing Worker
+        env:
+          TP_AUTH_ORIGIN: ${{ secrets.TP_AUTH_ORIGIN }}
+          TP_SERVICE_ORIGIN: ${{ secrets.TP_SERVICE_ORIGIN }}
+        run: node cloud/pages/build.cjs --production
+      - name: Deploy five files and verify the live release
+        env:
+          AUTO_ENABLED: ${{ vars.TP_AUTO_DEPLOY }}
+          PUBLISH_CONFIRMED: ${{ inputs.publish }}
+          GH_READ_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node cloud/pages/release.mjs
