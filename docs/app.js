@@ -534,7 +534,13 @@ function syncRoute(){
 window.addEventListener('popstate',syncRoute)
 window.addEventListener('hashchange',syncRoute)
 
+function offerDemo(node){
+  node.insertAdjacentHTML('beforeend','<button class="btn light full" id="tryWalk">先用示例试试</button>')
+  $('tryWalk').disabled=busy
+  $('tryWalk').onclick=loadDemo
+}
 async function loadDemo(){
+  if(busy)return
   isDemo=true;resonantGoals.clear()
   $('summary').textContent='正在载入示例图…'
   $('guidance').textContent='也可以直接选择自己的照片。'
@@ -557,10 +563,7 @@ function explainSlot(i){
     <div>照片占比 ${areaText(p.v)}　色差 ${metric(p.d,rules.walkDistance)}　·　${tip[p.reason]}</div>`:
       `<div class="suggestion">${swatch(t)}<span>还缺 ${5-pairs.filter(Boolean).length} 张照片。<br>试试拍${hint.subject}。</span></div>`}`
   if(p)$('inspectPhoto').onclick=()=>viewPhoto(p.img)
-  if(!collection.length){
-    node.insertAdjacentHTML('beforeend','<button class="btn light full" id="tryWalk">先用示例试试</button>')
-    $('tryWalk').onclick=loadDemo
-  }
+  if(!collection.length)offerDemo(node)
 }
 function drawHunt(added=[],startedAs){
   const walk=Encounter.walk(collection,goal),previous=pairs
@@ -589,8 +592,8 @@ function drawHunt(added=[],startedAs){
   const hint=$('guidance')
   hint.dataset.tone=resonant?'ok':''
   if(!n){
-    hint.innerHTML='<b>从任意一种颜色开始</b><p>每张照片负责一种颜色。点上方色块，看看可以拍什么。</p><button class="btn light full" id="tryWalk">先用示例试试</button>'
-    $('tryWalk').onclick=loadDemo
+    hint.innerHTML='<b>从任意一种颜色开始</b><p>每张照片负责一种颜色。点上方色块，看看可以拍什么。</p>'
+    offerDemo(hint)
   }else if(isDemo){
     hint.innerHTML='<b>示例预览</b><p>点选上方照片看全图与色差。添加自己的照片后，示例会自动移除。</p>'
   }else if(failed){
@@ -623,6 +626,8 @@ async function add(files){
   if(!hunt){await show(files[0]);return}
   const targetAtInput=goal,added=[],startedAs=Profile.owner,epoch=mediaEpoch
   busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
+  // The album is filled incrementally. A demo must never replace a partial batch.
+  if($('tryWalk'))$('tryWalk').disabled=true
   try{
     for(let f of files){
       if(!isDemo&&collection.length>=20){ignored++;continue}

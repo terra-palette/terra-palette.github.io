@@ -76,7 +76,7 @@ function routeTests(){
     const noop=()=>{},listeners={},nodes={},writes=[]
     const element=()=>({style:{},children:[],dataset:{},value:'',scrollLeft:0,
       classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},setAttribute:noop,
-      closest:element,prepend:noop,querySelectorAll:()=>[],querySelector:element,addEventListener:noop,focus:noop})
+      closest:element,prepend:noop,insertAdjacentHTML:noop,querySelectorAll:()=>[],querySelector:element,addEventListener:noop,focus:noop})
     const location=new URL('https://example.invalid/?keep=1'+start)
     const history={state:{a:1},pushState(_,title,url){writes.push('push');location.hash=url},
       replaceState(state,title,url){assert.equal(state,this.state);writes.push('replace');location.hash=url}}
@@ -108,6 +108,11 @@ function routeTests(){
     assert.equal(writes.length,previous)
     location.hash='#walk';listeners.hashchange()
     assert.equal(run('page'),'walk')
+    assert.equal(nodes.tryWalk.disabled,false)
+    run('busy=true;drawHunt()')
+    assert.equal(nodes.tryWalk.disabled,true)
+    run('busy=false;drawHunt()')
+    assert.equal(nodes.tryWalk.disabled,false)
     location.hash='#single';listeners.hashchange()
     assert.equal(run('page'),'single')
     assert.equal(location.hash,'#encounter')

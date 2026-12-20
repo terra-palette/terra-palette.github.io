@@ -222,7 +222,16 @@ async function mobileCards(edition,width,height){
     await click('#seek')
     await click('[data-slot="3"]')
     assert.equal(await p.innerText('#guidance [data-hex]'),await p.innerText('[data-slot="3"] .sampleColor'))
+    // Observe the importer synchronously, before even a fast decode can finish.
+    await p.locator('#file').evaluate(input=>{
+      input.addEventListener('change',()=>{
+        const demo=document.getElementById('tryWalk')
+        input.dataset.demoLocked=String(demo.disabled)
+        demo.click()
+      },{once:true})
+    })
     await p.setInputFiles('#file',files.slice(0,4))
+    assert.equal(await p.getAttribute('#file','data-demo-locked'),'true')
     await p.locator('#summary').filter({hasText:'已配图 4 / 5'}).waitFor()
     assert(await p.locator('#exportHunt').isDisabled())
     await p.setInputFiles('#file',files.slice(4))
