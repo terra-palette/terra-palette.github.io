@@ -37,7 +37,7 @@ const Profile=(()=>{
     const current=local.book.records.filter(find),s=Progress.stats(current)
     $('libraryLabel').textContent=edition+({cloud:' · 云端账号',unconfigured:' · 云端未配置',on:' · 本机账号'}[mode]||'')
     $('profileName').textContent=alive()?account.name:(restoring?'等待恢复账号':'本机访客')
-    $('stats').innerHTML=[['相遇干员',s.people,data.length],['相遇版本',s.versions,variants.length],['五色共鸣',s.walk,variants.length]]
+    $('stats').innerHTML=[['相遇干员',s.people,data.length],['相遇时装',s.versions,variants.length],['五色共鸣',s.walk,variants.length]]
       .map(([title,n,total])=>'<span><strong>'+n+'<small> / '+total+'</small></strong>'+title+'</span>').join('')
     $('progressTrack').innerHTML='<span style="width:'+(100*s.versions/variants.length)+'%"></span>'
     const guest=inspect?'请用原账号登录，登录后自动检查云端存档。':enabled?'本机保存 · 登录后可同步到其他设备':'保存在此浏览器 · 当前站点未接入账号服务'
@@ -85,8 +85,8 @@ const Profile=(()=>{
     }else if(next==='import'){
       const count=Progress.stats(draft.records),n=Progress.union(local.book.records,draft.records).length-local.book.records.length
       const unavailable=draft.records.filter(r=>!find(r)).length
-      view.innerHTML='<h3>合并到'+(alive()?'账号 '+esc(account.name):'本机游客')+'</h3><p>共 '+count.people+' 位干员、'+count.versions+' 个版本。新增 '+n+' 个版本，重复记录自动合并。现有进度会保留。</p>'+
-        (unavailable?'<p>有 '+unavailable+' 个版本暂不在当前色库内，将保留记录。</p>':'')+
+      view.innerHTML='<h3>合并到'+(alive()?'账号 '+esc(account.name):'本机游客')+'</h3><p>共 '+count.people+' 位干员、'+count.versions+' 套时装。新增 '+n+' 套时装，重复记录自动合并。现有进度会保留。</p>'+
+        (unavailable?'<p>有 '+unavailable+' 套时装暂不在当前色库内，将保留记录。</p>':'')+
         (alive()?'<p>确认后，这些记录将同步到当前账号。</p>':'')+
         choice('restorePrefs','同时采用这份存档的偏好设置')+
         '<div class="profileButtons">'+btn('cancel','取消')+btn('confirmImport','确认合并',true)+'</div>'

@@ -150,12 +150,13 @@ const Reveal=(()=>{
   }
   function earn(v,method,owner){
     const fresh=Profile.record(v,method,owner)
-    if(fresh==null)return // A profile switch or failed write already has its own notice.
+    if(fresh==null)return false // A profile switch or failed write already has its own notice.
     const multi=method==='walk'
     if(fresh&&Profile.effects&&page===(multi?'walk':'single')&&!$('dialog').open&&!$('profilePanel').open){
-      try{show(v,method);return}catch{clear()}
+      try{show(v,method);return true}catch{clear()}
     }
     say(multi?'五色共鸣已记录':fresh?'相遇已记录':'相遇记录已更新')
+    return true
   }
   return {earn,clear}
 })()

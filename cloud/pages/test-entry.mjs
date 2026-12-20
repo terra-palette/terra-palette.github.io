@@ -70,6 +70,7 @@ try {
   for(const action of ['save','exportHunt']){
     if(action==='exportHunt'){
       await localPage.click('#many')
+      await localPage.click('#tryWalk')
       await localPage.locator('#summary').filter({hasText:'示例图 · 已配对 5 / 5'}).waitFor()
     }
     await localPage.click('#'+action)

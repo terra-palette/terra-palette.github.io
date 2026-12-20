@@ -76,7 +76,7 @@ function routeTests(){
     const noop=()=>{},listeners={},nodes={},writes=[]
     const element=()=>({style:{},children:[],dataset:{},value:'',scrollLeft:0,
       classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},setAttribute:noop,
-      querySelectorAll:()=>[],querySelector:element,addEventListener:noop,focus:noop})
+      closest:element,prepend:noop,querySelectorAll:()=>[],querySelector:element,addEventListener:noop,focus:noop})
     const location=new URL('https://example.invalid/?keep=1'+start)
     const history={state:{a:1},pushState(_,title,url){writes.push('push');location.hash=url},
       replaceState(state,title,url){assert.equal(state,this.state);writes.push('replace');location.hash=url}}
@@ -117,3 +117,36 @@ function routeTests(){
   }
   console.log('Root, #single replacement, #encounter, other deep links and history navigation OK')
 }
+
+// The same layout function drives canvas rendering and the hero hit test.
+function postcardTests(){
+  const layout=vm.runInNewContext(fs.readFileSync('docs/poster.js','utf8')+'\nphotoLayout')
+  const sizes=[[16,9],[4,3],[1,1],[3,4],[9,16]].map(([w,h])=>({w,h}))
+  let count=0
+  function check(images,mode,hero=0){
+    const {boxes,bottom,strip}=layout(images,mode,hero)
+    assert.equal(boxes.length,images.length)
+    assert.equal(new Set(boxes.map(b=>b.slot)).size,images.length)
+    assert(bottom<=5040)
+    boxes.forEach(({slot,x,y,w,h},i)=>{
+      const img=images[slot]
+      assert(w>0&&h>0&&x>=48-1e-6&&x+w<=1152+1e-6&&y>=118&&y+h+strip<=bottom+1e-6)
+      assert(Math.abs(w/h-img.w/img.h)<1e-6)
+      if(mode!=='hero')assert.equal(slot,i)
+      else if(i===0)assert.equal(slot,hero)
+      if(mode==='long'&&img.w>img.h)assert.equal(boxes.filter(b=>b.y===y).length,1)
+      for(const b of boxes.slice(0,i))assert(b.x+b.w<=x||b.y+b.h+strip<=y)
+    })
+    count++
+  }
+  for(let i=0;i<5**5;i++){
+    const frames=Array.from({length:5},(_,j)=>sizes[Math.floor(i/5**j)%5])
+    check(frames,'auto');check(frames,'long')
+    for(let j=0;j<5;j++)check(frames,'hero',j)
+  }
+  for(const s of sizes)check([s],'auto')
+  check(Array(5).fill({w:1,h:100}),'long')
+  check(Array(5).fill({w:100,h:1}),'auto')
+  console.log('Full frames, aspect ratios, margins, target order and non-overlap OK:',count)
+}
+postcardTests()
