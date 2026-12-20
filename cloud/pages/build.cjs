@@ -83,7 +83,7 @@ function page(){
  let html=src('index.html')
  html=splice(html,'<link rel="icon"','</head>', '<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><link rel="icon" href="'+pic+'"><style id="inlined">'+css+'</style>')
  html=html.replace('src="logo.svg"','src="'+pic+'"').replace('</body>',()=>'<script>'+code+'</script></body>')
- html=html.replace('<html ', '<html data-build="20.3" ')
+ html=html.replace('<html ', '<html data-build="21" ')
  assert(html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/'))
  assert(!html.includes("location.hostname === 'terra-palette.github.io'"))
  const dir=path.join(base,target?'cloudflare':'offline-worker')

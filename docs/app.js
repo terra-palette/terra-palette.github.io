@@ -38,11 +38,12 @@ for(const o of data){
 const samples=[['dusk','落日 · 沿海列车'],['bloom','花期 · 远山'],['bay','碧湾 · 灯塔'],['metro','夜行 · 天际线'],['forest','林间 · 晨光']]
   .map(([id,title])=>({id,title,url:'examples/'+id+'.svg'}))
 const edition = LOCAL_MODE ? '本地色库' : '演示色库'
-let current,results=[],tops=[],selected=0,hunt=false,goal=(data.find(o=>o.n===FEATURED[0])||data[0]).skins[0],collection=[],pairs=[],isDemo=true,busy=false,seq=0,timer
+let current,results=[],tops=[],selected=0,hunt=false,goal=(data.find(o=>o.n===FEATURED[0])||data[0]).skins[0],collection=[],pairs=[],isDemo=false,busy=false,seq=0,timer
 let outcome=null
 const resonantGoals=new Set()
 function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('show');timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function modal(title,content){
+  $('dialog').classList.remove('postcard')
   $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
   $('modalTitle').textContent=title;$('body').innerHTML=content
   if(!$('dialog').open)$('dialog').showModal()
@@ -51,6 +52,8 @@ function modal(title,content){
 $('close').onclick=()=>$('dialog').close()
 let posterUrl
 $('dialog').onclose=()=>{
+  if($('dialog').open)return
+  highlightPair()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
 $('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)e.target.close()}}
@@ -102,28 +105,52 @@ function pinBounds(){
 new ResizeObserver(pinBounds).observe($('scene'))
 $('thumbs').innerHTML=samples.map((s,i)=>`<button title="${s.title}" data-s="${i}"><img src="${s.url}" alt="${s.title}"></button>`).join('')
 for(const b of $('thumbs').children)b.onclick=()=>show(samples[b.dataset.s])
+function ratioLabel(w,h){
+  const ratio=[[16,9],[4,3],[3,2],[1,1],[2,3],[3,4],[9,16]].find(([x,y])=>Math.abs(w*y/(h*x)-1)<.003)
+  return ratio?ratio.join(':'):w+'×'+h
+}
+function placePicker(){
+  const replace=current?.userPhoto
+  $(hunt?'walkActions':replace?'replacePhoto':'choosePhoto').prepend($('open'))
+  $('openText').textContent=hunt?(busy?'读取中…':'添加照片'):replace?'换张照片':'选择照片'
+  $('open').className=hunt?'btn '+($('exportHunt').disabled?'primary':'light'):replace?'soft':'btn primary full'
+  $('open').querySelector('i').innerHTML=icon(hunt?'add':'camera')
+  $('intro').classList.toggle('compact',!!replace||hunt)
+}
 async function show(info){
   const n=++seq,startedAs=info instanceof File?Profile.owner:null
+  $('reading').hidden=!(info instanceof File)
   try{
     let im=await read(info,false);if(seq!==n)return
+    if(page==='single'&&$('dialog').open)$('dialog').close()
     current=im;selected=0
-    $('photo').src=im.url;$('cap').textContent=im.title||'添加标题'
-    $('picked').innerHTML=im.p.map(t=>swatch(t)).join('')
-    $('pins').innerHTML=im.p.map(t=>`<button class="pin" data-hex="${t.hex}" aria-label="复制 ${t.hex}" title="${t.hex}" style="--c:${t.hex};left:${100*t.x}%;top:${100*t.y}%"></button>`).join('')
-    Array.from($('picked').children).forEach((b,i)=>{
-      b.onmouseenter=()=>$('pins').children[i].classList.add('on')
-      b.onmouseleave=()=>$('pins').children[i].classList.remove('on')
-    })
+    $('single').classList.toggle('example',!im.userPhoto)
+    $('single').classList.toggle('tall',im.w/im.h<1.45)
+    $('scene').style.aspectRatio=im.w+' / '+im.h
+    $('photo').src=im.url;$('cap').textContent=im.title||'我的照片'
+    $('ratio').textContent=ratioLabel(im.w,im.h)
+    $('sampleTitle').textContent=im.title
+    placePicker()
+    $('picked').innerHTML=im.p.map((t,i)=>pairButton(t,i)).join('')
+    $('pins').innerHTML=im.p.map((t,i)=>`<button class="pin" data-pair="${i}" aria-label="查看照片色 ${t.hex}" title="${t.hex}" style="--c:${t.hex};left:${100*t.x}%;top:${100*t.y}%"></button>`).join('')
     pinBounds()
     Array.from($('thumbs').children).forEach((b,i)=>b.setAttribute('aria-pressed',im.id===samples[i].id))
     results=variants.map(op=>P.match(im.p,op)).sort((a,b)=>a.cost-b.cost)
     tops=[]
     results.forEach((r,i)=>{r.rank=i;if(tops.length<3&&!tops.some(x=>x.op.owner===r.op.owner))tops.push(r)})
     outcome=Encounter.single(im,results[0])
+    if(im.userPhoto&&page==='single')window.scrollTo(0,0)
+    if(outcome.earned)outcome.saved=Reveal.earn(results[0].op,outcome.grade==='high'?'high':'single',startedAs)
     display()
-    if(outcome.earned)Reveal.earn(results[0].op,outcome.grade==='high'?'high':'single',startedAs)
   }catch(e){say(e.message||'无法读取这张照片')}
+  finally{if(seq===n)$('reading').hidden=true}
 }
+$('jumpResult').onclick=()=>$('matches').scrollIntoView({block:'start'})
+function viewPhoto(img){
+  modal((img.title||'我的照片')+' · '+ratioLabel(img.w,img.h),
+    `<div class="enlarged"><img alt="整张照片" src="${img.url}"></div><button class="btn light full" data-back>返回结果</button>`)
+}
+$('picture').onclick=()=>{if(current)viewPhoto(current)}
 function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)}</span>`}
 const artUrl=v=>v.hasArt?'art/'+v.key+'.webp':emblem(v)
 const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
@@ -152,68 +179,129 @@ document.addEventListener('error',e=>{
   e.target.src=emblem(v)
 },true)
 function artButton(v,label){return `<button class="artOpen" data-enlarge="${v.key}" aria-label="放大${esc(v.n)}的${esc(v.title)}图像"><img src="${artUrl(v)}" alt="${esc(v.n+' · '+v.title)}图像"><span class="square">${icon('zoom')}</span></button>`}
-function plate(v,label){
-  const o=v.owner
-  return `<div class="stage" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}
+function plate(v,label,picker=true){
+  const [night,far,sky,horizon,light]=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
+  return `<div class="stage" style="--glow:${v.tint};--night:${night};--far:${far};--sky:${sky};--horizon:${horizon};--sun:${light}">
+   <div class="sunset" aria-hidden="true"></div>${artButton(v)}
    <div class="overline">${label}</div>
-   <div class="opname">${idTag(v)}<h2 class="${v.n.length>5?'long':''}">${esc(v.n)}</h2><div class="eng">${esc(v.en)}</div></div>
-   </div><div class="skinLine"><div><b>${esc(v.title)}</b><span>${esc(v.line)}</span>${credit(v)}</div><button data-details="${v.key}">${icon('layers')}${o.skins.length>1?'切换版本':'查看档案'}</button></div>`
+   <div class="opname"><h2 class="${v.n.length>5?'long':''}">${esc(v.n)}</h2><div class="eng">${esc(v.en)}</div><b>${esc(v.title)}</b></div>
+   ${credit(v)}${picker?`<button class="outfit" data-outfit="${v.key}">${v.owner.skins.length>1?'切换时装':'查看时装'} ›</button>`:''}
+   </div>`
 }
+// Always use match().colors for the photo correspondence. Some pictures have
+// fewer than five colours. Keep the remaining targets available for copying.
+function pairedTargets(r){
+  return r.colors.concat(r.op.p.filter(t=>!r.colors.includes(t)))
+}
+function pairButton(t,i){
+  return `<button style="--c:${t.hex};--ink:${P.ink(t.hex)}" data-pair="${i}" aria-label="查看配色 ${t.hex}">${t.hex}</button>`
+}
+const colourHints=[
+  ['#171A23','墨黑','背光的屋檐'],['#685C7D','灰紫','阴影里的紫花'],['#545965','岩灰','阴影中的石墙'],['#99A4AF','雾灰','阴天的路面'],
+  ['#F8F5EC','米白','窗边的白纸'],['#FABE74','杏黄','暖色的灯笼'],['#FFC27B','暖杏','夕阳照亮的墙面'],
+  ['#FFF2C2','淡黄','浅色的窗帘'],['#F8CD43','金黄','向日葵花瓣'],['#B86B43','赤陶','陶土花盆'],
+  ['#572F25','棕褐','深色木门'],['#E46448','橘红','夕阳下的红瓦'],['#BA293C','朱红','红色招牌'],
+  ['#79394E','酒红','暗红色的砖墙'],['#F8ADBC','樱粉','浅粉色的花瓣'],['#9C67AB','藤紫','紫色花丛'],
+  ['#302234','暗紫','暮色里的屋顶'],['#4B459F','蓝紫','入夜的天空'],['#192941','藏蓝','傍晚的水面'],
+  ['#316BAD','海蓝','晴天的湖面'],['#8DC9F5','天蓝','晴朗的天空'],['#75E5E5','浅青','透光的玻璃'],
+  ['#219B9D','湖绿','水中的倒影'],['#16483A','松绿','树荫里的叶片'],['#4EA64A','草绿','阳光下的草地'],
+  ['#B8D978','嫩绿','透光的新叶']
+].map(([hex,name,subject])=>({l:P.fromHex(hex),name,subject}))
+const hintFor=t=>colourHints.reduce((a,b)=>P.distance(t.l,b.l)<P.distance(t.l,a.l)?b:a)
+const areaText=t=>t.area<.01?'不足 1%':Math.floor(t.area*1000)/10+'%'
+function highlightPair(index){
+  for(const b of $('single').querySelectorAll('[data-pair]'))b.classList.toggle('on',b.dataset.pair===index)
+}
+for(const type of ['pointerover','focusin'])$('single').addEventListener(type,e=>{
+  const b=e.target.closest('[data-pair]')
+  if(b)highlightPair(b.dataset.pair)
+})
+for(const type of ['pointerout','focusout'])$('single').addEventListener(type,()=>{
+  if(!$('dialog').open)highlightPair()
+})
+function colourDetail(i){
+  const r=results[selected],t=current.p[i],target=pairedTargets(r)[i]
+  if(!target)return
+  highlightPair(String(i))
+  const cell=(x,name)=>`<button style="background:${x.hex};color:${P.ink(x.hex)}" data-hex="${x.hex}">${name} · ${hintFor(x).name}<strong>${x.hex}</strong>复制${name}色</button>`
+  modal('颜色详情',`<p>${esc(r.op.n)} · ${esc(r.op.title)}</p>
+    <div class="colourDetail">${t?cell(t,'照片'):'<p>这张照片没有与该目标配对的主色。</p>'}${cell(target,'目标')}</div>
+    <p>${t?'照片占比 '+areaText(t)+'　色差 '+metric(P.distance(t.l,target.l),rules.singleDistance):''}</p>
+    <p class="smallprint">色名为近似描述，复制时使用 HEX 色值。</p>
+    <div class="actions"><button class="btn light" data-back>返回结果</button><button id="fullCompare" class="btn primary">对比全部色差</button></div>`)
+  $('fullCompare').onclick=()=>compare(i)
+}
+$('single').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pair]')
+  if(b)colourDetail(+b.dataset.pair)
+})
 // Keep a near miss from looking as though it passed after rounding.
 function metric(value,limit,places=1){
   const shown=value.toFixed(places)
   return value>limit && Number(shown)<=limit?'>'+limit:shown
 }
-function response(r){
-  const node=$('response')
-  const best=selected===0, met=best && outcome.earned
-  const hints={
-    high:'高度契合 · 这张照片和这套配色格外接近。',
-    met:'配色契合 · 可以把这次相遇存成明信片。',
-    sparse:'试试拍进三种能清楚分辨的颜色，让每种颜色多占一点画面。',
-    few:'只有 '+outcome.count+' 种主色接近目标，试试换个角度多拍进几种目标色。',
-    far:'综合差值 '+metric(r.cost,rules.limit,2)+'，需要不超过 '+rules.limit+'。可以对比色差，看看哪种颜色偏得最多。'
-  }
-  node.hidden=!current.userPhoto
-  node.classList.toggle('met',met)
-  if(node.hidden){node.textContent='';return}
-  const headline=met?'「'+r.op.n+'」回应了':best?'尚未相遇':'配色对比'
-  const note=best?hints[outcome.grade]:'只有自动匹配的第一名参与相遇。你仍可以保存当前版本的明信片。'
-  node.innerHTML='<strong>'+esc(headline)+'</strong><span>'+esc(note)+'</span>'+
-    (met?`<button class="recordLink" data-details="${r.op.key}">${icon('book')}查看相遇档案</button>`:'')
+function compare(index){
+  const r=results[selected],v=r.op
+  modal('色差对比',`<p>${esc(v.n)} · ${esc(v.title)}</p>
+    <div class="pair"><span>照片取色</span><span>立绘配色</span><span>色差</span></div>${current.p.map((t,i)=>`<div class="pair ${index===i?'chosen':''}">${swatch(t,'sampleColor')}${swatch(r.colors[i],'sampleColor')}<b>${metric(P.distance(t.l,r.colors[i].l),rules.singleDistance)}</b></div>`).join('')}
+    <div class="note"><b>综合差值　${metric(r.cost,rules.limit,2)}　 /　 第 ${selected+1} 名</b>单项色差越小，颜色越接近。综合差值还考虑了面积、鲜艳程度和目标色覆盖情况。</div>
+    <details><summary>查看相遇条件</summary><p>${!current.userPhoto?'示例图仅用于预览。':selected!==0?'手动对比不参与相遇。':'有 '+outcome.count+' 种主色达标。'}${singleRule()}</p></details>
+    <button class="btn primary full" data-back>返回结果</button>`)
 }
 function display(){
   if(!results.length)return
-  let r=results[selected],v=r.op
-  const auto=tops.includes(r)
-  response(r)
-  $('result').innerHTML=plate(v,selected===0?(outcome.earned?'已相遇':'最佳匹配'):auto?'相近干员':'指定版本')+
-    `<div class="colors" aria-label="干员特征色">${v.p.map(t=>swatch(t)).join('')}</div>
-    <div class="actions">
-      <button id="compare" class="btn light">${icon('compare')}对比色差</button>
-      <button id="seek" class="btn light">${icon('focus')}用 TA 寻色</button>
-      <button id="save" class="btn primary">${icon('card')}生成明信片</button>
-    </div>`
-  $('ranking').innerHTML=`<div class="sectionHead"><h3>相近干员</h3><span>TOP 03</span></div><div class="ranks">${tops.map((x,i)=>{
+  const r=results[selected],v=r.op,best=selected===0,met=best&&outcome.earned
+  const label=!best?'仅对比':!current.userPhoto?'示例匹配':met?(outcome.grade==='high'?'高度契合':'配色契合'):'尚未相遇'
+  const tips={sparse:'试试拍进三种清晰可辨的主色。',few:'有 '+outcome.count+' 种主色接近，再换个角度试试。',far:'综合差值 '+metric(r.cost,rules.limit,2)+'，需不超过 '+rules.limit+'。'}
+  $('response').hidden=false
+  $('response').classList.toggle('met',met)
+  $('response').innerHTML=met&&!outcome.saved?'配色达标，进度未能保存，请查看设置。':met?`<strong>相遇已记录</strong><button class="recordLink" data-details="${v.key}">查看相遇档案 ›</button>`:
+    !best?'仅供对比，可保存这套时装的明信片。':current.userPhoto?'<strong>尚未相遇</strong>'+tips[outcome.grade]:'示例仅供体验，可生成明信片。'
+  $('result').innerHTML=plate(v,label)+
+    `<div class="colors" aria-label="干员特征色">${pairedTargets(r).map(pairButton).join('')}</div>`
+  $('sampleResult').textContent='示例匹配　'+tops[0].op.n+' · '+tops[0].op.title
+  $('ranking').innerHTML=`<div class="ranks">${tops.map((x,i)=>{
     const q=x.op
-    return `<button class="rank" data-r="${x.rank}" aria-pressed="${r===x}"><img src="${face(q.owner)}" alt=""><span class="rankName"><b>${esc(q.n)}</b><small>${esc(q.title)}</small></span>${mini(q.p)}</button>`
+    return `<button class="rank" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(q.n+' · '+q.title)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${i?'相近 · '+(i+1):'最佳匹配'}</small><b>${esc(q.n)}</b></span></button>`
   }).join('')}</div>`
-  $('ranking').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{selected=+b.dataset.r;display();if(innerWidth<825)$('result').scrollIntoView({block:'nearest'})})
+  $('ranking').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    selected=+b.dataset.r;display()
+    $('ranking').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  })
   $('seek').onclick=()=>{goal=v;go('walk')}
-  $('compare').onclick=()=>modal('色差对比',`<p>${esc(v.n)} · ${esc(v.title)}，结合色差与面积逐一配对。下表显示原始色差，越小越接近。</p>
-    <div class="pair"><span>照片</span><span>目标配色</span><span>色差</span></div>${current.p.map((t,i)=>`<div class="pair">${swatch(t,'sampleColor')}${swatch(r.colors[i],'sampleColor')}<b>${metric(P.distance(t.l,r.colors[i].l),rules.singleDistance)}</b></div>`).join('')}
-    <p>综合差值 <b>${metric(r.cost,rules.limit,2)}</b>，在 ${variants.length} 套配色中排第 ${selected+1}。相近干员列表只展示每位干员最接近的一张。</p>
-    <p>${!current.userPhoto?'示例图仅用于预览。':selected!==0?'手动对比不参与相遇。':'有 '+outcome.count+' 种主色达标。'}${singleRule()}</p>
-    <p class="smallprint">综合差值还考虑了面积、鲜艳程度和目标色覆盖情况。数值越小越接近，不能当作识别概率。</p>`)
+  $('compare').onclick=()=>compare()
+  $('singleActions').hidden=false
+  $('save').disabled=false
   $('save').onclick=()=>poster(false)
 }
+function chooseOutfit(v){
+  modal(v.n+' · 选择时装',plate(v,'当前预览',false)+
+    `<div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
+     <div class="choices">${v.owner.skins.map(s=>`<button data-choice="${s.key}" aria-pressed="${s===v}"><img src="${artUrl(s)}" alt=""><b>${esc(s.title)}</b><small>${seen.has(s.key)?'已相遇':'未相遇'}</small></button>`).join('')}</div>
+     <p class="smallprint">手动切换不记录相遇。点色块可复制色值。</p>
+     <div class="actions"><button class="btn light" id="useMatch">用这套对比</button><button class="btn primary" id="useWalk">用这套寻色</button></div>`)
+  for(const b of $('body').querySelectorAll('[data-choice]'))b.onclick=()=>chooseOutfit(byKey.get(b.dataset.choice))
+  const active=$('body').querySelector('[aria-pressed=true]')
+  active.parentElement.scrollLeft=active.offsetLeft-(active.parentElement.clientWidth-active.offsetWidth)/2
+  active.focus({preventScroll:true})
+  $('useMatch').onclick=()=>{
+    const i=results.findIndex(x=>x.op===v)
+    if(i<0){say('请先选择一张照片');return}
+    $('dialog').close();selected=i;display();go('single');$('matches').scrollIntoView({block:'nearest'})
+  }
+  $('useWalk').onclick=()=>{$('dialog').close();goal=v;go('walk')}
+}
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-back]'))$('dialog').close()
   if(e.target.closest('[data-sources]'))modal('素材来源',sourceInfo)
-  const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]')
+  const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]'),s=e.target.closest('[data-outfit]')
+  if(s)chooseOutfit(byKey.get(s.dataset.outfit))
   if(d)openDetail(byKey.get(d.dataset.details))
   if(a){
-    const v=byKey.get(a.dataset.enlarge)
-    modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${versionInfo(v)} ${credit(v)} ${sources}</p>`)
+    const v=byKey.get(a.dataset.enlarge),fromPicker=!!a.closest('#body')
+    modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${versionInfo(v)} ${credit(v)} ${sources}</p>
+      <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
+      <div class="actions">${fromPicker?'':'<button class="btn light" data-outfit="'+v.key+'">切换时装</button>'}<button class="btn primary" ${fromPicker?'data-outfit="'+v.key+'"':'data-back'}>返回${fromPicker?'时装':'结果'}</button></div>`)
   }
 })
 $('hide').onclick=()=>Profile.toggle('pins')
@@ -229,9 +317,11 @@ function resetProfileMedia(){
   $('response').hidden=true
   show(samples[0]) // also invalidates any single photo that is still decoding
   albumTitle='';$('albumName').textContent='添加标题'
-  collection=[];isDemo=true;resonantGoals.clear()
-  if(hunt)loadDemo()
-  else drawHunt()
+  collection=[];isDemo=false;resonantGoals.clear()
+  $('sampleTitle').textContent=$('sampleResult').textContent=''
+  $('singleActions').hidden=true
+  $('save').disabled=true
+  drawHunt()
 }
 function editTitle(multi){
   if(!multi&&!current)return
@@ -243,11 +333,12 @@ function editTitle(multi){
     const text=$('entry').value.trim()
     if(multi)albumTitle=text
     else current={...current,title:text} // never edit a shared, cached example
-    $(multi?'albumName':'cap').textContent=text||'添加标题'
+    if(!multi&&!current.userPhoto)$('sampleTitle').textContent=text||'添加标题'
+    $(multi?'albumName':'cap').textContent=text||(multi?'添加标题':'我的照片')
     $('dialog').close()
   }
 }
-$('caption').onclick=()=>editTitle(false)
+$('editSample').onclick=$('caption').onclick=()=>editTitle(false)
 $('huntCaption').onclick=()=>editTitle(true)
 let routedHash, page='single',detailFrom='archive',archiveY=0,job='全部',lastVariant=new Map(),activeVariant,hasRendered=false
 const order=FEATURED
@@ -285,7 +376,7 @@ function updateArchive(rows,owner){
 }
 function archiveStats(){
   const stats=Progress.stats([...seen.values()])
-  const groups=[['相遇干员',stats.people,data.length],['相遇立绘',stats.versions,variants.length],['五色共鸣',stats.walk,variants.length]]
+  const groups=[['相遇干员',stats.people,data.length],['相遇时装',stats.versions,variants.length],['五色共鸣',stats.walk,variants.length]]
   $('archiveStats').innerHTML=groups.map(([name,n,total])=>
     `<div><span>${name}</span><strong>${n}<small> / ${total}</small></strong><div aria-hidden="true"><b style="width:${100*n/Math.max(total,1)}%"></b></div></div>`).join('')
 }
@@ -313,7 +404,7 @@ function list(){
       options.find(preferred)||options[0]
     const state=full?'full':count?'met':'new'
     const label=full?'已集齐':count?'已相遇':'未相遇'
-    cards.push(`<button class="archiveCard" data-state="${state}" data-details="${v.key}" title="查看${esc(o.n)}的全部版本">
+    cards.push(`<button class="archiveCard" data-state="${state}" data-details="${v.key}" title="查看${esc(o.n)}的全部时装">
       <span class="portrait"><img loading="lazy" decoding="async" src="${o.hasFace?face(o):emblem(v)}" alt="">${walk?'<span class="resonance">五色共鸣</span>':''}</span>
       <span class="cardName"><b>${esc(o.n)}</b><small>${esc(v.job)}</small></span>
       <span class="cardStatus"><span>${label}</span><b aria-label="已相遇 ${count} 套，共 ${o.skins.length} 套">${count} / ${o.skins.length}</b></span>${mini(v.p)}
@@ -352,7 +443,7 @@ function refreshDetail(v){
   }
   const r=seen.get(v.key),el=$('versionRecord')
   el.dataset.found=r?'yes':'no'
-  if(!r){el.textContent='尚未与这套立绘相遇';return}
+  if(!r){el.textContent='尚未与这套时装相遇';return}
   const date=t=>new Date(t).toLocaleDateString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'})
   const tags=['已相遇',r[4]&2?'高度契合':'',r[4]&4?'五色共鸣':''].filter(Boolean)
   el.innerHTML=tags.map(t=>`<b>${t}</b>`).join('')+`<span>首次 ${date(r[2])}</span><span>最近 ${date(r[3])}</span>`
@@ -372,11 +463,11 @@ function drawDetail(v){
       <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
       <div class="sheet">
         <div>${idTag(v)}<h1>${esc(o.n)}</h1><div class="eng">${esc(o.en)}</div></div>
-        <div class="versionBlock"><div class="row"><h3>切换版本<small id="skinTotal"></small></h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 张</button>':''}</div>
+        <div class="versionBlock"><div class="row"><h3>切换时装<small id="skinTotal"></small></h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+(expanded?'收起':'展开全部')+' · '+o.skins.length+' 套</button>':''}</div>
           <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(s.title)}"><img src="${artUrl(s)}" alt=""><span>${esc(s.title)}</span><small></small></button>`).join('')}</div>
         </div>
         <div><h2>${esc(v.title)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sources}</p><div id="versionRecord"></div></div>
-        <div class="colorsBlock"><div class="row"><h3>版本特征色</h3><small>点击复制 HEX</small></div>
+        <div class="colorsBlock"><div class="row"><h3>时装特征色</h3><small>点击复制 HEX</small></div>
           <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(t=>`<span>${t.w<.01?'&lt;1':Math.round(t.w*100)}%</span>`).join('')}</div></div>
         <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}与照片对比</button><button id="pickWalk" class="btn primary">${icon('focus')}用这套寻色</button></div>
       </div>
@@ -386,7 +477,7 @@ function drawDetail(v){
   if($('expandList'))$('expandList').onclick=()=>{
     const open=box.classList.toggle('expanded')
     $('expandList').setAttribute('aria-expanded',open)
-    $('expandList').textContent=(open?'收起':'展开全部')+' · '+o.skins.length+' 张'
+    $('expandList').textContent=(open?'收起':'展开全部')+' · '+o.skins.length+' 套'
     if(!open)box.scrollLeft=focus.offsetLeft-box.clientWidth/2+focus.clientWidth/2
   }
   if(expanded)box.scrollTop=Math.max(0,focus.offsetTop+focus.offsetHeight-box.clientHeight+5)
@@ -426,12 +517,11 @@ function go(key,viaHistory=false){
   const active=variant?'archive':page
   for(const [id,mode]of Object.entries({one:'single',many:'walk',library:'archive'}))$(id).setAttribute('aria-pressed',active===mode)
   $('intro').hidden=!hunt&&page!=='single';$('file').multiple=hunt
-  $('title').textContent=hunt?'用五张照片，拼出 TA':'这张照片，像哪位干员？'
-  $('sub').textContent=hunt?'从 5 至 20 张照片中，为每个颜色各选一张。':edition+' · '+variants.length.toLocaleString('en-US')+' 套配色参与匹配'
-  $('openText').textContent=hunt?'添加照片':'选择照片'
+  placePicker()
+  if($('dialog').open)$('dialog').close()
   if(variant)drawDetail(variant)
   if(page==='archive'&&!hasRendered)setJob(job)
-  if(hunt){if(isDemo&&!collection.length)loadDemo();else drawHunt()}
+  if(hunt)drawHunt()
   if(page==='single')pinBounds()
   window.scrollTo(0,page==='archive'&&prior==='detail'&&detailFrom==='archive'?archiveY:0)
 }
@@ -444,9 +534,14 @@ function syncRoute(){
 window.addEventListener('popstate',syncRoute)
 window.addEventListener('hashchange',syncRoute)
 
+function offerDemo(node){
+  node.insertAdjacentHTML('beforeend','<button class="btn light full" id="tryWalk">先用示例试试</button>')
+  $('tryWalk').disabled=busy
+  $('tryWalk').onclick=loadDemo
+}
 async function loadDemo(){
+  if(busy)return
   isDemo=true;resonantGoals.clear()
-  drawHunt()
   $('summary').textContent='正在载入示例图…'
   $('guidance').textContent='也可以直接选择自己的照片。'
   try{
@@ -454,46 +549,75 @@ async function loadDemo(){
     if(isDemo){collection=imgs;drawHunt()}
   }catch{if(isDemo){isDemo=false;collection=[];drawHunt();say('无法读取示例，请添加自己的照片')}}
 }
+let lastGoal,walkStatus=''
+function explainSlot(i){
+  const t=goal.p[i],p=pairs[i],hint=hintFor(t),node=$('guidance')
+  for(const b of $('tiles').children)b.setAttribute('aria-pressed',Number(b.dataset.slot)===i)
+  const reason={flat:'颜色偏少',distance:'色差偏大',area:p&&p.v.area<rules.walkArea?'面积偏小':'色块分散',sample:'示例', '':'已达标'}
+  const tip={flat:'再拍进一种明显不同的背景色。',area:'靠近一点，让目标色连成一片，至少占 '+rules.walkArea*100+'%。',
+    distance:'色差需要不超过 '+rules.walkDistance+'，试试拍'+hint.subject+'。',sample:'可用自己的照片替换示例。','':'这一色已找到。'}
+  node.dataset.tone=p?(p.reason?'retry':'ok'):''
+  node.innerHTML=`<div class="row"><b>${hint.name}　${t.hex}</b><span>${p?reason[p.reason]:'待添加'}</span></div>
+    ${p?`<div class="slotInfo"><button id="inspectPhoto" aria-label="查看完整照片"><img src="${p.img.url}" alt="第 ${i+1} 格配图"></button>
+    <div>照片 ${swatch(p.v)}目标 ${swatch(t)}</div></div>
+    <div>照片占比 ${areaText(p.v)}　色差 ${metric(p.d,rules.walkDistance)}　·　${tip[p.reason]}</div>`:
+      `<div class="suggestion">${swatch(t)}<span>还缺 ${5-pairs.filter(Boolean).length} 张照片。<br>试试拍${hint.subject}。</span></div>`}`
+  if(p)$('inspectPhoto').onclick=()=>viewPhoto(p.img)
+  if(!collection.length)offerDemo(node)
+}
 function drawHunt(added=[],startedAs){
-  const walk=Encounter.walk(collection,goal)
+  const walk=Encounter.walk(collection,goal),previous=pairs
+  const changed=i=>lastGoal===goal&&added.length&&previous[i]&&previous[i].img!==pairs[i]?.img
   pairs=walk.pairs
   // Repainting the album or trying a different target cannot award a new encounter.
+  let failed=false
   if(!isDemo && walk.earned && pairs.some(p=>added.includes(p.img))){
-    resonantGoals.add(goal.key)
-    Reveal.earn(goal,'walk',startedAs)
+    if(Reveal.earn(goal,'walk',startedAs))resonantGoals.add(goal.key)
+    else failed=true
   }
   const resonant=!isDemo && walk.earned && resonantGoals.has(goal.key)
-  const reasons={sample:'示例',flat:'颜色少',distance:'色差大',area:'色块小','':'达标'}
-  $('target').innerHTML=plate(goal,resonant?'已相遇 · 五色共鸣':'目标干员')+'<div class="colors">'+goal.p.map(t=>swatch(t)).join('')+'</div>'
+  const n=pairs.filter(Boolean).length
+  walkStatus=isDemo?'示例预览':resonant?'五色共鸣':'寻访记录'
+  $('target').innerHTML=plate(goal,resonant?'五色共鸣':'目标时装')
   $('tiles').innerHTML=pairs.map((p,i)=>{
     const t=goal.p[i]
-    const label=p&&!isDemo?`<span class="signal ${p.reason?'retry':'passed'}">${reasons[p.reason]}</span>`:''
-    return `<div class="tile"><div class="tilephoto">${p?`<img src="${p.img.url}" style="object-position:${p.v.x*100}% ${p.v.y*100}%" alt="第 ${i+1} 色的配对照片"><button data-hex="${p.v.hex}" class="pin" style="--c:${p.v.hex};left:${Math.min(86,Math.max(14,p.v.x*100))}%;top:${Math.min(90,Math.max(10,p.v.y*100))}%" title="照片色 ${p.v.hex}" aria-label="复制照片色 ${p.v.hex}"></button>`:'待添加'}</div>
-    ${swatch(t,'sampleColor')}<p>${p?'色差 '+metric(p.d,rules.walkDistance):'缺一色'}${label}</p></div>`
+    const tag=changed(i)?'已更新':isDemo?'示例':p?.reason?'待补':'✓'
+    return `<button class="tile" data-slot="${i}" aria-label="第 ${i+1} 格 ${t.hex} ${p?tag:'待添加'}">
+      <span class="tilephoto">${p?`<img src="${p.img.url}" style="object-position:${p.v.x*100}% ${p.v.y*100}%" alt=""><span class="signal ${changed(i)?'updated':p.reason?'retry':'passed'}">${tag}</span>`:icon('add')}</span>
+      <span class="sampleColor" style="--c:${t.hex};--ink:${P.ink(t.hex)}">${t.hex}</span></button>`
   }).join('')
-  const n=pairs.filter(Boolean).length
+  lastGoal=goal
   $('summary').classList.toggle('met',resonant)
-  $('summary').textContent=isDemo?'示例图 · 已配对 '+n+' / 5 色'
-    :resonant?'五色共鸣 · 5 / 5 色':'达标 '+walk.count+' / 5 色'
+  $('summary').innerHTML=`<span>${isDemo?'示例图 · 已配对':'已配图'} <b>${n}</b> / 5</span><span>${resonant?'五色共鸣 · ':''}达标 <b>${walk.count}</b> / 5</span>`
   const hint=$('guidance')
-  if(isDemo)hint.textContent='示例不参与共鸣。选自己的照片替换示例，圆点是照片取色，色条是目标色。'
-  else if(n<5)hint.textContent='再添加 '+(5-n)+' 张不同的照片。每格色差不超过 '+rules.walkDistance+'，目标色至少占 '+rules.walkArea*100+'%。'
-  else if(resonant)hint.textContent='「'+goal.n+'」回应了。五种颜色都已找到，保存一张明信片纪念这次寻访吧。'
-  else if(walk.earned)hint.textContent='这是配对预览。请移除其中一张，换上为当前目标新选的照片。'
-  else{
-    const i=pairs.findIndex(p=>p.reason)
-    const tip={sample:'请改用自己的照片。',flat:'试试同时拍进目标色和背景色。',area:'让目标色成片出现，至少占画面 '+rules.walkArea*100+'%。',
-      distance:'试试更接近目标的颜色，色差不超过 '+rules.walkDistance+'。'}
-    hint.textContent='第 '+(i+1)+' 格 '+goal.p[i].hex+' · '+tip[pairs[i].reason]+'未共鸣也能保存明信片。'
-  }
+  hint.dataset.tone=resonant?'ok':''
+  if(!n){
+    hint.innerHTML='<b>从任意一种颜色开始</b><p>每张照片负责一种颜色。点上方色块，看看可以拍什么。</p>'
+    offerDemo(hint)
+  }else if(isDemo){
+    hint.innerHTML='<b>示例预览</b><p>点选上方照片看全图与色差。添加自己的照片后，示例会自动移除。</p>'
+  }else if(failed){
+    hint.textContent='配色达标，进度未能保存，请查看设置。'
+  }else if(resonant){
+    hint.innerHTML=`<b>五色共鸣</b><p>${esc(goal.n)} · ${esc(goal.title)}　五种颜色全部达标。</p><button class="recordLink" data-details="${goal.key}">查看相遇档案 ›</button>`
+  }else if(walk.earned){
+    hint.textContent='当前为配对预览。为这套时装再添加一张能入选的照片，才会记录共鸣。'
+  }else explainSlot(n<5?pairs.findIndex(p=>!p):pairs.findIndex(p=>p.reason))
   $('exportHunt').disabled=n!==5||busy
-  $('traytitle').textContent=(isDemo?'示例相册':'本次照片')+' · '+collection.length+' / 20'
-  $('clear').textContent=collection.length?'清空照片':'载入示例'
-  $('roll').innerHTML=collection.map((p,i)=>`<button data-no="${i}" title="移除第 ${i+1} 张照片"><img src="${p.url}" alt="照片 ${i+1}"><i>${icon('close')}</i></button>`).join('')+'<button id="more" aria-label="添加照片"><i>'+icon('add')+'</i></button>'
-  $('more').onclick=()=>$('file').click()
+  $('exportHunt').className='btn '+(n===5?'primary':'light')
+  $('traytitle').textContent=(isDemo?'示例相册':'本次照片')+'　'+collection.length+' / 20'
+  $('clear').textContent='清空照片'
+  $('roll').closest('.tray').hidden=!collection.length
+  $('roll').innerHTML=collection.map((p,i)=>`<button data-no="${i}" title="移除第 ${i+1} 张照片"><img src="${p.url}" alt="照片 ${i+1}"><i>${icon('close')}</i></button>`).join('')
+  if(hunt)placePicker()
+}
+$('tiles').onclick=e=>{
+  const b=e.target.closest('[data-slot]')
+  if(!b||busy)return
+  explainSlot(+b.dataset.slot)
 }
 $('roll').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||busy)return;collection.splice(+b.dataset.no,1);if(!collection.length){isDemo=false;resonantGoals.clear()}drawHunt()}
-$('clear').onclick=()=>{if(busy)return;if(collection.length){collection=[];isDemo=false;resonantGoals.clear();drawHunt()}else loadDemo()}
+$('clear').onclick=()=>{if(!busy){collection=[];isDemo=false;resonantGoals.clear();drawHunt()}}
 $('exportHunt').onclick=()=>poster(true)
 $('open').onclick=()=>$('file').click()
 $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(files)}
@@ -502,6 +626,8 @@ async function add(files){
   if(!hunt){await show(files[0]);return}
   const targetAtInput=goal,added=[],startedAs=Profile.owner,epoch=mediaEpoch
   busy=true;$('open').disabled=true;$('exportHunt').disabled=true;let ignored=0
+  // The album is filled incrementally. A demo must never replace a partial batch.
+  if($('tryWalk'))$('tryWalk').disabled=true
   try{
     for(let f of files){
       if(!isDemo&&collection.length>=20){ignored++;continue}
@@ -519,7 +645,7 @@ async function add(files){
     busy=false
     drawHunt(epoch===mediaEpoch&&targetAtInput===goal?added:[],startedAs)
     $('open').disabled=false
-    $('openText').textContent=hunt?'添加照片':'选择照片'
+    placePicker()
   }
 }
 window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)add([...e.clipboardData.files])})
@@ -528,7 +654,7 @@ window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=tru
 window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
 const sourceInfo=`
 <p>Terra Palette（泰拉拾色）是受《明日方舟》启发的非商业同人配色工具，与游戏官方无隶属关系。</p>
-<p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随立绘版本显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
+<p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随时装显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
 <p>演示条目与配色为虚构示例。矢量风景与五色纸鹤是项目原创图形。照片权利归拍摄者或相关权利人。项目代码的许可范围不涵盖第三方素材，署名和来源链接不表示获得公开使用许可。</p>
 <p class="references"><a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">明日方舟官网</a>
 <a href="https://github.com/Kengxxiao/ArknightsGameData" target="_blank" rel="noopener noreferrer">游戏数据参考</a>
@@ -546,12 +672,12 @@ function singleRule(){
 $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
 ${archiveInfo()}
 <h3>拾色相遇</h3>
-<p>选择、拖入或粘贴照片，点击色块复制 HEX 色值。点击照片左下角可以写标题。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
+<p>选择、拖入或粘贴照片，点取色点或色块查看和复制 HEX 色值。点照片上方的标题可以编辑。每套配色独立参加匹配，按每位干员的最优结果选前三位。明信片会使用当前选择。</p>
 <p>${singleRule()} 手动对比和示例图不触发相遇。不论结果如何，都可以保存明信片。相遇进度会保存在此浏览器中，可在设置中备份。照片和本次配对画面会随刷新清空。</p>
 <h3>干员色库</h3>
-<p>相遇进度按立绘分别记录。遇到任一版本就算「已相遇」，遇到当前全部版本即「已集齐」。任一版本达成五色共鸣后，干员卡片上会出现金色标记。打开档案可以查看各版本的记录。</p>
+<p>相遇进度按时装分别记录。遇到任一套时装就算「已相遇」，遇到当前全部时装即「已集齐」。任一套时装达成五色共鸣后，干员卡片上会出现金色标记。打开档案可以查看各套时装的记录。</p>
 <h3>五色寻访</h3>
-<p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。每张照片需要至少两种明显不同的主色。每格目标色占比至少 ${rules.walkArea*100}%，原始色差不超过 ${rules.walkDistance}。系统优先让更多格达标，再比较色差与面积。五格全部达标即可相遇并达成「五色共鸣」。换目标仅预览，需要为新目标添加照片，且至少一张新照片入选。</p>
+<p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。每张照片需要至少两种明显不同的主色。每格目标色占比至少 ${rules.walkArea*100}%，原始色差不超过 ${rules.walkDistance}。系统优先让更多格达标，再比较色差与面积。五格全部达标即可相遇并达成「五色共鸣」。换目标仅预览，需要为新目标添加照片，且至少一张新照片入选。配齐五张即可生成明信片，点「排版」可换构图。</p>
 <p>两种模式都检查颜色是否成片出现。主色之间的色差要达到 ${rules.separation}，每种有效色在缩略图中至少有 ${rules.pixels} 个像素。</p>
 <h3>颜色怎样计算</h3>
 <p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
@@ -559,7 +685,7 @@ ${archiveInfo()}
 <p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
-<p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。登录后只同步相遇的干员与版本编号、时间、达标记录和偏好。</p>
+<p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。登录后只同步相遇的干员与时装编号、时间、达标记录和偏好。</p>
 ${sourceInfo}`)
 if('scrollRestoration' in history)history.scrollRestoration='manual'
 go(location.hash.slice(1)||'single',true)

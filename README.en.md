@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Open Terra Palette](https://terra-palette.pages.dev/)** · Try it as a guest or sign in with email to sync devices · `v0.3.0-beta.4`
+**[Open Terra Palette](https://terra-palette.pages.dev/)** · Try it as a guest or sign in with email to sync devices · `v0.3.0-beta.5`
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
@@ -16,18 +16,20 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 ## Make a postcard with the sample images
 
-1. Open **Colour encounter** (拾色相遇) and select the train at sunset (落日 · 沿海列车). Choose **对比色差** to compare the colours. Select any swatch to copy its HEX value or **生成明信片** to make a single-photo card.
-2. In **干员色库**, search for `Tidelight`. Switch from 蓝港 to 日落码头. Watch the crane and its five swatches change.
-3. Choose **用这套寻色** to start a colour walk. Each sample image appears once. The dots show where the colours came from in each image. The bars show the target colours.
-4. Choose **添加标题** to add a title, then **生成五色明信片** to create the collage. Download the PNG before refreshing. To replace the samples, select 5–20 of your own photos.
+1. In **拾色相遇**, choose the sunset sample. Select any of the three portraits to preview that character's closest outfit. Tap a photo swatch or a target colour to see the actual pair, copy either HEX value, or compare all pairs with **对比色差**. Colour names are approximate.
+2. Select **切换时装** to preview another outfit and **用这套对比** to compare it with the same photo. **生成明信片** makes one PNG for the current selection. Switch portraits to save another card. Manual choices never unlock an encounter.
+3. Search **干员色库** for Tidelight, choose 日落码头 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
+4. **已配图** counts filled slots and **达标** counts qualifying matches. With five different pictures, add a title and select **生成明信片** even if the colours do not all qualify. Add more photos to improve the match, up to 20 in total.
+
+**排版** offers three compositions. **自适应拼图** balances two rows. **突出主图** places your chosen photo first. Select it from the thumbnails or tap a photo on the card. **大图长卡** gives landscape shots their own rows. All three keep the full frame at its original aspect ratio. Photos are resized for export. Each strip follows its photo, while the two HEX rows below stay in target order. Download the PNG before refreshing.
 
 | Tidelight · 日落码头 | Colour walk · Five matches |
 | --- | --- |
-| ![Tidelight’s two variants and the five colour weights for the sunset palette](guide/screens/demo-palette.jpg) | ![Five landscapes paired with the target colours and their colour distances](guide/screens/demo-walk.jpg) |
+| ![Tidelight’s two outfits and the five colour weights for the sunset palette](guide/screens/demo-palette.jpg) | ![Five landscapes paired with the target colours and their colour distances](guide/screens/demo-walk.jpg) |
 
 ## How matching works
 
-Colour encounter extracts up to five colours in OKLab from a thumbnail. It filters out clusters below 0.5% of the visible area and checks spatial support for accents below 5%. Distance, area, saturation and coverage of all five targets determine the ranking. Each of the top three characters appears once, with the closest matching variant.
+Colour encounter extracts up to five colours in OKLab from a thumbnail. It filters out clusters below 0.5% of the visible area and checks spatial support for accents below 5%. Distance, area, saturation and coverage of all five targets determine the ranking. Each of the top three characters appears once, with the closest matching outfit.
 
 **Colour encounter** evaluates only the top automatic result for a photo you choose. The overall cost must be at most 10. At least three distinct colours must each cover 3% or more of the photo and be within 12 units of their respective targets. Qualifying matches with a cost of 7 or less receive the highest grade. Old `#single` bookmarks now open `#encounter`.
 
@@ -35,9 +37,9 @@ Colour encounter extracts up to five colours in OKLab from a thumbnail. It filte
 
 Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears photos.
 
-**First encounters** show the artwork and five colours in a centred dialog. Create a postcard there or return to the result. Each artwork version appears once. Repeat matches only show a brief notification. Turning off 相遇演出 in Settings keeps the brief notification and saves progress without opening the dialog, even on your first encounter.
+**First encounters** show the artwork and five colours in a centred dialog. Create a postcard there or return to the result. Each outfit appears once. Repeat matches only show a brief notification. Turning off 相遇演出 in Settings keeps the brief notification and saves progress without opening the dialog, even on your first encounter.
 
-**Operator archive** tracks encounters per illustration. Operators with at least one recorded version appear under 已相遇. Those with every version recorded also appear under 已集齐. 五色共鸣 finds operators with a five-colour resonance on any version. Combine these filters with class and search. The totals always cover the entire library. Open a version to see its first and latest encounter dates, high matches, and resonance.
+**Operator archive** tracks encounters per outfit. Operators with at least one recorded outfit appear under 已相遇. Those with every outfit recorded also appear under 已集齐. 五色共鸣 finds operators with a five-colour resonance on any outfit. Combine these filters with class and search. The totals always cover the entire library. Open an outfit to see its first and latest encounter dates, high matches, and resonance.
 
 ## Save progress and switch devices
 
