@@ -95,7 +95,7 @@ Your browser resizes photos, samples colours and draws postcards locally. Photos
 
 The [deployment guide](guide/PAGES.md) covers builds, verification and rollback. GitHub Pages serves a [redirect](docs/index.html) from `/docs` on `main`. Cloudflare Pages hosts the only online app. The Python and Node preview servers use [preview.html](docs/preview.html).
 
-[Project checks](.github/workflows/check.yml) verify pushes and pull requests. Once maintainers verify the first manual deployment and enable automatic publishing, the latest verified `main` commit deploys to Cloudflare. Pull requests and feature branches only run checks. Review staged files with the [Windows checklist](guide/WINDOWS.md). Keep private configuration, local assets, photos, backups and personal postcards outside Git.
+[Project checks](.github/workflows/check.yml) verify pushes and pull requests. Once maintainers verify the first manual deployment and enable automatic publishing, the latest verified `main` commit deploys to Cloudflare. After deployment, the workflow requests one HD illustration from the live site and verifies the PNG format, file size and dimensions. Pull requests and feature branches only run checks. Review staged files with the [Windows checklist](guide/WINDOWS.md). Keep private configuration, local assets, photos, backups and personal postcards outside Git.
 
 ## Credits and usage
 

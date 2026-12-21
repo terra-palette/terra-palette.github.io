@@ -66,7 +66,9 @@ node cloud/pages/test-gallery.mjs
 
 工作流使用只读 GitHub 权限。发布任务在独立工作目录按锁文件安装依赖，按当前提交构建。仅配置步骤读取两个来源，上传步骤使用 Cloudflare 凭据。上传前会核对固定项目、域名、文件列表、脚本哈希以及最新 `main`。同一时间只运行一个生产发布任务。
 
-仅上传 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`，以及 `art/` 和 `faces/` 下的 1,833 张经校验的 WebP。发布后检查 Cloudflare 当前生产提交、在线 HTML 的 SHA-256 和 `/tp/ready` 返回的兼容标记 `19G.1`。该标记表示接口版本，网页更新时不需要跟着改。短暂延迟会重查，上传只执行一次。
+仅上传 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`，以及 `art/` 和 `faces/` 下的 1,833 张经校验的 WebP。发布后检查 Cloudflare 当前生产提交、在线 HTML 的 SHA-256 和 `/tp/ready` 返回的兼容标记 `19G.1`。该标记表示接口版本，网页更新时不需要跟着改。同时从正式站读取[阿米娅初始立绘](https://terra-palette.pages.dev/tp/art/v1/char_002_amiya_1.png)，核对 PNG 文件头、574,451 字节和 646 × 1305 像素。更换图源版本时请同步核对该样本。短暂延迟会重查，上传只执行一次。
+
+若日志显示 `HD verification failed`，请先检查上述直链及站点的高清接口。旧兼容日期的 Worker 在请求上游时使用 `redirect: manual`，检查状态码并拒绝重定向。保持这个选项，避免在发送前抛错。发布后检查失败不会自动回滚。
 
 - **跳过发布**。核对运行来源、分支、手动勾选项和自动发布变量。旧提交已被新提交替代时，检查最新一次运行。
 - **上传前失败**。核对锁文件、配置来源、Token 权限、项目名称与生产分支。保留当前可用版本，修复后从最新 `main` 重新运行。

@@ -78,6 +78,7 @@ export async function publish({env=process.env,request=fetch,send=upload,sleep=d
   requireThat(main.sha===commit,'Superseded build. Only the latest main can publish.')
   await send(['pages','deploy','dist/pages/cloudflare','--project-name='+project,
     '--branch='+p.production_branch,'--commit-hash='+commit,'--commit-message=Deploy Terra Palette '+commit.slice(0,12),'--no-bundle'],env)
+  let hdFailure=''
   for(let i=0;i<10;i++){
     if(i)await sleep(6000)
     try{
@@ -87,12 +88,25 @@ export async function publish({env=process.env,request=fetch,send=upload,sleep=d
       if(sha(new Uint8Array(await page.arrayBuffer()))!==digest)continue
       const ready=await get('https://'+host+'/tp/ready')
       if((await ready.text()).trim()==='19G.1'){
-        console.log('Verified production commit, app bytes and Worker readiness.')
+        // A healthy account API does not prove that the deployed Worker can serve artwork.
+        try{
+          const hd=await get('https://'+host+'/tp/art/v1/char_002_amiya_1.png')
+          const png=Buffer.from(await hd.arrayBuffer())
+          requireThat(hd.headers.get('content-type')?.split(';')[0]==='image/png' &&
+            png.length===574451 && png.toString('hex',0,8)==='89504e470d0a1a0a' &&
+            png.toString('ascii',12,16)==='IHDR' &&
+            png.readUInt32BE(16)===646 && png.readUInt32BE(20)===1305,'Unexpected HD image')
+        }catch(error){
+          hdFailure='HD verification failed: '+error.message
+          console.warn(hdFailure)
+          continue
+        }
+        console.log('Verified production commit, app bytes, Worker readiness and HD PNG (646 x 1305).')
         return
       }
     }catch{/* Allow the edge and the deployment API to converge. Never retry an upload here. */}
   }
-  throw Error('Upload may already be live. Check the active release and roll back if needed. No second upload attempted.')
+  throw Error((hdFailure?hdFailure+'. ':'')+'Upload may already be live. Check the active release and roll back if needed. No second upload attempted.')
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
