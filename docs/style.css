@@ -507,3 +507,16 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
  #dialog.big .enlarged img{height:min(68vh,72dvh)}
  #body .colourDetail strong{font-size:clamp(1.16rem,5.6vw,1.4rem)}
 }
+
+/* The viewport keeps its dimensions while the larger file decodes. */
+.artTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#111a22;border-top:1px solid var(--line);padding:5px 6px 5px 10px}
+.artTools span{font:500 .8125rem/1.4 var(--mono);color:#c3d7e3;flex:1}
+.artTools [role=group]{display:flex;gap:2px}
+.artTools button{min-width:42px;min-height:36px;font-size:.875rem;background:#23303c;color:#d9e4ea;padding:0 6px}
+.artTools button[aria-pressed=true]{background:var(--cyan);color:var(--bg)}
+.artTools .loadArt{color:var(--cyan)}
+.enlarged.artView{overflow:hidden;position:relative;user-select:none;grid-template-columns:minmax(0,1fr)}
+.artView img{display:block;pointer-events:none;min-width:0}
+.artView.magnified{touch-action:none;cursor:grab}
+.artView.magnified:active{cursor:grabbing}
+@media(max-width:390px){.artTools{padding:4px;gap:4px}.artTools span{font-size:.75rem}.artTools button{min-width:38px}}

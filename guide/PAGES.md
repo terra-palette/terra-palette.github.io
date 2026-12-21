@@ -14,6 +14,12 @@
 
 GitHub Pages 继续使用 **Deploy from a branch → main → /docs**。保留 `docs/.nojekyll`。仓库 About 的 Website 和对外分享地址统一使用 Cloudflare 网址。GitHub Pages 部署成功只表示旧入口更新成功。
 
+## 高清立绘接口
+
+在线构建将已校验清单中的立绘键写入 Worker。查看大图时，浏览器从同源 `/tp/art/v1/<key>.png` 请求该版本。Worker 只接受清单内的 GET 请求，不允许查询参数、指定上游网址或上游跳转。它只向[固定的素材目录](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin)请求对应文件，不转发访问者的 Cookie、认证头或照片。图片可在浏览器与边缘缓存 7 天。加载失败时保留预览。此路径沿用现有路由，访问会产生 Worker 请求和网络流量，无需新增密钥。
+
+更新图源先核对特别版、含 + 和 # 的名称及画师，再同步调整 Worker 中的 hdRevision、前后端接口版本、测试和来源说明，避免复用旧缓存。本地 Python 预览不请求高清图。发布后在正式站选择吉星「幻梦奇境」，点开立绘检查是否显示 1845 × 2135，测试拖动、复位和返回。
+
 ## 本机验证
 
 在干净的项目根目录运行。需要 Node.js 24 的近期版本、pnpm 11.25.0 和 Chrome。其他 Chromium 浏览器可通过环境变量 `CHROMIUM_PATH` 指定可执行文件。测试使用原创 DEMO、随库立绘、临时浏览器和模拟服务。

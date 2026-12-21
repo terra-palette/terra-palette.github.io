@@ -5,6 +5,7 @@
 | 使用场景 | 会处理哪些信息 |
 | --- | --- |
 | 拾色相遇、五色寻访、制作明信片 | 浏览器在本机处理照片、标题、取色和绘图。进度同步不包含原图、标题或明信片。分享 PNG 前请检查照片和文字 |
+| 在线查看高清立绘 | 网站根据立绘编号从 GitHub 的图片服务按需获取对应 PNG。本站不向图源转发账号凭据、Cookie 或照片。浏览器和网站边缘节点可缓存图片 |
 | 游客使用 | 浏览器在当前站点保存相遇和共鸣记录、版本、时间与设置。清除站点数据或结束无痕浏览可能删除记录 |
 | 注册、登录、重置密码 | Cloudflare Pages 与同源 Worker 转交必要的认证请求，Neon Auth 处理邮箱、密码或验证码。认证邮件会发到填写的地址。浏览器使用会话 Cookie 和本机状态恢复登录 |
 | 登录后同步 | 测试项目位于新加坡。服务通过账号标识区分进度，保存记录、时间、同步版本和偏好。浏览器可保留本机副本与待同步修改。用户可选择合并本机游客记录 |
@@ -21,7 +22,9 @@
 
 You can use the [online beta](https://terra-palette.pages.dev/) without an account. The browser processes photos and postcards locally. Progress sync excludes images, titles and postcards. Exported PNGs show your selected photos and text. Review them before sharing.
 
-Guest activity, illustration IDs, timestamps and preferences stay in the current browser. The old GitHub Pages entry carries supported page locations only. Hosting providers may log request metadata such as IP addresses.
+For HD viewing the site requests a PNG from GitHub’s raw file service by illustration ID. It does not forward cookies, account credentials or photos to that service. Browsers and edge locations may cache the image.
+
+Guest progress records, timestamps and preferences are stored in the current browser. The old GitHub Pages entry carries supported page locations only. Hosting providers may log request metadata such as IP addresses.
 
 If you choose an account, Cloudflare forwards sign-in, verification and password reset requests to Neon Auth. Authentication uses the email address, password or verification code required for that action. The browser uses a session cookie and local state. The Singapore test project stores progress, timestamps, sync revisions and preferences under an account identifier. The browser may retain cached records and pending changes. Merging guest records is optional.
 
