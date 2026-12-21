@@ -69,13 +69,13 @@ git diff --cached --check
 
 ### 更新文档截图
 
-README 里的三张图来自早期 DEMO，只含内置风景、纸鹤和虚构角色。更换时先核对画面和元数据，避免带入个人照片、浏览器账号、游戏美术或本地路径。沿用 `guide/screens/` 中对应的文件名，用以下命令计算新图的 SHA-256。
+首页横幅采用项目 Logo。README 的三张功能截图取自带立绘的网页构建，使用内置风景、诗怀雅「富贵荣华」和阿米娅「近卫 · 精英二」。更新截图时请核对画师、来源与使用范围，避免带入私人照片、浏览器账号和本地路径。保留相应文件名，每张不超过 256 KiB。可用以下命令计算新图的 SHA-256。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -Path .\guide\screens\demo-*.jpg
+Get-FileHash -Algorithm SHA256 -Path .\guide\screens\gallery-*.jpg
 ```
 
-只在人工复核后，将相应摘要的小写值写入 [check_repo.py](../tools/check_repo.py) 的 `DEMO_SCREENSHOTS`。逐个暂存改动并重新运行检查。请保留其他图片的忽略规则。
+只在人工复核后，将相应摘要的小写值写入 [check_repo.py](../tools/check_repo.py) 的 `README_SCREENSHOTS`。逐个暂存改动并重新运行检查。请保留其他图片的忽略规则。
 
 ## 维护线上网站
 
