@@ -1,0 +1,21 @@
+name: 署名更正与版权反馈
+description: 提交素材来源、画师署名或权利方面的问题
+title: "[素材反馈] "
+body:
+  - type: markdown
+    attributes:
+      value: 反馈内容可能公开。请勿上传身份证件、私人联系方式、未公开的授权文件、完整立绘或个人照片。
+  - type: input
+    id: item
+    attributes:
+      label: 相关页面或素材
+      description: 请提供干员和时装名称、页面链接或仓库文件路径。
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: 希望更正或处理的内容
+      description: 请简述问题和建议的处理方式。可附公开可查的资料链接。
+    validations:
+      required: true

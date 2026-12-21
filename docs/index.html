@@ -24,12 +24,13 @@ h1{font-size:clamp(23px,6vw,32px);line-height:1.25;margin:32px 0 10px}p{color:#b
 <p>照片仅在本机处理。登录后可跨设备同步相遇进度。</p>
 <a id="enter" href="https://terra-palette.pages.dev/">打开泰拉拾色　↗</a>
 <small>terra-palette.pages.dev</small>
+<small>非官方非商业同人作品 · 《明日方舟》游戏美术 © 上海鹰角网络科技有限公司及相关权利人</small>
 </main>
 <script>
 (function () {
   var link = document.getElementById('enter')
   var hash = location.hash === '#single' ? '#encounter' : location.hash
-  if (!/^#(?:encounter|walk|archive|op\/demo_[0-9]{1,8}_[0-9]{1,8})$/.test(hash)) hash = ''
+  if (!/^#(?:encounter|walk|archive|op\/(?:demo_[0-9]{1,8}_[0-9]{1,8}|char_[0-9]{1,6}_[A-Za-z0-9_-]{1,80}))$/.test(hash)) hash = ''
   // A downloaded repository must not contact the network when opened locally.
   if (location.protocol === 'file:') {
     link.href = './preview.html' + hash

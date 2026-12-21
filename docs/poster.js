@@ -62,6 +62,7 @@ async function poster(multi){
     <div id="postControls" hidden>
       <div class="row"><b>${esc(op.n)} · ${esc(op.title)}</b><button id="zoomCard">放大查看</button></div>
       <p class="smallprint" id="postNote"></p>
+      ${drawsArt&&op.hasArt?`<p class="postRights">《明日方舟》 · ${esc(attribution(op))}<br>游戏美术 © 上海鹰角网络科技有限公司及相关权利人。仅供个人非商业交流，分享前请确认使用权限。</p>`:''}
       <div class="actions"><a class="btn primary" id="download">下载 PNG</a><button class="btn light" id="share" hidden>分享图片</button></div>
       <button class="full soft" data-back>返回${multi?'寻访':'匹配结果'}</button>
     </div>`)
@@ -122,7 +123,7 @@ async function poster(multi){
     $('loading').hidden=false
     $('loading').textContent='正在合成配色和照片…'
     try{
-      const signature=attribution(op),illustrated=LOCAL_MODE&&op.hasArt
+      const signature=attribution(op),illustrated=drawsArt&&op.hasArt
       const [art,mark]=await Promise.all([imageFrom(artUrl(op)),imageFrom('logo.svg')])
       if(!active())return
       layout=photoLayout(photos,mode,hero)
@@ -220,9 +221,9 @@ async function poster(multi){
     lines.forEach((s,i)=>text(s,82,band+465+32*i,22,500,muted,460))
     draw(art,558,band+23,581,471)
     text(multi?op.n+" · "+op.title:caption,48,H-66,28,600,white,710)
-    text(edition+'  /  非官方同人作品',1152,H-66,22,450,muted,380,'right')
+    text(illustrated?'非官方同人作品  /  非商业':'演示图形  /  非官方同人作品',1152,H-66,22,450,muted,380,'right')
     text(illustrated?'明日方舟  /  ARKNIGHTS':'原创图形  /  TERRA PALETTE',48,H-27,22,600,blue,388)
-    text(illustrated?'© 上海鹰角网络科技有限公司及相关权利人':'五色纸鹤由 Terra Palette 绘制',1152,H-27,22,500,muted,690,'right')
+    text(illustrated?'游戏美术 © 上海鹰角网络科技有限公司及相关权利人':'五色纸鹤由 Terra Palette 绘制',1152,H-27,22,500,muted,690,'right')
     try{
       return await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
     }finally{

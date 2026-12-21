@@ -9,13 +9,16 @@ const repository='terra-palette/terra-palette.github.io'
 const project='terra-palette', host=project+'.pages.dev'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const complete=join(root,'dist/pages/cloudflare')
-const fixture=join(root,'dist/pages/offline-worker')
+const fixture=join(root,'dist/pages/offline-gallery')
+import gallery from './gallery.cjs'
 const files=['_headers','_routes.json','_worker.js','index.html','robots.txt']
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const requireThat=(ok,message)=>{if(!ok)throw Error(message)}
 
 export function inspect(dir=complete,offline=fixture){
-  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.join('|'),'Unexpected deployment files')
+  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.concat(gallery.folders).sort().join('|'),'Unexpected deployment files')
+  gallery.images(dir)
+  gallery.images(offline)
   const output={}
   for(const name of files){
     const path=join(dir,name)

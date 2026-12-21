@@ -16,7 +16,7 @@ body:
     id: steps
     attributes:
       label: 复现步骤
-      description: 请说明使用演示色库还是本地色库，以及点击了哪些按钮。
+      description: 请说明使用随库干员、虚构示例或自备色库，以及点击了哪些按钮。
     validations:
       required: true
   - type: textarea

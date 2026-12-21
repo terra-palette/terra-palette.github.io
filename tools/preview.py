@@ -54,14 +54,16 @@ def validate_catalog(data, *, metadata_only=False):
 
 
 def load_catalog(path):
+    bundled = path == ROOT / "gallery/catalog.json"
+    assets = path.parent if bundled else ASSETS
     data = read(path)
     count = validate_catalog(data)
     images = {}
 
     def register(group, key):
         rel = f"{group}/{key}.webp"
-        image = ASSETS / rel
-        if image.is_file() and image.resolve() == ASSETS.absolute() / rel:
+        image = assets / rel
+        if image.is_file() and image.resolve() == assets.absolute() / rel:
             images["/" + rel] = image
             return True
         return False
@@ -72,6 +74,8 @@ def load_catalog(path):
         for skin in op["skins"]:
             skin["hasArt"] = register("art", skin["key"])
     info = {k: data[k] for k in ("version", "updatedAt") if isinstance(data.get(k), str)}
+    if bundled:
+        info.update(collection="arknights", version="2026.12.14", updatedAt="2026-12-14")
     script = "const LOCAL_MODE = true\nconst FEATURED = " + json.dumps(data.get("featured", []))
     script += "\nconst ARCHIVE_INFO = " + json.dumps(info)
     script += "\nconst OPERATORS = " + json.dumps(entries, separators=(",", ":")) + "\n"
@@ -121,20 +125,26 @@ def make_server(port, path=None):
     server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=str(WEB)))
     server.mode = (f"LOCAL | {count} entries / {versions} palettes / {len(images)} images"
                    if path else "DEMO | built-in examples")
+    if path == ROOT / "gallery/catalog.json":
+        server.mode = server.mode.replace("LOCAL", "GALLERY")
     return server
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true", help="Ignore local files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="Use original fictional examples")
+    mode.add_argument("--gallery", action="store_true", help="Use the bundled illustrated catalog")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=8741, help="Use 0 for a temporary port")
     args = parser.parse_args()
     try:
-        if not args.demo and (ROOT / JOURNAL).exists() and "pending" in read(ROOT / JOURNAL):
+        if not (args.demo or args.gallery) and (ROOT / JOURNAL).exists() and "pending" in read(ROOT / JOURNAL):
             with locked(ROOT):
                 recover(ROOT)
         path = CATALOG if not args.demo and CATALOG.is_file() else None
+        if args.gallery or (not args.demo and path is None):
+            path = ROOT / "gallery/catalog.json"
         server = make_server(args.port, path)
     except (ValueError, OSError, TypeError, KeyError, AttributeError, OverflowError, RuntimeError) as error:
         raise SystemExit(f"Could not start preview: {error}. Check files or try --demo.")
@@ -144,7 +154,7 @@ def main():
         print(address + "   Press Ctrl+C to stop.", flush=True)
         if not args.no_browser:
             webbrowser.open(address)
-        if not args.demo and (ROOT / PRIVATE / "auto").is_file():
+        if not (args.demo or args.gallery) and (ROOT / PRIVATE / "auto").is_file():
             from asset_sources import auto_check
             from threading import Thread
             Thread(target=auto_check, args=(ROOT,), daemon=True).start()

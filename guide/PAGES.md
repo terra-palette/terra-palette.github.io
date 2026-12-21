@@ -10,13 +10,13 @@
 | `terra-palette.github.io` | 旧书签通过 `docs/index.html` 前往在线应用。禁用脚本时提供手动链接，应用本身需要 JavaScript |
 | `docs/preview.html` | Python 和 Node 本机预览的模板。完整本机功能请通过启动脚本打开 |
 
-旧入口只保留 `#encounter`、`#walk`、`#archive` 和 `#op/demo_01_1` 一类的演示立绘位置。`#single` 会换成 `#encounter`。其余片段与查询参数不会转发。跳转页不读取或删除本机游客数据。旧域名的未同步进度不会自动带到新网站。已有 JSON 可在相同色库导入。新网站内，登录后可选择合并当前浏览器的游客记录。
+旧入口只保留 `#encounter`、`#walk`、`#archive` 和 `#op/char_…` 或 `#op/demo_01_1` 形式的立绘位置。`#single` 会换成 `#encounter`。其余片段与查询参数不会转发。跳转页不读取或删除本机游客数据。旧域名的未同步进度不会自动带到新网站。已有 JSON 可在相同色库导入。新网站内，登录后可选择合并当前浏览器的游客记录。
 
 GitHub Pages 继续使用 **Deploy from a branch → main → /docs**。保留 `docs/.nojekyll`。仓库 About 的 Website 和对外分享地址统一使用 Cloudflare 网址。GitHub Pages 部署成功只表示旧入口更新成功。
 
 ## 本机验证
 
-在干净的项目根目录运行。需要 Node.js 24 的近期版本、pnpm 11.25.0 和 Chrome。其他 Chromium 浏览器可通过环境变量 `CHROMIUM_PATH` 指定可执行文件。测试只用原创 DEMO、临时浏览器和模拟服务。
+在干净的项目根目录运行。需要 Node.js 24 的近期版本、pnpm 11.25.0 和 Chrome。其他 Chromium 浏览器可通过环境变量 `CHROMIUM_PATH` 指定可执行文件。测试使用原创 DEMO、随库立绘、临时浏览器和模拟服务。
 
 ```powershell
 pnpm --dir cloud install --frozen-lockfile --ignore-scripts
@@ -28,9 +28,10 @@ node cloud/pages/test-entry.mjs
 node cloud/pages/test-guest.mjs
 node cloud/pages/test-reveal.mjs
 node cloud/pages/test-archive.mjs
+node cloud/pages/test-gallery.mjs
 ```
 
-`--check` 在 `dist/pages/offline-worker/` 生成使用无效测试地址的构建。它仅供离线验证，不能上传。不要用构建结果覆盖 `docs/index.html`。本机服务使用 `docs/account.js`，线上应用使用 `cloud/pages/account.js`，共享取色、相遇、档案和明信片逻辑。Git 暂存检查与 Python 回归见 [Windows 指南](WINDOWS.md)。
+`--check` 在 `dist/pages/offline-worker/` 生成虚构示例，在 `dist/pages/offline-gallery/` 生成带立绘的离线构建。两者都使用无效测试地址。它仅供离线验证，不能上传。不要用构建结果覆盖 `docs/index.html`。本机服务使用 `docs/account.js`，线上应用使用 `cloud/pages/account.js`，共享取色、相遇、档案和明信片逻辑。Git 暂存检查与 Python 回归见 [Windows 指南](WINDOWS.md)。
 
 直接从磁盘打开 `docs/index.html`，点击「打开本机预览」可离线试用 DEMO。为避免浏览器限制本地画布读取，预览页内嵌了五幅原创风景与 Logo。修改这些 SVG 后，运行 `node cloud/pages/build.cjs --refresh-preview`，再运行 `--check` 并核对 `docs/preview.html` 的差异。这个刷新命令只更新预览页。自备色库仍需通过本机服务加载。
 
@@ -59,9 +60,9 @@ node cloud/pages/test-archive.mjs
 
 工作流使用只读 GitHub 权限。发布任务在独立工作目录按锁文件安装依赖，按当前提交构建。仅配置步骤读取两个来源，上传步骤使用 Cloudflare 凭据。上传前会核对固定项目、域名、文件列表、脚本哈希以及最新 `main`。同一时间只运行一个生产发布任务。
 
-仅上传 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`。发布后检查 Cloudflare 当前生产提交、在线 HTML 的 SHA-256 和 `/tp/ready` 返回的兼容标记 `19G.1`。该标记表示接口版本，网页更新时不需要跟着改。短暂延迟会重查，上传只执行一次。
+仅上传 `dist/pages/cloudflare/` 中的 `index.html`、`_worker.js`、`_headers`、`_routes.json` 和 `robots.txt`，以及 `art/` 和 `faces/` 下的 1,833 张经校验的 WebP。发布后检查 Cloudflare 当前生产提交、在线 HTML 的 SHA-256 和 `/tp/ready` 返回的兼容标记 `19G.1`。该标记表示接口版本，网页更新时不需要跟着改。短暂延迟会重查，上传只执行一次。
 
 - **跳过发布**。核对运行来源、分支、手动勾选项和自动发布变量。旧提交已被新提交替代时，检查最新一次运行。
 - **上传前失败**。核对锁文件、配置来源、Token 权限、项目名称与生产分支。保留当前可用版本，修复后从最新 `main` 重新运行。
 - **上传后核验失败**。新版本可能已上线。先查看 Cloudflare 的生产部署和实际网址。需要恢复时，将 `TP_AUTO_DEPLOY` 设为 `false`，确认没有在途发布，再从 **Workers & Pages → terra-palette → Deployments** 选择之前可用的生产部署，点击 **… → Rollback to this deployment**。核对首页与账号服务后再修复代码。[Cloudflare 回滚说明](https://developers.cloudflare.com/pages/configuration/rollbacks/)
-- **应急手动构建**。在仓库外保存只含 `service` 和 `authOrigin` 的原配置文件。用 `node cloud/pages/build.cjs --check` 构建离线副本后，运行 `node cloud/pages/build.cjs --check "--target=$targetFile"`，其中 `$targetFile` 为该配置文件的绝对路径。用 `node --input-type=module -e "import {inspect} from './cloud/pages/release.mjs'; console.log(inspect())"` 核对结果后，只将上述五个文件上传到原项目。手动上传与自动发布不要并行操作。
+- **应急手动构建**。在仓库外保存只含 `service` 和 `authOrigin` 的原配置文件。用 `node cloud/pages/build.cjs --check` 构建离线副本后，运行 `node cloud/pages/build.cjs --check "--target=$targetFile"`，其中 `$targetFile` 为该配置文件的绝对路径。用 `node --input-type=module -e "import {inspect} from './cloud/pages/release.mjs'; console.log(inspect())"` 核对结果后，将上述五个文件以及经校验的两个图片目录一并上传到原项目。手动上传与自动发布不要并行操作。

@@ -37,7 +37,9 @@ for(const o of data){
 }
 const samples=[['dusk','落日 · 沿海列车'],['bloom','花期 · 远山'],['bay','碧湾 · 灯塔'],['metro','夜行 · 天际线'],['forest','林间 · 晨光']]
   .map(([id,title])=>({id,title,url:'examples/'+id+'.svg'}))
-const edition = LOCAL_MODE ? '本地色库' : '演示色库'
+const bundledArt = ARCHIVE_INFO.collection === 'arknights'
+const drawsArt = bundledArt || LOCAL_MODE
+const edition = bundledArt ? '干员色库' : LOCAL_MODE ? '本地色库' : '演示色库'
 let current,results=[],tops=[],selected=0,hunt=false,goal=(data.find(o=>o.n===FEATURED[0])||data[0]).skins[0],collection=[],pairs=[],isDemo=false,busy=false,seq=0,timer
 let outcome=null
 const resonantGoals=new Set()
@@ -157,7 +159,7 @@ const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
 const byKey=new Map(variants.map(v=>[v.key,v]))
 const byId=new Map(data.map(o=>[o.id,o]))
 function attribution(v){
-  if(!LOCAL_MODE||!v.hasArt)return '五色纸鹤 · Terra Palette'
+  if(!drawsArt||!v.hasArt)return '五色纸鹤 · Terra Palette'
   return 'ILLUST.  '+(v.by?.trim()||'画师未标注')
 }
 const credit=v=>`<small data-credit="${v.key}">${esc(attribution(v))}</small>`
@@ -293,7 +295,7 @@ function chooseOutfit(v){
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-back]'))$('dialog').close()
-  if(e.target.closest('[data-sources]'))modal('素材来源',sourceInfo)
+  if(e.target.closest('[data-sources]'))modal('素材来源与版权声明',sourceInfo)
   const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]'),s=e.target.closest('[data-outfit]')
   if(s)chooseOutfit(byKey.get(s.dataset.outfit))
   if(d)openDetail(byKey.get(d.dataset.details))
@@ -652,16 +654,25 @@ window.addEventListener('paste',e=>{if(!$('dialog').open&&!$('profilePanel').ope
 window.addEventListener('dragover',e=>{e.preventDefault();if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)$('drop').hidden=false})
 window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
 window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;if(!$('dialog').open&&!$('profilePanel').open&&!$('reveal').open&&!$('intro').hidden)add([...e.dataTransfer.files])})
+const collectionURL='https://github.com/terra-palette/terra-palette.github.io'
 const sourceInfo=`
-<p>Terra Palette（泰拉拾色）是受《明日方舟》启发的非商业同人配色工具，与游戏官方无隶属关系。</p>
-<p>《明日方舟》相关角色、立绘、头像和其他美术资源的权利归上海鹰角网络科技有限公司及相关权利人所有。画师署名随时装显示。本地立绘配色由程序独立计算，仅供配色研究与交流。</p>
-<p>演示条目与配色为虚构示例。矢量风景与五色纸鹤是项目原创图形。照片权利归拍摄者或相关权利人。项目代码的许可范围不涵盖第三方素材，署名和来源链接不表示获得公开使用许可。</p>
-<p class="references"><a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">明日方舟官网</a>
-<a href="https://github.com/Kengxxiao/ArknightsGameData" target="_blank" rel="noopener noreferrer">游戏数据参考</a>
-<a href="https://github.com/yuanyan3060/ArknightsGameResource" target="_blank" rel="noopener noreferrer">美术资源参考</a></p>`
+<div class="rights">
+<p><b>泰拉拾色 · Terra Palette</b> 是玩家制作的免费、非商业同人配色工具，与《明日方舟》官方无隶属或合作关系。</p>
+<p>《明日方舟》相关角色、名称、立绘、头像及其他游戏素材的著作权、商标权等归上海鹰角网络科技有限公司及相应权利人所有。联动内容的权利归各自权利人所有。</p>
+<h3>图片与配色</h3>
+<p>${bundledArt?'本站立绘和头像来自第三方整理的 ArknightsGameResource。立绘去除透明留白并等比缩放，最长边 720 像素，头像最长边 128 像素。干员、时装及画师资料参考 ArknightsGameData。配色由本项目从立绘中计算，画师按当前版本标注。':LOCAL_MODE?'本机色库和图像由使用者提供，请核实具体来源及使用范围。':'此处展示的是虚构示例和手调色卡。'}</p>
+<p>示例风景和五色纸鹤由本项目绘制。照片权利归拍摄者或相应权利人。明信片仅供个人非商业交流，分享前请确认图片使用权限及照片隐私。</p>
+<h3>版权与反馈</h3>
+<p>署名、来源链接、公开仓库和程序许可均不授予游戏素材使用权。请勿商用或未经许可提取、打包、再分发。权利人如有异议，请提供具体页面或文件名，我们将核实并及时更正、限制展示或移除。</p>
+<p class="references"><a href="https://ak.hypergryph.com/" target="_blank" rel="noopener noreferrer">原作官网</a>
+<a href="https://user.hypergryph.com/protocol/plain/ak/service" target="_blank" rel="noopener noreferrer">用户协议</a>
+<a href="https://github.com/yuanyan3060/ArknightsGameResource" target="_blank" rel="noopener noreferrer">美术资源</a>
+<a href="https://github.com/Kengxxiao/ArknightsGameData" target="_blank" rel="noopener noreferrer">游戏资料</a>
+<a href="${collectionURL}/blob/main/gallery/ILLUSTRATORS.md" target="_blank" rel="noopener noreferrer">逐图署名</a>
+<a href="${collectionURL}/issues" target="_blank" rel="noopener noreferrer">版权反馈</a></p></div>`
 function archiveInfo(){
   const missing=data.filter(o=>!o.hasFace).length+variants.filter(v=>!v.hasArt).length
-  const status=!LOCAL_MODE?'内置演示图形':missing?'缺少 '+missing+' 张图片':'文件齐全'
+  const status=!drawsArt?'内置演示图形':missing?'缺少 '+missing+' 张图片':'文件齐全'
   const info=[['干员数量',data.length.toLocaleString('en-US')],['立绘配色',variants.length.toLocaleString('en-US')],
     ['素材状态',status],['数据版本',ARCHIVE_INFO.version||'未记录'],['最近更新',ARCHIVE_INFO.updatedAt||'未记录']]
   return `<h3>DATA ARCHIVE</h3><dl class="archiveInfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
@@ -683,7 +694,7 @@ ${archiveInfo()}
 <p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
 <p>面积按相近颜色在缩略图中占的比例计算。忽略不足 0.5% 的色组。0.5% 到 5% 之间会参考相邻像素，连续的点缀色比零散杂点更容易保留。达到 5% 后按正常权重计算。</p>
 <p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
-<p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
+<p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${bundledArt?'色值取自对应版本的立绘。':LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
 <p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。登录后只同步相遇的干员与时装编号、时间、达标记录和偏好。</p>
 ${sourceInfo}`)

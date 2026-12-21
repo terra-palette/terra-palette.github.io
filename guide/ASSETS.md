@@ -1,17 +1,14 @@
 # 色库与素材
 
-## 两种运行方式
-
-| | DEMO · 原创演示 | LOCAL · 本地扩展 |
+| 模式 | 数据 | 如何使用 |
 | --- | --- | --- |
-| 启动方式 | [浏览器直接体验](https://terra-palette.pages.dev/)或在本机运行 `py -3 tools/preview.py --demo` | 把 `Terra-Palette-local.json` 放在根目录，双击 `Start-Windows.cmd` |
-| 使用的数据 | `docs/catalog.js` 中的虚构示例 | 你提供的 JSON，可选 WebP |
-| 缺图时 | 自动绘制纸鹤 | 自动绘制纸鹤 |
-| 托管 | Cloudflare Pages 提供原创 DEMO，GitHub Pages 仅作跳转 | 线上网站不读取维护者的本机色库 |
+| GALLERY | [干员资料和配色](../gallery/catalog.json)、立绘、头像 | 网站正式构建和全新本机预览使用此色库。有私有数据时用 `py -3 tools/preview.py --gallery` |
+| LOCAL | 项目根目录的 `Terra-Palette-local.json` 和可选的 `local-assets/` | 双击 `Start-Windows.cmd` 时优先读取，不随网站发布 |
+| DEMO | `docs/catalog.js` 内的虚构演示数据 | 在本机运行 `py -3 tools/preview.py --demo` |
 
-放在根目录指文件与 `README.md`、`Start-Windows.cmd` 同级。不需要替换任何 JS 文件。打开命令窗口看到 `LOCAL` 表示加载了本地色库，看到 `DEMO` 表示使用内置数据。更换文件后请关闭预览并重新启动。若下载器加了 `(1)` 或 `.txt` 后缀，先改回规定文件名。
+缺图时使用五色纸鹤。更改本机文件后需重启服务。参阅[素材来源和使用范围](../gallery/README.md)。
 
-### 只在本机使用自己的图像
+## 只在本机使用自己的图像
 
 如果已有允许使用的图像，把每位干员的头像放到 `local-assets/faces/<id>.webp`，把对应版本的插图放到 `local-assets/art/<key>.webp`。例如下面条目的图像文件名是 `local-assets/faces/sample_01.webp` 和 `local-assets/art/sample_01_day.webp`。文件需要是真正的 WebP 图片。示例代号仅用于说明格式。
 
@@ -55,5 +52,5 @@
 
 - 仓库演示色由项目手工设定，示例场景和纸鹤由 SVG 绘制。虚构条目不代表游戏内容。
 - 原同人项目的本地色库取样参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 和 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource)。其中的名称、著录信息和画师署名用于对应版本。配色由项目计算，不能当作官方标准色。
-- 这些链接仅用于追溯来源。游戏素材公开使用许可仍在咨询中。请勿提交原始数据表、完整色库、头像、立绘、含原画的截图或明信片。个人照片和私有备份也应留在本机，尤其不要复制到 `docs/`。
+- 仓库只跟踪 [gallery 清单](../gallery/README.md)列出的本版游戏素材。原始数据表、其他导入文件、个人照片、备份和导出的明信片请留在本机。署名与公开可见性均不构成授权。
 - 本地预览只监听本机。加载后，本机能访问预览地址的程序可以读取当前色库。请勿将预览端口转发到公网。
