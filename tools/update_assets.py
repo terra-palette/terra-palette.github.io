@@ -95,6 +95,7 @@ def generate(queue, rows, log):
             if value["count"] < 5:
                 log(f"{key} 仅 {value['count']} 个代表色，按面积拆分权重补足五格")
             rows[key]["p"] = value["p"]
+            rows[key]["accents"] = value["accents"]
         log(f"已取色 {start+len(batch)} / {len(items)}")
 
 

@@ -67,3 +67,44 @@ console.log('Portrait extraction, extreme luminance, low chroma, deterministic p
 require('./test_photo.cjs')(ops)
 require('./test_encounter.cjs')(ops)
 require('./test_progress.cjs')
+
+// The public gallery and future local imports both use the portrait builder.
+function samplePortrait(blocks,scatter=false,alpha=255){
+  const bytes=Buffer.alloc(40000,255)
+  for(let y=0;y<100;y++)for(let x=0;x<100;x++){
+    const gray=[20,70,130,180,235][Math.floor(x/20)]
+    const k=4*(100*y+x)
+    bytes.set([gray,gray,gray],k)
+    if(blocks>=1 && (scatter ? x%10===0&&y%10===0 : x<10&&y<10))
+      bytes.set([15,220,140,alpha],k)
+    if(blocks>=2 && x>=70&&x<78&&y>=40&&y<48)bytes.set([250,100,20],k)
+  }
+  return build({width:100,height:100,rgba:bytes.toString('base64')})
+}
+for(let n=0;n<=2;n++){
+  const result=samplePortrait(n),{p,accents}=result
+  assert.deepEqual(result,samplePortrait(n))
+  assert.equal(new Set(p.map(c=>c[0])).size,5)
+  assert.equal(accents.length,n)
+  assert.deepEqual(accents.map(i=>p[i]).sort(),[['#0FDC8C',.01],['#FA6414',.0064]].slice(0,n).sort())
+}
+for(const sample of [samplePortrait(1,true),samplePortrait(1,false,149)]){
+  assert.equal(sample.accents.length,0)
+  assert(!sample.p.some(c=>c[0]==='#0FDC8C'))
+}
+const artDB=JSON.parse(fs.readFileSync('gallery/catalog.json','utf8'))
+const distribution=[0,0,0]
+for(const s of artDB.operators.flatMap(o=>o.skins)){
+  const {p,accents}=s
+  assert(Array.isArray(accents)&&accents.length<=2&&new Set(accents).size===accents.length)
+  assert(accents.every(i=>Number.isInteger(i)&&i>=0&&i<5))
+  assert(p.length===5&&new Set(p.map(c=>c[0])).size===5)
+  assert(p.every(([h,w])=>/^#[0-9A-F]{6}$/.test(h)&&w>0&&w<=1))
+  assert(Math.abs(p.reduce((t,c)=>t+c[1],0)-1)<1e-6)
+  const swatches=p.map(([hex,w])=>({hex,w,l:P.fromHex(hex)}))
+  const hit=P.match(swatches,{p:swatches})
+  assert(hit.cost<1e-6&&new Set(hit.colors).size===5)
+  distribution[accents.length]++
+}
+assert(distribution.every(n=>n>0))
+console.log('Portrait spot tests, isolated dots, alpha, gallery identity and 0/1/2 accents OK',distribution)

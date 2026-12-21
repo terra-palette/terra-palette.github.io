@@ -29,7 +29,7 @@ for(const o of data){
   for(const v of o.skins){
     const form=v.job||o.job
     Object.assign(v,{owner:o,n:o.n,en:o.en,no:o.no,job:form})
-    v.p=v.p.map(([hex,w])=>({hex,w,l:P.fromHex(hex)}))
+    v.p=v.p.map(([hex,w],i)=>({hex,w,l:P.fromHex(hex),accent:v.accents?.includes(i)}))
     const chroma=t=>Math.hypot(t.l[1],t.l[2])
     v.tint=v.p.reduce((a,b)=>chroma(a)>chroma(b)?a:b).hex
     variants.push(v)
@@ -455,6 +455,11 @@ function openDetail(v){
   detailFrom=page
   go('op/'+v.key)
 }
+function colorWeight(t){
+  const label=t.accent===undefined?'':`<small>${t.accent?'点缀':'主色'}</small>`
+  const pct=t.w<.02?(t.w*100).toFixed(1):Math.round(t.w*100)
+  return `<span>${label}${pct}%</span>`
+}
 function drawDetail(v){
   const o=v.owner
   activeVariant=v;lastVariant.set(o.id,v);hasRendered=false
@@ -470,7 +475,7 @@ function drawDetail(v){
         </div>
         <div><h2>${esc(v.title)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sources}</p><div id="versionRecord"></div></div>
         <div class="colorsBlock"><div class="row"><h3>时装特征色</h3><small>点击复制 HEX</small></div>
-          <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(t=>`<span>${t.w<.01?'&lt;1':Math.round(t.w*100)}%</span>`).join('')}</div></div>
+          <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(colorWeight).join('')}</div></div>
         <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}与照片对比</button><button id="pickWalk" class="btn primary">${icon('focus')}用这套寻色</button></div>
       </div>
     </div>`
@@ -691,8 +696,9 @@ ${archiveInfo()}
 <p>在色库选定干员后，从相册选取 5 至 20 张照片。每张照片最多占一格。每张照片需要至少两种明显不同的主色。每格目标色占比至少 ${rules.walkArea*100}%，原始色差不超过 ${rules.walkDistance}。系统优先让更多格达标，再比较色差与面积。五格全部达标即可相遇并达成「五色共鸣」。换目标仅预览，需要为新目标添加照片，且至少一张新照片入选。配齐五张即可生成明信片，点「排版」可换构图。</p>
 <p>两种模式都检查颜色是否成片出现。主色之间的色差要达到 ${rules.separation}，每种有效色在缩略图中至少有 ${rules.pixels} 个像素。</p>
 <h3>颜色怎样计算</h3>
-<p>将图片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
-<p>面积按相近颜色在缩略图中占的比例计算。忽略不足 0.5% 的色组。0.5% 到 5% 之间会参考相邻像素，连续的点缀色比零散杂点更容易保留。达到 5% 后按正常权重计算。</p>
+<p>将照片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
+${drawsArt?'<p>新版立绘色卡固定五格。根据色块的连片程度、鲜明程度和色差，保留零到两种点缀色，其余留给主色。百分比是各色组在有效取样中的近似占比。旧本地色卡重新取色后可查看标记。</p>':''}
+<p>照片面积按相近颜色在缩略图中占的比例计算。忽略不足 0.5% 的色组。0.5% 到 5% 之间会参考相邻像素，连续的点缀色比零散杂点更容易保留。达到 5% 后按正常权重计算。</p>
 <p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${bundledArt?'色值取自对应版本的立绘。':LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>

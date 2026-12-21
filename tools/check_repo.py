@@ -13,7 +13,7 @@ README_SCREENSHOTS = {
     "guide/screens/gallery-palette.jpg": "ea94644a9510e0367eac717b9112c31bca3635635176c572b22a174fea7ef5e8",
     "guide/screens/gallery-walk.jpg": "029e2c725949be702174fa569b715b511e2d52f7846f9157f2182c40814fd388",
 }
-GALLERY_SHA = "26425d70e3a6e81c6a4dc015eb601911724e2f9f43e5fa7d0be36ad465f25cb3"
+GALLERY_SHA = "ad191b6679319fac0b48c193f0647618e53843b14c3dd08c960b530065672cb0"
 CORE = {
     "gallery/README.md", "cloud/pages/gallery.cjs", "cloud/pages/test-gallery.mjs",
     "docs/preview.html", "docs/reveal.js", "docs/reveal.css", "guide/PAGES.md",

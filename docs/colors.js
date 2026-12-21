@@ -11,10 +11,11 @@ const Palette = (() => {
   const fromHex = hex=>lab(...hex.slice(1).match(/../g).map(i=>parseInt(i,16)))
   const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2
   const distance=(a,b)=>100*Math.hypot(.78*(a[0]-b[0]),1.55*(a[1]-b[1]),1.55*(a[2]-b[2]))
+  const artMetric=(a,b)=>.6*(a[0]-b[0])**2+2.9*((a[1]-b[1])**2+(a[2]-b[2])**2)
   function ink(hex){ return fromHex(hex)[0]>.62?'#151519':'#fff' }
   function extract(rgba,w,h,art=false){
     // Preserve the smaller chromatic accents of an illustration alongside broad neutral areas.
-    const metric=art?((a,b)=>.6*(a[0]-b[0])**2+2.9*((a[1]-b[1])**2+(a[2]-b[2])**2)):dist2
+    const metric=art?artMetric:dist2
     let pt=[]
     for(let i=0;i<rgba.length;i+=4){
       if(rgba[i+3]<150) continue
@@ -86,13 +87,13 @@ const Palette = (() => {
     const x=Math.max(0,Math.min(1,((v.evidence??v.area??v.w)-NOISE)/(FULL-NOISE)))
     return x*x*(3-2*x)
   }
-  function cluster(pt,metric){
+  function cluster(pt,metric,limit=5){
     const sum=[0,0,0],center=[]
     for(const c of pt)for(let j=0;j<3;j++)sum[j]+=c[j]
     // Successively split the cluster with the greatest weighted residual.
     center.push(sum.map(x=>x/pt.length))
     let sets=[]
-    for(let k=1;k<=5;k++){
+    for(let k=1;k<=limit;k++){
       for(let pass=0;pass<10;pass++){
         sets=center.map(()=>({s:[0,0,0],p:[],e:0}))
         for(let p of pt){
@@ -112,7 +113,7 @@ const Palette = (() => {
         }
         if(max<.00000025)break
       }
-      if(k===5)break
+      if(k===limit)break
       let winner=0
       sets.forEach((a,i)=>{if(a.e>sets[winner].e)winner=i})
       let s=sets[winner]
@@ -147,6 +148,133 @@ const Palette = (() => {
       chosen.push(swatch)
     }
     return chosen.sort((a,b)=>a.l[0]-b.l[0])
+  }
+  // Portrait-only path. Find compact coloured regions before spending the
+  // remaining slots on broad surfaces. Angles overlap across the red seam.
+  function portrait(rgba,w,h){
+    const pixels=[],grid=new Array(w*h),bins=Array.from({length:24},()=>[])
+    for(let k=0;k<w*h;k++){
+      const i=k*4
+      if(rgba[i+3]<150)continue
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2],v=lab(r,g,b)
+      v.push(i,(k%w+.5)/w,(Math.floor(k/w)+.5)/h)
+      grid[k]=v
+      pixels.push(v)
+      const range=Math.max(r,g,b)-Math.min(r,g,b)
+      v.c=Math.hypot(v[1],v[2])
+      if(v.c<.032||range<29)continue
+      const bin=Math.round(Math.atan2(v[2],v[1])*12/Math.PI)+24
+      for(let d=-1;d<=1;d++)bins[(bin+d)%24].push(k)
+    }
+    if(!pixels.length)return []
+    const n=pixels.length,regions=[]
+    // Require a real connected core. A trail of isolated pixels or many
+    // tiny islands cannot be promoted just by adding their areas together.
+    const mask=new Uint8Array(w*h)
+    for(const bin of bins){
+      if(bin.length<Math.max(8,n*.003)||bin.length>n*.115)continue
+      mask.fill(0)
+      for(const k of bin)mask[k]=1
+      const members=[]
+      let core=[]
+      for(const k of bin){
+        if(!mask[k])continue
+        const queue=[k]
+        mask[k]=0
+        for(let j=0;j<queue.length;j++){
+          const q=queue[j]
+          for(const t of [q-w,q+w,q%w?q-1:-1,q%w<w-1?q+1:-1]){
+            if(mask[t]){
+              mask[t]=0
+              queue.push(t)
+            }
+          }
+        }
+        if(queue.length>=4)for(const index of queue)members.push(grid[index])
+        if(queue.length>core.length)core=queue
+      }
+      const area=members.length/n,peak=core.length
+      if(peak<Math.max(6,n*.0016)||area<.003||area>.065)continue
+      // Use an actual sampled colour near the vivid half of this family.
+      const mean=[0,0,0]
+      let mass=0
+      const block=core.map(i=>grid[i])
+      for(const v of block){
+        const weight=v.c**2
+        mass+=weight
+        for(let t=0;t<3;t++)mean[t]+=v[t]*weight
+      }
+      const center=mean.map(x=>x/mass)
+      const v=block.reduce((a,b)=>dist2(a,center)<=dist2(b,center)?a:b)
+      const strength=v.c*Math.min(1,Math.sqrt(peak/n/.006))*(.7+.6*v[0])
+      if(strength<.035)continue
+      const hex='#'+Array.from(rgba.slice(v[3],v[3]+3),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
+      regions.push({members,block,strength,swatch:{l:v.slice(0,3),hex,w:area,accent:true}})
+    }
+    regions.sort((a,b)=>b.strength-a.strength)
+    const different=(a,b)=>{
+      const x=a.l,y=b.l
+      const gap=Math.hypot(x[1]-y[1],x[2]-y[2])
+      const dot=x[1]*y[1]+x[2]*y[2]
+      return gap>.039 && distance(x,y)>7 &&
+        (Math.hypot(y[1],y[2])<.033 || dot<.73*Math.hypot(x[1],x[2])*Math.hypot(y[1],y[2]))
+    }
+    // Suppress isolated chromatic outliers before fitting the main palette.
+    const clean=pixels.filter(v=>{
+      const k=v[3]/4
+      return v.c<.04||[k-w,k+w,k%w?k-1:-1,k%w<w-1?k+1:-1].some(t=>grid[t]&&dist2(v,grid[t])<.009)
+    })
+    const source=clean.length>=.94*n?clean:pixels
+    const metric=artMetric
+    const selected=[],used=new Set()
+    const valid=new Set(source)
+    function fit(){
+      let rest=source.filter(v=>!used.has(v))
+      const limit=5-selected.length
+      let sets=cluster(rest,metric,limit)
+      // A tiny residual can steal a main slot even if no accent was eligible.
+      // Cap refits to bound runtime on images with a long tail of tiny clusters.
+      for(let pass=0;pass<4;pass++){
+        const keep=sets.filter(s=>s.p.length>=.003*n)
+        if(keep.length===sets.length)break
+        const good=new Set(keep.flatMap(s=>s.p))
+        rest=rest.filter(v=>good.has(v))
+        sets=cluster(rest,metric,limit)
+      }
+      sets=sets.filter(s=>s.p.length>=.003*n)
+      return representatives(sets,rgba,source.length,metric)
+    }
+    let main=fit()
+    const anchors=main.filter(c=>c.w>=.07)
+    const initial=main.length
+    for(const {members,block,swatch} of regions){
+      if(selected.length===2)break
+      if(!selected.concat(anchors).every(c=>different(swatch,c)))continue
+      const eligible=v=>valid.has(v) && !used.has(v) &&
+        Math.abs(v[0]-swatch.l[0])<.16 &&
+        v[1]*swatch.l[1]+v[2]*swatch.l[2]>.94*v.c*Math.hypot(swatch.l[1],swatch.l[2])
+      if(block.filter(eligible).length<Math.max(6,n*.0016))continue
+      const group=members.filter(eligible)
+      if(group.length<Math.max(8,n*.003))continue
+      swatch.w=group.length/source.length
+      selected.push(swatch)
+      for(const v of group)used.add(v)
+      const next=fit()
+      // Keep large colour families, shadow and highlight detail. Never
+      // sacrifice a distinct main colour for a redundant highlight.
+      if(next.length+selected.length>=initial &&
+         selected.every(a=>next.every(b=>different(a,b))) &&
+         anchors.every(a=>next.some(b=>distance(a.l,b.l)<14))){
+        main=next
+      }else{
+        selected.pop()
+        for(const v of group)used.delete(v)
+      }
+    }
+    const result=main.concat(selected)
+    const total=result.reduce((s,c)=>s+c.w,0)
+    for(const c of result)c.w/=total
+    return result.sort((a,b)=>a.l[0]-b.l[0])
   }
   // Minimum-cost assignment, with at most one use per row and column.
   // State is the bit mask of already filled slots. Extra rows are optional.
@@ -217,6 +345,6 @@ const Palette = (() => {
     const a=assign(pairs.map(row=>row.map(x=>x.cost+(x.reason?penalty:0))))
     return a.picks.map((r,j)=>r===-1?null:pairs[r][j])
   }
-  return {lab,fromHex,ink,distance,extract,assign,match,collect}
+  return {lab,fromHex,ink,distance,extract,portrait,assign,match,collect}
 })()
 if(typeof module==='object')module.exports=Palette

@@ -134,6 +134,17 @@ class Updates(unittest.TestCase):
         self.execute("restore")
         self.assertEqual(self.snapshot(), before)
 
+    def test_accent_positions_and_legacy_catalog(self):
+        data = read(self.root / DB)
+        skin = data["operators"][0]["skins"][0]
+        self.assertIn("accents", skin)
+        skin.pop("accents")
+        preview.validate_catalog(data)
+        for invalid in ([0, 0], [-1], [5], [True], [1, 2, 3], "1"):
+            skin["accents"] = invalid
+            with self.assertRaises(ValueError):
+                preview.validate_catalog(data)
+
     def test_artist_only_and_changed_illustration(self):
         before = self.snapshot()
         old = self.catalog()[0]["skins"][0]["p"]
