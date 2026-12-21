@@ -95,7 +95,7 @@ macOS 或 Linux 使用 `python3 tools/preview.py --gallery`。浏览器会打开
 
 [网页维护指南](guide/PAGES.md)说明如何构建、验证、部署和回滚。GitHub Pages 从 `main` 的 `/docs` 提供[跳转页](docs/index.html)。Cloudflare Pages 托管唯一的在线应用。本机 Python 和 Node 服务使用 [preview.html](docs/preview.html)。
 
-[项目检查](.github/workflows/check.yml)验证推送和拉取请求。维护者首次手动发布成功并启用自动发布后，`main` 的最新提交通过检查才会部署到 Cloudflare。PR 和开发分支只做验证。提交前按 [Windows 指南](guide/WINDOWS.md)核对暂存区，将私有配置、本地素材、照片、备份和明信片留在仓库外。
+[项目检查](.github/workflows/check.yml)验证推送和拉取请求。维护者首次手动发布成功并启用自动发布后，`main` 的最新提交通过检查才会部署到 Cloudflare。发布后还会从正式站请求一张高清立绘，核对 PNG 格式、大小与尺寸。PR 和开发分支只做验证。提交前按 [Windows 指南](guide/WINDOWS.md)核对暂存区，将私有配置、本地素材、照片、备份和明信片留在仓库外。
 
 ## 素材与许可
 

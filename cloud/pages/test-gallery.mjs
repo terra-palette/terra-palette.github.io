@@ -17,6 +17,7 @@ const request=(path,options)=>worker.fetch(new Request('https://terra-palette.pa
 try{
   const seen=[]
   globalThis.fetch=async(url,options)=>{
+    assert.equal(options.redirect,'manual')
     seen.push(url)
     assert(!options.headers)
     return new Response('fixture',{headers:{'Content-Type':'image/png','Set-Cookie':'test=x'}})
@@ -34,6 +35,9 @@ try{
     assert.equal(res.headers.get('Set-Cookie'),null)
     assert(seen.pop().endsWith('/skin/'+file))
   }
+  globalThis.fetch=async()=>new Response('redirect',{status:302,headers:{
+    'Content-Type':'image/png','Location':'https://example.invalid/redirect'}})
+  assert.equal((await request('char_002_amiya_1.png')).status,502)
   globalThis.fetch=async()=>new Response('bad',{headers:{'Content-Type':'text/html'}})
   assert.equal((await request('char_002_amiya_1.png')).status,502)
 }finally{globalThis.fetch=sourceFetch}

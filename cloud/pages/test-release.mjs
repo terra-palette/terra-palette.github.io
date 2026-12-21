@@ -62,7 +62,7 @@ const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:'terra-palette/terra-palette.
   GITHUB_REF:'refs/heads/main',GITHUB_SHA:'a'.repeat(40),GITHUB_EVENT_NAME:'push',AUTO_ENABLED:'true',
   CLOUDFLARE_ACCOUNT_ID:'f'.repeat(32),CLOUDFLARE_API_TOKEN:'fixture-cf',GH_READ_TOKEN:'fixture-gh'}
 function fixture(options={}){
-  const state={reads:0,uploads:0,checks:0},branch='production-from-project'
+  const state={reads:0,uploads:0,checks:0,hd:0},branch='production-from-project'
   const request=async(url,{headers,redirect})=>{
     state.reads++
     assert.equal(redirect,'error')
@@ -86,6 +86,15 @@ function fixture(options={}){
     assert.equal(headers.Authorization,undefined)
     assert.equal(state.uploads,1)
     if(u.pathname==='/tp/ready')return new Response(options.badWorker?'bad':'19G.1')
+    if(u.pathname==='/tp/art/v1/char_002_amiya_1.png'){
+      state.hd++
+      if(options.badHD||state.hd<=options.hdLag)return new Response('{}',{status:502})
+      const bytes=Buffer.alloc(574451)
+      bytes.write('89504e470d0a1a0a0000000d49484452',0,'hex')
+      bytes.writeUInt32BE(options.wrongSize?355:646,16)
+      bytes.writeUInt32BE(1305,20)
+      return new Response(bytes,{headers:{'Content-Type':'image/png'}})
+    }
     assert.equal(u.pathname,'/')
     return new Response(options.badPage?'bad':page)
   }
@@ -120,10 +129,24 @@ for(const [label,opt] of Object.entries({badWorker:{badWorker:true},badPage:{bad
   await assert.rejects(test.go(),/already be live|fixture failure/)
   assert.equal(test.state.uploads,1);pass(label)
 }
+for(const option of ['badHD','wrongSize']){
+  const test=fixture({[option]:true})
+  await assert.rejects(test.go(),/HD verification failed/)
+  assert.equal(test.state.uploads,1)
+  assert.equal(test.state.hd,10)
+  pass(option)
+}
+{
+  const test=fixture({hdLag:1})
+  await test.go()
+  assert.equal(test.state.uploads,1)
+  assert.equal(test.state.hd,2)
+  pass('HD retry without redeploying')
+}
 for(const manual of [true,false]){
   const test=fixture({lag:2})
   await test.go(manual?{GITHUB_EVENT_NAME:'workflow_dispatch',PUBLISH_CONFIRMED:'true',AUTO_ENABLED:'false'}:{})
-  assert.equal(test.state.uploads,1);assert.equal(test.state.checks,3)
+  assert.equal(test.state.uploads,1);assert.equal(test.state.checks,3);assert.equal(test.state.hd,1)
   pass(manual?'explicit publish':'automatic publish')
 }
 console.log(passed+' release checks passed')

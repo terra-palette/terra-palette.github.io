@@ -274,7 +274,9 @@ async function illustration(req, url, ctx) {
   const timer = setTimeout(() => abort.abort(), 18000)
   try {
     // Never pass the visitor's cookies, URL parameters or authorization upstream.
-    const r = await fetch(src, {redirect:'error', signal:abort.signal})
+    // Older Pages compatibility dates reject 'error' before sending the request.
+    // Return the first response and reject every non-200 status below, including redirects.
+    const r = await fetch(src, {redirect:'manual', signal:abort.signal})
     const bytes = Number(r.headers.get('Content-Length'))
     if (r.status !== 200 || !r.body || r.headers.get('Content-Type')?.split(';')[0] !== 'image/png' ||
         bytes > 12 * 1024 * 1024) {
