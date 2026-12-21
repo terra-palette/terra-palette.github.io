@@ -7,7 +7,7 @@ function build({width, height, rgba}) {
   for (const n of [width,height]) assert(Number.isInteger(n) && n>0 && n<=144)
   const bytes = Buffer.from(rgba, 'base64')
   assert.equal(bytes.length,width*height*4)
-  const colors = Palette.extract(bytes,width,height,true).map(({hex,w})=>[hex,w])
+  const colors = Palette.portrait(bytes,width,height).map(({hex,w,accent})=>[hex,w,accent])
   const count = colors.length
   if (!count) throw Error('No visible pixels')
   // Split the heaviest area without inventing hues or changing its total weight.
@@ -16,7 +16,7 @@ function build({width, height, rgba}) {
     largest[1] /= 2
     colors.splice(colors.indexOf(largest),0,[...largest])
   }
-  return {count,p:colors.map(([hex,w])=>[hex,Number(w.toFixed(7))])}
+  return {count,accents:colors.flatMap((c,i)=>c[2]?[i]:[]),p:colors.map(([hex,w])=>[hex,Number(w.toFixed(7))])}
 }
 
 module.exports = build

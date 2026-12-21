@@ -43,6 +43,10 @@ def validate_catalog(data, *, metadata_only=False):
             register("art", skin["key"], keys)
             if metadata_only and "p" not in skin:
                 continue
+            accents = skin.get("accents", [])
+            require(isinstance(accents, list) and len(accents) <= 2 and
+                    all(type(i) is int and 0 <= i < 5 for i in accents) and
+                    len(set(accents)) == len(accents), "Invalid accent positions")
             colors = skin["p"]
             require(len(colors) == 5, "Expect five colors per variant")
             for color, weight in colors:

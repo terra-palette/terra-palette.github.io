@@ -99,7 +99,7 @@ input::placeholder{color:#99a8b5}
 .sheet h1{font-size:clamp(1.875rem,3vw,2.6rem);margin-top:8px}
 .sheet h2{font-size:1.5rem;line-height:1.3}.sheet .eng{color:var(--mute)}
 .sheet .row small,.credit,.byline{color:var(--mute);font-size:.875rem}
-.credit{margin-top:7px}.colorsBlock .colors{height:77px;margin:12px 0 10px}.weights{color:var(--mute);font:.8125rem var(--mono)}.weights span{flex:1;text-align:center}
+.credit{margin-top:7px}.colorsBlock .colors{height:77px;margin:12px 0 10px}.weights{color:var(--mute);font:.8125rem var(--mono)}.weights span{flex:1;text-align:center}.weights small{display:block;font:500 .75rem/1.5 sans-serif;margin-bottom:2px;color:inherit}
 
 .credit,.byline,.sheet h2,.dialogtop h2{overflow-wrap:anywhere}
 [data-credit]{display:block;font-size:.8125rem;color:var(--mute);white-space:pre-wrap;line-height:1.5}

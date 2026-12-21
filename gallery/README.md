@@ -13,7 +13,7 @@
 | [干员立绘](art/) | 1,392 张静态 WebP。沿用项目原有的透明留白裁剪和等比缩放版本，最长边 720 像素 | 第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin/` |
 | [干员头像](faces/) | 441 张 WebP，最长边 128 像素。每位干员共用一张 | 同一资源库的 `avatar/` |
 | [干员、职业、时装和画师](catalog.json) | 441 位干员。立绘条目中的 `by` 保存版本对应的署名，多人合作保留联合署名 | 第三方整理的 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 中的 `character_table.json`、`skin_table.json`、`char_patch_table.json` 等 |
-| 特征配色 | 每套立绘五个色值及权重，存放在 `p` 字段 | 泰拉拾色按对应图片自行采样计算。结果会受裁切和取色逻辑影响，仅供配色参考 |
+| 特征配色 | 每套立绘五个色值及权重，存放在 `p` 字段。`accents` 标记其中零到两个点缀色的位置，从 0 开始计数 | 泰拉拾色按对应图片自行采样计算。结果会受裁切和取色逻辑影响，仅供配色参考 |
 | 示例及照片 | 示例风景与五色纸鹤由项目绘制。玩家照片在浏览器本机处理 | 玩家照片权利归拍摄者或相应权利人所有 |
 
 ## 怎样核对具体立绘
