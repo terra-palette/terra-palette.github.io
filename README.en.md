@@ -29,6 +29,14 @@ Terra Palette matches your photos to Arknights colour palettes and makes postcar
 | --- | --- |
 | ![Guard Amiya at Elite 2, illustrated by 唯@W, with her outfits and colour weights](guide/screens/gallery-palette.jpg) | ![Amiya alongside five sample scenes, with the difference between the train scene and the third target colour](guide/screens/gallery-walk.jpg) |
 
+### Inspect an illustration in HD
+
+Choose an outfit in the [operator gallery](https://terra-palette.pages.dev/#archive) and tap the magnifier. The online viewer shows the preview first and then requests that outfit’s PNG. Once 高清 and its pixel dimensions appear, select **2×** or **3×** and drag to pan. Select 全图 to reset.
+
+- A single PNG can be several MB. If your browser reports Data Saver, tap 加载高清 to request it. If loading fails, the preview stays visible and 重试 retries the request.
+- Try 吉星 · 幻梦奇境 to compare the 622 × 720 preview with the 1845 × 2135 image. Dimensions vary by outfit.
+- HD affects viewing only. Palettes, encounters and postcards use the existing data and assets. The local preview can zoom without fetching external art.
+
 ## How matching works
 
 Colour encounter extracts up to five colours in OKLab from a thumbnail. It filters out clusters below 0.5% of the visible area and checks spatial support for accents below 5%. Distance, area, saturation and coverage of all five targets determine the ranking. Each of the top three characters appears once, with the closest matching outfit.
@@ -93,7 +101,7 @@ The [deployment guide](guide/PAGES.md) covers builds, verification and rollback.
 
 Terra Palette is an independent, non-commercial fan project. It has no affiliation with or endorsement from Hypergryph. Arknights artwork, characters, names and marks © Hypergryph and their respective rights holders. Crossover content and photographs remain the property of their respective rights holders.
 
-- Operator illustrations and avatars come from the third-party [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) collection. The WebP copies have a long edge of 720 px for illustrations and 128 px for avatars. See [artist credits](gallery/ILLUSTRATORS.md) and the [file inventory](gallery/files.json).
+- Operator illustrations and avatars come from the third-party [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) collection. Bundled WebP previews have a long edge of 720 px for illustrations and 128 px for avatars. The online viewer fetches individual PNGs on demand from a [pinned revision](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin). See [artist credits](gallery/ILLUSTRATORS.md) and the [file inventory](gallery/files.json).
 - Names, classes, outfits and artist metadata reference [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData). Terra Palette computes the swatches and weights from each illustration. See [sources and processing](gallery/README.md).
 - Public availability and attribution confer no rights to game assets. No open-source license has been selected for the code. Any future code license excludes third-party materials. Please check permissions and retain credits when sharing postcards.
 

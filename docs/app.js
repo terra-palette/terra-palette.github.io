@@ -45,6 +45,7 @@ let outcome=null
 const resonantGoals=new Set()
 function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('show');timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function modal(title,content){
+  stopArtView?.()
   $('dialog').classList.remove('postcard')
   $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
   $('modalTitle').textContent=title;$('body').innerHTML=content
@@ -55,6 +56,7 @@ $('close').onclick=()=>$('dialog').close()
 let posterUrl
 $('dialog').onclose=()=>{
   if($('dialog').open)return
+  stopArtView?.()
   highlightPair()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
@@ -154,6 +156,86 @@ function viewPhoto(img){
 }
 $('picture').onclick=()=>{if(current)viewPhoto(current)}
 function idTag(o){return `<span class="idTag">${esc(o.job)}<b> / </b>${esc(o.no)}</span>`}
+// This viewer only handles operator art. Photos and postcard exports keep their own sources.
+let stopArtView
+function mountArtView(v){
+  const box=$('body').querySelector('.enlarged')
+  const preview=box.querySelector('img')
+  const tools=document.createElement('div')
+  tools.className='artTools'
+  tools.innerHTML='<span role="status">预览</span><button type="button" class="loadArt" hidden>加载高清</button>'+
+    '<div role="group" aria-label="立绘缩放">'+[1,2,3].map(n=>'<button type="button" aria-pressed="'+(n===1)+'" data-zoom="'+n+'">'+(n===1?'全图':n+'×')+'</button>').join('')+'</div>'
+  box.before(tools)
+  box.classList.add('artView')
+  const status=tools.querySelector('span'),load=tools.querySelector('.loadArt')
+  let scale=1,x=0,y=0,drag,active=preview,pending,timer
+  function paint(){
+    const w=box.clientWidth,h=box.clientHeight
+    const fit=Math.min(w/(active.naturalWidth||w),h/(active.naturalHeight||h))
+    const limit=(size,side)=>Math.max(0,((size||side)*fit*scale-side)/2)
+    const dx=limit(active.naturalWidth,w),dy=limit(active.naturalHeight,h)
+    x=Math.max(-dx,Math.min(x,dx))
+    y=Math.max(-dy,Math.min(y,dy))
+    active.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
+  }
+  tools.querySelectorAll('[data-zoom]').forEach(button=>button.onclick=()=>{
+    const next=Number(button.dataset.zoom)
+    x*=next/scale;y*=next/scale;scale=next;drag=null
+    tools.querySelectorAll('[data-zoom]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+    box.classList.toggle('magnified',scale>1)
+    paint()
+  })
+  box.onpointerdown=e=>{
+    if(scale===1||!e.isPrimary||e.button!==0)return
+    drag={id:e.pointerId,x:e.clientX-x,y:e.clientY-y}
+    box.setPointerCapture(e.pointerId)
+  }
+  box.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return
+    x=e.clientX-drag.x;y=e.clientY-drag.y;paint()
+  }
+  box.onlostpointercapture=()=>{drag=null}
+  box.ondragstart=()=>false
+  const observer=window.ResizeObserver?new ResizeObserver(paint):null
+  observer?.observe(box)
+  function cancel(){
+    clearTimeout(timer)
+    if(pending){pending.removeAttribute('src');pending=null}
+  }
+  stopArtView=()=>{cancel();observer?.disconnect();stopArtView=null}
+  if(!bundledArt||LOCAL_MODE||!v.hasArt||!ARCHIVE_INFO.hd)return
+  function failed(){
+    cancel()
+    status.textContent='预览 · 高清暂不可用'
+    load.textContent='重试'
+    load.hidden=false
+  }
+  load.onclick=async()=>{
+    cancel()
+    load.hidden=true
+    status.textContent='正在加载高清…'
+    const full=pending=new Image()
+    full.alt=preview.alt
+    full.decoding='async'
+    full.src='/tp/art/v1/'+v.key+'.png'
+    timer=setTimeout(failed,25000)
+    try{
+      await full.decode()
+      if(pending!==full||!box.isConnected||!$('dialog').open)return
+      if(Math.max(full.naturalWidth,full.naturalHeight)<=720)return failed()
+      clearTimeout(timer)
+      pending=null
+      active=full
+      paint()
+      preview.replaceWith(full)
+      status.textContent='高清 · '+full.naturalWidth+' × '+full.naturalHeight
+      const board=$('detail').querySelector('[data-enlarge="'+v.key+'"] img')
+      if(board && !$('detail').hidden)board.src=full.src
+    }catch{if(pending===full)failed()}
+  }
+  if(navigator.connection?.saveData)load.hidden=false
+  else load.onclick()
+}
 const artUrl=v=>v.hasArt?'art/'+v.key+'.webp':emblem(v)
 const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
 const byKey=new Map(variants.map(v=>[v.key,v]))
@@ -304,6 +386,7 @@ document.addEventListener('click',e=>{
     modal(v.n+' · '+v.title,`<div class="enlarged"><img alt="${esc(v.n+' '+v.title)}大图" src="${artUrl(v)}"></div><p class="byline">${versionInfo(v)} ${credit(v)} ${sources}</p>
       <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
       <div class="actions">${fromPicker?'':'<button class="btn light" data-outfit="'+v.key+'">切换时装</button>'}<button class="btn primary" ${fromPicker?'data-outfit="'+v.key+'"':'data-back'}>返回${fromPicker?'时装':'结果'}</button></div>`)
+    mountArtView(v)
   }
 })
 $('hide').onclick=()=>Profile.toggle('pins')
@@ -665,7 +748,7 @@ const sourceInfo=`
 <p><b>泰拉拾色 · Terra Palette</b> 是玩家制作的免费、非商业同人配色工具，与《明日方舟》官方无隶属或合作关系。</p>
 <p>《明日方舟》相关角色、名称、立绘、头像及其他游戏素材的著作权、商标权等归上海鹰角网络科技有限公司及相应权利人所有。联动内容的权利归各自权利人所有。</p>
 <h3>图片与配色</h3>
-<p>${bundledArt?'本站立绘和头像来自第三方整理的 ArknightsGameResource。立绘去除透明留白并等比缩放，最长边 720 像素，头像最长边 128 像素。干员、时装及画师资料参考 ArknightsGameData。配色由本项目从立绘中计算，画师按当前版本标注。':LOCAL_MODE?'本机色库和图像由使用者提供，请核实具体来源及使用范围。':'此处展示的是虚构示例和手调色卡。'}</p>
+<p>${bundledArt?'本站立绘和头像来自第三方整理的 ArknightsGameResource。预览立绘最长边 720 像素，头像最长边 128 像素。在线版点开大图后按需请求同款高清 PNG，加载失败时保留预览。干员、时装及画师资料参考 ArknightsGameData。配色由本项目从立绘中计算，画师按当前版本标注。':LOCAL_MODE?'本机色库和图像由使用者提供，请核实具体来源及使用范围。':'此处展示的是虚构示例和手调色卡。'}</p>
 <p>示例风景和五色纸鹤由本项目绘制。照片权利归拍摄者或相应权利人。明信片仅供个人非商业交流，分享前请确认图片使用权限及照片隐私。</p>
 <h3>版权与反馈</h3>
 <p>署名、来源链接、公开仓库和程序许可均不授予游戏素材使用权。请勿商用或未经许可提取、打包、再分发。权利人如有异议，请提供具体页面或文件名，我们将核实并及时更正、限制展示或移除。</p>

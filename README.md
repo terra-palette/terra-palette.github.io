@@ -29,6 +29,14 @@
 | --- | --- |
 | ![阿米娅近卫精英二立绘、时装切换与五色占比，画师唯@W](guide/screens/gallery-palette.jpg) | ![阿米娅立绘和五幅风景图的配色对比，第三格展示落日列车的色差](guide/screens/gallery-walk.jpg) |
 
+### 查看高清立绘
+
+在[干员色库](https://terra-palette.pages.dev/#archive)打开干员，切换时装，点立绘右下角的放大镜。弹窗先显示预览，在线版随后加载这一套的高清图。出现「高清」和实际像素尺寸后，选 **2×** 或 **3×**，用鼠标或手指拖动查看细节，点「全图」复位。
+
+- 高清 PNG 单张可能有数 MB。浏览器报告已开启省流量模式时，点「加载高清」才会请求。网络异常时可以继续看预览或点「重试」。
+- 可用吉星「幻梦奇境」试试看。预览为 622 × 720，高清图为 1845 × 2135。不同立绘的尺寸有所不同。
+- 高清图只用于查看。特征色、相遇判定和明信片仍使用原来的色库与预览资源。本机离线预览支持缩放，不会请求外部图片。
+
 ## 配色怎样匹配
 
 拾色相遇将照片缩小，在 OKLab 空间提取至多五种代表色。系统忽略不足 0.5% 的色组，对 5% 以下的点缀色还会参考相邻像素和面积。排名综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况，展示前三位干员各自最接近的时装。
@@ -93,7 +101,7 @@ macOS 或 Linux 使用 `python3 tools/preview.py --gallery`。浏览器会打开
 
 泰拉拾色是免费的非商业同人项目，与《明日方舟》官方无隶属或合作关系。© 上海鹰角网络科技有限公司及相关权利人。游戏角色、美术、名称和标识等权利归各自权利人所有，联动内容另涉相应权利人。照片权利归拍摄者或相应权利人。
 
-- 立绘和头像取自第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin` 与 `avatar`。本版使用处理过的 WebP，立绘最长边 720 像素，头像最长边 128 像素。每套版本的画师见[逐图署名表](gallery/ILLUSTRATORS.md)。
+- 立绘和头像取自第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin` 与 `avatar`。仓库内的 WebP 预览立绘最长边 720 像素，头像最长边 128 像素。在线放大查看时，网站按需从[固定版本的图源](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin)获取对应 PNG。每套版本的画师见[逐图署名表](gallery/ILLUSTRATORS.md)。
 - 干员、时装、职业和画师资料参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)。五色和权重由本项目从对应立绘中采样计算。详见[来源、版本及处理方法](gallery/README.md)和[文件清单](gallery/files.json)。
 - 公开仓库、署名和来源链接不授予游戏素材使用权。程序尚未选定开源许可证，任何代码许可均不包含第三方美术。请勿未经许可商用、提取或再分发。分享明信片前请核对相关权限并保留画师及版权信息。
 

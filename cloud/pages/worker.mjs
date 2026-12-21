@@ -251,11 +251,52 @@ async function access(req,url,origin) {
     return reply({error:err.reason||marker,pending,code},status)
   }finally{clearTimeout(timeout)}
 }
+// Only the illustrated Pages build injects keys from the verified inventory.
+const hdKeys = new Set(/*HD_KEYS*/[])
+const hdRevision = '99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef'
+async function illustration(req, url, ctx) {
+  if (req.method !== 'GET' || url.search) return fail(400)
+  const key = url.pathname.match(/^\/tp\/art\/v1\/(char_[A-Za-z0-9_-]+)\.png$/)?.[1]
+  if (!key || !hdKeys.has(key)) return fail(404)
+  if (req.headers.get('Sec-Fetch-Site') === 'cross-site') return fail(403)
+  const cache = globalThis.caches?.default
+  const cacheKey = new Request(url.href)
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey)
+      if (hit) return hit
+    } catch { /* Cache misses and cache failures use the same upstream. */ }
+  }
+  const stem = key.replaceAll('-', '#').replace(/_1plus$/, '_1+')
+  const src = 'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/' +
+    hdRevision + '/skin/' + encodeURIComponent(stem) + 'b.png'
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), 18000)
+  try {
+    // Never pass the visitor's cookies, URL parameters or authorization upstream.
+    const r = await fetch(src, {redirect:'error', signal:abort.signal})
+    const bytes = Number(r.headers.get('Content-Length'))
+    if (r.status !== 200 || !r.body || r.headers.get('Content-Type')?.split(';')[0] !== 'image/png' ||
+        bytes > 12 * 1024 * 1024) {
+      if (r.body) await r.body.cancel()
+      return fail(502)
+    }
+    const result = new Response(r.body, {headers:{
+      'Content-Type':'image/png', 'Cache-Control':'public, max-age=604800',
+      'Cross-Origin-Resource-Policy':'same-origin', 'X-Content-Type-Options':'nosniff',
+      'X-Robots-Tag':'noindex, noarchive'
+    }})
+    if (cache && ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, result.clone()).catch(()=>{}))
+    return result
+  } catch { return fail(502) }
+  finally { clearTimeout(timer) }
+}
 export default {
- async fetch(req,env){
+ async fetch(req,env,ctx){
    const url=new URL(req.url)
    if(!url.pathname.startsWith('/tp/'))return env.ASSETS.fetch(req)
    if(url.origin!==HOST)return fail(403)
+   if(url.pathname.startsWith('/tp/art/'))return illustration(req,url,ctx)
    if(url.pathname==='/tp/ready'&&req.method==='GET'&&!url.search)
      return new Response('19G.1',{headers:{'Content-Type':'text/plain','Cache-Control':'no-store',
        'Access-Control-Allow-Origin':'https://terra-palette.github.io','X-Robots-Tag':'noindex'}})

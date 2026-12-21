@@ -98,7 +98,9 @@ function page(illustrated){
  console.log(dir,Buffer.byteLength(html),'gzip',z.gzipSync(html).length)
  save(dir+'/_headers',src('_headers').replace('no-cache','public, max-age=180, stale-while-revalidate=300').replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'").replace('strict-origin-when-cross-origin','no-referrer'))
  for(const k of ['_routes.json','robots.txt'])save(dir+'/'+k,src(k))
- save(dir+'/_worker.js',src('worker.mjs'))
+ const worker=src('worker.mjs')
+ assert(worker.includes('/*HD_KEYS*/[]'))
+ save(dir+'/_worker.js',worker.replace('/*HD_KEYS*/[]',JSON.stringify(illustrated?gallery.hdKeys():[])))
  if(illustrated)gallery.copyTo(dir)
  assert.deepEqual(fs.readdirSync(dir).sort(),expected.concat(folders).sort())
  if(target){
