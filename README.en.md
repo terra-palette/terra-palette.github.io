@@ -12,22 +12,22 @@ Terra Palette matches your photos to Arknights colour palettes and makes postcar
 
 > Unofficial, non-commercial fan project. Arknights artwork © Hypergryph and the respective rights holders. [Sources and rights](gallery/README.md) · [Artist credits](gallery/ILLUSTRATORS.md)
 
-![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
+![Colour encounter compares the sunset train scene with Swire in 富贵荣华](guide/screens/gallery-match.jpg)
 
-*Screenshots show an earlier demo. Photo match is now called Colour encounter (拾色相遇). Swatches and matches may differ.*
+*The coastal train at sunset paired with Swire’s 富贵荣华 outfit. Illustration by 下野宏铭.*
 
 ## Make a postcard with the sample images
 
 1. In **拾色相遇**, choose the sunset sample. Select any of the three portraits to preview that character's closest outfit. Tap a photo swatch or a target colour to see the actual pair, copy either HEX value, or compare all pairs with **对比色差**. Colour names are approximate.
 2. Select **切换时装** to preview another outfit and **用这套对比** to compare it with the same photo. **生成明信片** makes one PNG for the current selection. Switch portraits to save another card. Manual choices never unlock an encounter.
-3. Search **干员色库** for 阿米娅, choose 报童 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
+3. Search **干员色库** for 阿米娅, choose 近卫 · 精英二 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
 4. **已配图** counts filled slots and **达标** counts qualifying matches. With five different pictures, add a title and select **生成明信片** even if the colours do not all qualify. Add more photos to improve the match, up to 20 in total.
 
 **排版** offers three compositions. **自适应拼图** balances two rows. **突出主图** places your chosen photo first. Select it from the thumbnails or tap a photo on the card. **大图长卡** gives landscape shots their own rows. All three keep the full frame at its original aspect ratio. Photos are resized for export. Each strip follows its photo, while the two HEX rows below stay in target order. Download the PNG before refreshing.
 
-| Tidelight · 日落码头 | Colour walk · Five matches |
+| Operator gallery · Amiya, Guard E2 | Colour walk · Five sample scenes |
 | --- | --- |
-| ![Tidelight’s two outfits and the five colour weights for the sunset palette](guide/screens/demo-palette.jpg) | ![Five landscapes paired with the target colours and their colour distances](guide/screens/demo-walk.jpg) |
+| ![Guard Amiya at Elite 2, illustrated by 唯@W, with her outfits and colour weights](guide/screens/gallery-palette.jpg) | ![Amiya alongside five sample scenes, with the difference between the train scene and the third target colour](guide/screens/gallery-walk.jpg) |
 
 ## How matching works
 

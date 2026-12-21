@@ -7,11 +7,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-# Demo screenshots are checked separately from the fixed gallery inventory.
-DEMO_SCREENSHOTS = {
-    "guide/screens/demo-match.jpg": "22ec071479ae160ca13bf5aeed81943f3e60e38f8d256e1dd99eb4cbabcbce28",
-    "guide/screens/demo-palette.jpg": "e0b49d04b3cd616756e72e48a9daf2ea6eb6579101a06fab53e9d7b03f9bafa9",
-    "guide/screens/demo-walk.jpg": "59f4bc16a40d7ef708734636e06ab380e9dab8e5aca9a5a458b99de42dc052b3",
+# README screenshots are checked separately from the fixed gallery inventory.
+README_SCREENSHOTS = {
+    "guide/screens/gallery-match.jpg": "fc9ceb312ed01b75da58304f26b08bf39408280f47a1594f324fa7904767242d",
+    "guide/screens/gallery-palette.jpg": "ea94644a9510e0367eac717b9112c31bca3635635176c572b22a174fea7ef5e8",
+    "guide/screens/gallery-walk.jpg": "029e2c725949be702174fa569b715b511e2d52f7846f9157f2182c40814fd388",
 }
 GALLERY_SHA = "26425d70e3a6e81c6a4dc015eb601911724e2f9f43e5fa7d0be36ad465f25cb3"
 CORE = {
@@ -27,7 +27,7 @@ CORE = {
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
     "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
     "cloud/test.js", "cloud/browser.js",
-    *DEMO_SCREENSHOTS,
+    *README_SCREENSHOTS,
     "Update-Assets.cmd", "requirements.txt", "guide/UPDATES.md",
     "tools/update_assets.py", "tools/asset_sources.py", "tools/asset_store.py",
     "tools/build_palettes.cjs", "tools/test_updates.py",
@@ -94,9 +94,9 @@ def check():
             problems.append("Not a regular file: " + entry.split("\t")[-1])
     for name in sorted(paths & (CORE | EXTRA)):
         raw = git("show", ":" + name)
-        if name in DEMO_SCREENSHOTS:
-            if len(raw) > 256 * 1024 or sha256(raw).hexdigest() != DEMO_SCREENSHOTS[name]:
-                problems.append("Unreviewed or oversized demo screenshot: " + name)
+        if name in README_SCREENSHOTS:
+            if len(raw) > 256 * 1024 or sha256(raw).hexdigest() != README_SCREENSHOTS[name]:
+                problems.append("Unreviewed or oversized README screenshot: " + name)
             continue
         if len(raw) > 256 * 1024 or b"\0" in raw:
             problems.append("Unexpected binary or large file: " + name)

@@ -44,7 +44,13 @@ try{
      for(const s of ['明日方舟','非商业','非官方','上海鹰角网络科技有限公司',authors.get(key)]){
        assert(s&&lines.includes(s),JSON.stringify(lines))
      }
-     assert((await p.textContent('.postRights')).includes(authors.get(key)))
+     assert(lines.includes('游戏美术 © 上海鹰角网络科技有限公司')&&!lines.includes('及相关权利人'))
+     const notice=await p.textContent('.postRights')
+     assert(notice.includes(authors.get(key))&&notice.includes('及相关权利人'))
+     const sizes=await p.evaluate(()=>['#postControls .row b','#postNote','.postRights'].map(sel=>
+       parseFloat(getComputedStyle(document.querySelector(sel)).fontSize)))
+     assert(sizes[0]>=sizes[1] && sizes[1]>sizes[2] && sizes[2]>=13, JSON.stringify(sizes))
+     await fit()
      const dl=p.waitForEvent('download')
      await p.click('#download')
      const png=await readFile(await (await dl).path())

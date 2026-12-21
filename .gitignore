@@ -52,10 +52,10 @@ palettes.js
 *.tar
 *.gz
 
-# Reviewed DEMO screenshots only. tools/check_repo.py also checks their bytes.
-!/guide/screens/demo-match.jpg
-!/guide/screens/demo-palette.jpg
-!/guide/screens/demo-walk.jpg
+# Reviewed README screenshots only. tools/check_repo.py also checks their bytes.
+!/guide/screens/gallery-match.jpg
+!/guide/screens/gallery-palette.jpg
+!/guide/screens/gallery-walk.jpg
 
 # Secrets, hosting and machine-local files
 .env
