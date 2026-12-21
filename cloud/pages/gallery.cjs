@@ -1,0 +1,80 @@
+'use strict'
+// The committed catalog is independent of the maintainer's local import and backups.
+const fs = require('node:fs')
+const {join} = require('node:path')
+const {createHash} = require('node:crypto')
+const assert = require('node:assert/strict')
+const source = join(__dirname, '../../gallery')
+const manifestSHA = '26425d70e3a6e81c6a4dc015eb601911724e2f9f43e5fa7d0be36ad465f25cb3'
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const invalid = name => 'Unexpected or changed gallery file: ' + name
+function bytes(root, name) {
+  const path = join(root, name)
+  assert(fs.lstatSync(path).isFile(), invalid(name))
+  return fs.readFileSync(path)
+}
+function inventory() {
+  assert(fs.lstatSync(source).isDirectory())
+  const file = bytes(source, 'files.json')
+  assert.equal(digest(file), manifestSHA, 'Unexpected gallery inventory')
+  return JSON.parse(file)
+}
+function verify(root, name, spec) {
+  const data = bytes(root, name)
+  assert(data.length === spec.bytes && digest(data) === spec.sha256, invalid(name))
+  return data
+}
+function catalog() {
+  const specs = inventory()
+  const db = JSON.parse(verify(source, 'catalog.json', specs['catalog.json']))
+  const used = new Set()
+  function record(folder, key) {
+    assert(/^char_[A-Za-z0-9_-]+$/.test(key))
+    const name = folder+'/'+key+'.webp'
+    assert(specs[name] && !used.has(name), invalid(name))
+    used.add(name)
+    return true
+  }
+  for (const op of db.operators) {
+    op.hasFace = record('faces', op.id)
+    for (const s of op.skins) {
+      s.hasArt = record('art', s.key)
+      assert(s.by.trim() && s.p.length === 5)
+    }
+  }
+  assert(db.operators.length === 441 && used.size === 1833)
+  // The hosted account API uses its existing public progress namespace.
+  // Offline imports keep LOCAL_MODE=true and their own storage.
+  return ['const LOCAL_MODE = false',
+    'const ARCHIVE_INFO = '+JSON.stringify({collection:'arknights',version:'2026.12.14',updatedAt:'2026-12-14'}),
+    'const FEATURED = '+JSON.stringify(db.featured),
+    'const OPERATORS = '+JSON.stringify(db.operators)].join('\n')+'\n'
+}
+const folders = ['art','faces']
+function images(root, copyTo) {
+  const specs = inventory()
+  for (const folder of folders) {
+    const dir = join(root,folder)
+    assert(fs.lstatSync(dir).isDirectory(), invalid(folder))
+    const names = Object.keys(specs).filter(n=>n.startsWith(folder+'/'))
+    assert.deepEqual(fs.readdirSync(dir).sort().map(n=>folder+'/'+n),names,invalid(folder))
+    if(copyTo) {
+      const to = join(copyTo,folder)
+      if(!fs.existsSync(to)) fs.mkdirSync(to)
+      assert(fs.lstatSync(to).isDirectory(),invalid(folder))
+      const allowed = new Set(names)
+      for(const file of fs.readdirSync(to)) {
+        assert(allowed.has(folder+'/'+file) && fs.lstatSync(join(to,file)).isFile(),invalid(file))
+      }
+    }
+    for(const name of names) {
+      const data = verify(root, name, specs[name])
+      if(copyTo) {
+        const dest = join(copyTo,name)
+        if(fs.existsSync(dest)) verify(copyTo,name,specs[name])
+        else fs.writeFileSync(dest,data,{flag:'wx'})
+      }
+    }
+  }
+}
+module.exports = {catalog, folders, images, copyTo: dest=>images(source,dest)}

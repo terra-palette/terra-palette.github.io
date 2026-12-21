@@ -60,6 +60,7 @@ jobs:
           node cloud/pages/test-guest.mjs
           node cloud/pages/test-reveal.mjs
           node cloud/pages/test-archive.mjs
+          node cloud/pages/test-gallery.mjs
 
   publish:
     name: Publish the account site
@@ -93,7 +94,7 @@ jobs:
           TP_AUTH_ORIGIN: ${{ secrets.TP_AUTH_ORIGIN }}
           TP_SERVICE_ORIGIN: ${{ secrets.TP_SERVICE_ORIGIN }}
         run: node cloud/pages/build.cjs --production
-      - name: Deploy five files and verify the live release
+      - name: Deploy the application and verified artwork
         env:
           AUTO_ENABLED: ${{ vars.TP_AUTO_DEPLOY }}
           PUBLISH_CONFIRMED: ${{ inputs.publish }}

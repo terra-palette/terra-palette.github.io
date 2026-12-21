@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto'
 const tmp=mkdtempSync(join(tmpdir(),'terra-publish-'))
 let passed=0
 const pass=label=>{console.log('PASS',label);passed++}
-const offline=resolve('dist/pages/offline-worker'),dir=join(tmp,'dist/pages/cloudflare')
+const offline=resolve('dist/pages/offline-gallery'),dir=join(tmp,'dist/pages/cloudflare')
 const page=readFileSync(join(offline,'index.html'))
 const digest=createHash('sha256').update(page).digest('hex')
 try{
@@ -19,8 +19,9 @@ try{
     ...['preview.html','logo.svg','style.css','account.css','reveal.css','colors.js','encounter.js',
       'catalog.js','emblems.js','progress.js','app.js','reveal.js','poster.js'].map(p=>'docs/'+p),
     ...['dusk','bloom','bay','metro','forest'].map(p=>'docs/examples/'+p+'.svg'),
-    ...['build.cjs','account.js','_headers','_routes.json','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
+    ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
   ])cpSync(name,join(tmp,name))
+  cpSync('gallery',join(tmp,'gallery'),{recursive:true})
   const nodeEnv={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:tmp,TMP:tmp,
     NODE_PATH:resolve('cloud/node_modules'),TP_SERVICE_ORIGIN:'https://fixture.compute.ap-southeast-1.aws.neon.tech',
     TP_AUTH_ORIGIN:'https://ep-test.neonauth.ap-southeast-1.aws.neon.tech'}
@@ -28,7 +29,17 @@ try{
     {cwd:tmp,env:{...nodeEnv,...overrides},encoding:'utf8'})
   assert.equal(run().status,0,'Build in isolated folder')
   assert.equal(inspect(dir,offline),digest)
-  pass('five regular files and matching CSP')
+  pass('five application files, verified WebP images and matching CSP')
+  const sample=join(dir,'art','char_002_amiya_1.webp')
+  const saved=readFileSync(sample)
+  writeFileSync(sample,'broken')
+  assert.throws(()=>inspect(dir,offline),/gallery/)
+  writeFileSync(sample,saved)
+  const unexpected=join(dir,'faces','private.webp')
+  writeFileSync(unexpected,'unlisted')
+  assert.throws(()=>inspect(dir,offline),/gallery/)
+  unlinkSync(unexpected)
+  pass('corrupt images and unlisted files rejected')
   for(const t of ['',nodeEnv.TP_AUTH_ORIGIN+'/',nodeEnv.TP_AUTH_ORIGIN+'?private=redaction-sentinel','https://example.invalid']){
     const result=run({TP_AUTH_ORIGIN:t})
     assert.notEqual(result.status,0)

@@ -24,6 +24,12 @@ faces/
 dist/
 palettes.js
 *.webp
+
+# The exact committed inventory is verified by tools/check_repo.py.
+!/gallery/art/
+!/gallery/faces/
+!/gallery/art/char_*.webp
+!/gallery/faces/char_*.webp
 *.png
 *.jpg
 *.jpeg

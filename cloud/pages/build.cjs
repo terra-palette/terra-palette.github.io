@@ -71,10 +71,11 @@ const shim=String.raw`for(const panel of document.querySelectorAll('dialog'))if(
  panel.close=()=>{panel.open=false;panel.removeAttribute('open');panel.dispatchEvent(new Event('close'))}
 }
 `
-function page(){
+function page(illustrated){
+ const gallery=require('./gallery.cjs')
  const app=src('app.js').replace("'examples/'+id+'.svg'",'('+JSON.stringify(samples)+')[id]')
    .replace("new ResizeObserver(pinBounds).observe($('scene'))","if(window.ResizeObserver)new ResizeObserver(pinBounds).observe($('scene'));else window.addEventListener('resize',pinBounds)")
- let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
+ let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>illustrated&&k==='catalog'?gallery.catalog():src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
  let code='{(function(){\n'+js+'\n})()}'
  code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019',define:{fileDemoImages:'undefined'}}).code.trim()
  if(/<\/script/i.test(code))throw Error('unsanitized')
@@ -86,20 +87,25 @@ function page(){
  html=html.replace('<html ', '<html data-build="21" ')
  assert(html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/'))
  assert(!html.includes("location.hostname === 'terra-palette.github.io'"))
- const dir=path.join(base,target?'cloudflare':'offline-worker')
+ const dir=path.join(base,target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
  fs.mkdirSync(dir,{recursive:true})
  const expected=['_headers','_routes.json','_worker.js','index.html','robots.txt']
- if(fs.lstatSync(dir).isSymbolicLink()||fs.readdirSync(dir).some(f=>!expected.includes(f)||!fs.lstatSync(path.join(dir,f)).isFile()))
+ const folders=illustrated?gallery.folders:[]
+ if(!fs.lstatSync(dir).isDirectory()||fs.readdirSync(dir).some(f=>folders.includes(f)?
+     !fs.lstatSync(path.join(dir,f)).isDirectory():!expected.includes(f)||!fs.lstatSync(path.join(dir,f)).isFile()))
    throw Error('Unexpected output entry. Use a clean build folder.')
  save(dir+'/index.html',html)
  console.log(dir,Buffer.byteLength(html),'gzip',z.gzipSync(html).length)
  save(dir+'/_headers',src('_headers').replace('no-cache','public, max-age=180, stale-while-revalidate=300').replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'").replace('strict-origin-when-cross-origin','no-referrer'))
  for(const k of ['_routes.json','robots.txt'])save(dir+'/'+k,src(k))
  save(dir+'/_worker.js',src('worker.mjs'))
- assert.deepEqual(fs.readdirSync(dir).sort(),expected)
+ if(illustrated)gallery.copyTo(dir)
+ assert.deepEqual(fs.readdirSync(dir).sort(),expected.concat(folders).sort())
  if(target){
   const hashes=Object.fromEntries(expected.map(k=>[k,crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,k))).digest('hex')]))
   console.log('Cloudflare build SHA-256',hashes)
  }else console.log('Offline worker only. No live endpoint configuration loaded.')
 }
-page()
+// Keep synthetic fixtures for regression tests. Only the illustrated build is published.
+if(!target)page(false)
+page(true)

@@ -8,7 +8,9 @@
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
-Terra Palette is an unofficial photography and colour tool inspired by Arknights. The web app lets you make postcards in your browser with **eight fictional characters, 16 hand-picked palettes and five original landscapes**. Each paper crane shows the colours of one palette. The demo and repository contain no game illustrations, avatars or full game catalog. The interface and detailed guides are in Simplified Chinese.
+Terra Palette matches your photos to Arknights colour palettes and makes postcards in your browser. This edition covers **441 operators, 1,392 illustrations and 441 avatars**. The interface and detailed guides are in Simplified Chinese.
+
+> Unofficial, non-commercial fan project. Arknights artwork © Hypergryph and the respective rights holders. [Sources and rights](gallery/README.md) · [Artist credits](gallery/ILLUSTRATORS.md)
 
 ![Photo match with a coastal train at sunset on the left and Stonewing’s Terracotta paper crane and swatches on the right](guide/screens/demo-match.jpg)
 
@@ -18,7 +20,7 @@ Terra Palette is an unofficial photography and colour tool inspired by Arknights
 
 1. In **拾色相遇**, choose the sunset sample. Select any of the three portraits to preview that character's closest outfit. Tap a photo swatch or a target colour to see the actual pair, copy either HEX value, or compare all pairs with **对比色差**. Colour names are approximate.
 2. Select **切换时装** to preview another outfit and **用这套对比** to compare it with the same photo. **生成明信片** makes one PNG for the current selection. Switch portraits to save another card. Manual choices never unlock an encounter.
-3. Search **干员色库** for Tidelight, choose 日落码头 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
+3. Search **干员色库** for 阿米娅, choose 报童 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
 4. **已配图** counts filled slots and **达标** counts qualifying matches. With five different pictures, add a title and select **生成明信片** even if the colours do not all qualify. Add more photos to improve the match, up to 20 in total.
 
 **排版** offers three compositions. **自适应拼图** balances two rows. **突出主图** places your chosen photo first. Select it from the thumbnails or tap a photo on the card. **大图长卡** gives landscape shots their own rows. All three keep the full frame at its original aspect ratio. Photos are resized for export. Each strip follows its photo, while the two HEX rows below stay in target order. Download the PNG before refreshing.
@@ -62,14 +64,15 @@ To use your own catalog or preview offline, download and extract the [repository
 On Windows, double-click `Start-Windows.cmd`. To ignore any local catalog, run the following command in the project root.
 
 ```powershell
-py -3 tools/preview.py --demo
+py -3 tools/preview.py --gallery
 ```
 
-On macOS or Linux, run `python3 tools/preview.py --demo`. Your browser opens a loopback address. Press Ctrl+C in the terminal to stop the server.
+On macOS or Linux, run `python3 tools/preview.py --gallery`. Your browser opens a loopback address. Press Ctrl+C in the terminal to stop the server.
 
 | Mode | Content | How to start |
 | --- | --- | --- |
-| **DEMO** | Original landscapes, fictional characters and paper cranes | Open the live demo or run locally with `--demo` |
+| **GALLERY** | Bundled operators, illustrations and avatars | Production build or local preview with `--gallery` |
+| **DEMO** | Original landscapes, fictional characters and paper cranes | Run locally with `--demo` |
 | **LOCAL** | Your `Terra-Palette-local.json` and optional WebP files in `local-assets/`. Paper cranes stand in for missing images. | Place the files in the project root and restart the preview without `--demo` |
 
 To maintain files you have permission to use, see the [asset format](guide/ASSETS.md) and run `Update-Assets.cmd`. Choose **3** to preview an import, then type `YES` to apply it. Choose **6** to verify files or **7** to restore the last backup. The updater installs Pillow in a project virtual environment. Node.js 24 is recommended for palette extraction. See [updates and recovery](guide/UPDATES.md).
@@ -88,4 +91,12 @@ The [deployment guide](guide/PAGES.md) covers builds, verification and rollback.
 
 ## Credits and usage
 
-This non-commercial fan project is unaffiliated with the game publisher. No open-source license has been selected for the code. Game data, artwork and user photographs belong to their respective rights holders. Permission to publish game assets remains unconfirmed. Credits do not grant distribution rights. See [attribution](guide/ATTRIBUTION.md) and [licensing](guide/LICENSE.md).
+Terra Palette is an independent, non-commercial fan project. It has no affiliation with or endorsement from Hypergryph. Arknights artwork, characters, names and marks © Hypergryph and their respective rights holders. Crossover content and photographs remain the property of their respective rights holders.
+
+- Operator illustrations and avatars come from the third-party [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) collection. The WebP copies have a long edge of 720 px for illustrations and 128 px for avatars. See [artist credits](gallery/ILLUSTRATORS.md) and the [file inventory](gallery/files.json).
+- Names, classes, outfits and artist metadata reference [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData). Terra Palette computes the swatches and weights from each illustration. See [sources and processing](gallery/README.md).
+- Public availability and attribution confer no rights to game assets. No open-source license has been selected for the code. Any future code license excludes third-party materials. Please check permissions and retain credits when sharing postcards.
+
+[Official game site](https://ak.hypergryph.com/) · [Attribution](guide/ATTRIBUTION.md) · [Licensing](guide/LICENSE.md) · [Rights and corrections](https://github.com/terra-palette/terra-palette.github.io/issues)
+
+Please identify the page, outfit or file in question. We will review reports promptly and correct, restrict or remove the content as appropriate. Please leave personal information out of public reports.

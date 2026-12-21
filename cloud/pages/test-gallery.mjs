@@ -1,0 +1,95 @@
+// Exercise the real illustrated build in disposable browsers without uploading anything.
+import {chromium} from 'playwright-core'
+import {readFile,writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+import gallery from './gallery.cjs'
+const folder='dist/pages/offline-gallery'
+gallery.images(folder)
+const catalog=JSON.parse(await readFile('gallery/catalog.json','utf8'))
+const authors=new Map(catalog.operators.flatMap(o=>o.skins.map(s=>[s.key,s.by])))
+const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
+const site='https://example.invalid/'
+const html=await readFile(join(folder,'index.html'))
+try{
+ for(const width of [360,390,1440]){
+   const ctx=await browser.newContext({viewport:{width,height:850},locale:'zh-CN',serviceWorkers:'block',isMobile:width<600,hasTouch:width<600})
+   const p=await ctx.newPage(),errors=[]
+   p.setDefaultTimeout(10500)
+   await ctx.route('**/*',async r=>{
+     const u=new URL(r.request().url())
+     if(u.origin===site.slice(0,-1)&&r.request().method()==='GET'){
+       if(u.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
+       if(/^\/(art|faces)\/char_[\w-]+\.webp$/.test(u.pathname))return r.fulfill({contentType:'image/webp',body:await readFile(join(folder,u.pathname.slice(1)))})
+     }
+     errors.push(u.pathname);return r.abort()
+   })
+   p.on('pageerror',err=>errors.push(err.message))
+   await p.addInitScript(()=>{
+     const orig=CanvasRenderingContext2D.prototype.fillText
+     window.painted=[]
+     CanvasRenderingContext2D.prototype.fillText=function(...args){
+       if(this.canvas.width===1200)window.painted.push(args[0])
+       return orig.apply(this,args)
+     }
+   })
+   const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+   async function card(btn,key){
+     await p.evaluate(()=>{window.painted=[]})
+     await p.click(btn)
+     await p.waitForSelector('#postControls:not([hidden])')
+     await p.locator('#poster').evaluate(img=>img.decode())
+     assert.equal(await p.locator('#poster').evaluate(img=>img.naturalWidth),1200)
+     const lines=await p.evaluate(()=>window.painted.join(' '))
+     for(const s of ['明日方舟','非商业','非官方','上海鹰角网络科技有限公司',authors.get(key)]){
+       assert(s&&lines.includes(s),JSON.stringify(lines))
+     }
+     assert((await p.textContent('.postRights')).includes(authors.get(key)))
+     const dl=p.waitForEvent('download')
+     await p.click('#download')
+     const png=await readFile(await (await dl).path())
+     assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a')
+     assert(png.length>20000)
+     if(process.env.TP_CAPTURE&&width===390)await writeFile(join(process.env.TP_CAPTURE,btn.slice(1)+'.png'),png)
+     await fit()
+     await p.click('#close')
+   }
+   await p.goto(site)
+   await p.waitForSelector('#result [data-credit]')
+   await p.locator('#result .artOpen img').evaluate(e=>e.decode())
+   const key=await p.getAttribute('#result [data-credit]','data-credit')
+   assert((await p.textContent('#result [data-credit]')).includes(authors.get(key)))
+   assert((await p.getAttribute('#result .artOpen img','src'))==='art/'+key+'.webp')
+   await fit()
+   if(process.env.TP_CAPTURE)await p.screenshot({path:join(process.env.TP_CAPTURE,width+'.png'),fullPage:true})
+   await card('#save',key)
+   await p.click('footer [data-sources]')
+   for(const s of ['ArknightsGameResource','ArknightsGameData','非商业','上海鹰角','逐图署名','版权反馈'])assert((await p.innerText('.rights')).includes(s))
+   if(process.env.TP_CAPTURE&&width===390)await p.screenshot({path:join(process.env.TP_CAPTURE,'rights.png')})
+   await p.click('#close')
+   await p.click('#library')
+   assert.equal(await p.locator('.archiveCard').count(),441)
+   await p.fill('#search','阿米娅')
+   await p.locator('.archiveCard').first().click()
+   const k='char_1037_amiya3_sale-13'
+   await p.click('[data-skin="'+k+'"]')
+   await p.waitForSelector('#detail [data-credit="'+k+'"]')
+   assert((await p.innerText('#detail')).includes(authors.get(k)))
+   await fit()
+   await p.locator('#detail [data-enlarge="'+k+'"]').first().click()
+   await p.locator('.enlarged img').evaluate(e=>e.decode())
+   assert((await p.innerText('#body')).includes(authors.get(k)))
+   await p.click('#close')
+   await p.click('#many')
+   await p.click('#tryWalk')
+   await p.waitForSelector('#exportHunt:not([disabled])')
+   const walkKey=await p.getAttribute('#hunt [data-credit]','data-credit')
+   await card('#exportHunt',walkKey)
+   await p.click('#settings')
+   await p.click('#login')
+   await p.waitForSelector('input[type=email]')
+   assert.deepEqual(errors,[])
+   await ctx.close()
+   console.log('PASS',width,'441 operators, official art, credits, source notice, outfit change, zoom, PNG x 2 and login view')
+ }
+}finally{await browser.close()}

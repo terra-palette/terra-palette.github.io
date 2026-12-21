@@ -7,13 +7,15 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-# Only these exact, reviewed demo screenshots may be stored as binary files.
+# Demo screenshots are checked separately from the fixed gallery inventory.
 DEMO_SCREENSHOTS = {
     "guide/screens/demo-match.jpg": "22ec071479ae160ca13bf5aeed81943f3e60e38f8d256e1dd99eb4cbabcbce28",
     "guide/screens/demo-palette.jpg": "e0b49d04b3cd616756e72e48a9daf2ea6eb6579101a06fab53e9d7b03f9bafa9",
     "guide/screens/demo-walk.jpg": "59f4bc16a40d7ef708734636e06ab380e9dab8e5aca9a5a458b99de42dc052b3",
 }
+GALLERY_SHA = "26425d70e3a6e81c6a4dc015eb601911724e2f9f43e5fa7d0be36ad465f25cb3"
 CORE = {
+    "gallery/README.md", "cloud/pages/gallery.cjs", "cloud/pages/test-gallery.mjs",
     "docs/preview.html", "docs/reveal.js", "docs/reveal.css", "guide/PAGES.md",
     "cloud/pages/_headers", "cloud/pages/_routes.json", "cloud/pages/robots.txt",
     "cloud/pages/account.js", "cloud/pages/build.cjs",
@@ -40,7 +42,7 @@ CORE = {
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
-EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", "CONTRIBUTING.md"}
+EXTRA = {"LICENSE", "LICENSE.md", ".github/ISSUE_TEMPLATE/bug.yml", ".github/ISSUE_TEMPLATE/rights.yml", "CONTRIBUTING.md"}
 PRIVATE = ("target.json", "cloud/target.json", ".wrangler/cache", ".dev.vars.local",
            "TP_AUTH_ORIGIN.txt", "TP_SERVICE_ORIGIN.txt", "CLOUDFLARE_API_TOKEN.txt",
            "cloud/.env.local", "cloud/node_modules/ignore-probe.cjs", "cloud/test.dump",
@@ -73,7 +75,19 @@ def check():
     problems = []
     for name in sorted(CORE - paths):
         problems.append("Missing required file: " + name)
-    for name in sorted(paths - CORE - EXTRA):
+    raw = git("show", ":gallery/files.json")
+    if sha256(raw).hexdigest() != GALLERY_SHA:
+        raise ValueError("Unexpected asset inventory")
+    listed = json.loads(raw)
+    staged = {line.split("\t", 1)[1]: line.split()[1]
+              for line in git("ls-files", "--stage", "-z").decode().split("\0") if line}
+    gallery = {"gallery/files.json"}
+    for rel, entry in listed.items():
+        path = "gallery/" + rel
+        gallery.add(path)
+        if staged.get(path) != entry["git"]:
+            problems.append("Missing or modified gallery file: " + path)
+    for name in sorted(paths - CORE - EXTRA - gallery):
         problems.append("Unreviewed path: " + name)
     for entry in git("ls-files", "--stage", "-z").decode().split("\0"):
         if entry and not entry.startswith(("100644 ", "100755 ")):
@@ -112,7 +126,7 @@ def check():
         problems.append("Tracked file covered by ignore rules: " + name)
     if problems:
         raise ValueError("\n".join(problems))
-    print(f"PASS | {len(paths)} indexed files | demo catalog | ignore rules OK")
+    print(f"PASS | {len(paths)} indexed files | 1,833 illustrated assets + demo fixture | ignore rules OK")
     print("Review git diff --cached --stat too. This check does not inspect past commits.")
 
 
