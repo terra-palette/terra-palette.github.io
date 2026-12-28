@@ -25,7 +25,7 @@ function client(){
     updateArchive(rows,owner){net.archive={rows:rows.map(r=>[...r]),owner}},
     resetProfileMedia(){mediaResets++},
     say(){},fetch:async(path,init)=>{
-      assert.match(path,/^\/tp\/(register|login|session|sync|logout)$/)
+      assert.match(path,/^\/tp\/(register|login|session|sync|logout|erase)$/)
       if(net.offline)throw Error('offline')
       net.pending++
       try{
@@ -92,6 +92,15 @@ async function run(){
   await b.win.focus()
   assert.equal(b.mediaResets,1) // normal synchronization must keep the current photos
   assert.equal(b.$('profileName').textContent,'sync_user')
-  console.log('Two JS clients + real SQLite service: opt-in import, offline changes, reconciliation and logout OK')
+  // Two-step erase via local account UI: wrong password preserves session, valid password erases.
+  b.click('settings');b.click('startErase');b.click('continueErase')
+  b.$('erasePass').value='wrong-password-15'
+  await b.$('eraseForm').onsubmit({preventDefault(){}})
+  assert.match(b.$('profileMessage').textContent,/密码/)
+  assert.equal(b.$('profileName').textContent,'sync_user')
+  b.$('erasePass').value=password
+  await b.$('eraseForm').onsubmit({preventDefault(){}})
+  assert.equal(b.$('profileName').textContent,'本机访客')
+  console.log('Two JS clients + real SQLite service: opt-in import, offline changes, reconciliation, logout and erase OK')
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

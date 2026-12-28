@@ -143,6 +143,33 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(self.call("session")["rev"], 0)
         self.assertEqual(self.call("sync", good)["rev"], 1)
 
+    def test_erase_and_multi_sync(self):
+        uid_a = self.call("register", self.a)["uid"]
+        uid_b = self.call("register", self.b, "b")["uid"]
+        ev = [[1000, 3, ["demo_01_0", "demo_02_0", "demo_03_0"]]]
+        sync_a = {"uid": uid_a, "library": "demo", "rev": 0,
+                  "records": [["demo_01", "demo_01_0", 10, 20, 9]], "settings": {}, "multi": ev}
+        res = self.call("sync", sync_a)
+        self.assertEqual(res["rev"], 1)
+        self.assertEqual(res["book"]["multi"], ev)
+        self.call("sync", {"uid": uid_b, "library": "demo", "rev": 0,
+                           "records": [["demo_02", "demo_02_0", 10, 20, 1]], "settings": {}}, "b")
+        # Wrong password and wrong uid must reject without deleting data.
+        self.call("erase", {"uid": uid_a, "password": "wrong-password-15"}, status=401)
+        self.call("erase", {"uid": uid_a, "password": self.b["password"]}, "b", status=409)
+        self.assertEqual(self.call("session")["uid"], uid_a)
+        # Valid password deletes account, sessions and books; user B stays intact.
+        self.cookies["past"] = self.cookies["a"]
+        self.assertEqual(self.call("erase", {"uid": uid_a, "password": self.a["password"]}), {"ok": True})
+        self.assertIsNone(self.call("session", user="past")["uid"])
+        self.call("login", self.a, status=401)
+        self.assertEqual(self.call("session", user="b")["uid"], uid_b)
+        self.assertEqual(len(self.call("session", user="b")["book"]["records"]), 1)
+        # Re-registering same username yields clean empty save.
+        uid_new = self.call("register", self.a)["uid"]
+        self.assertNotEqual(uid_new, uid_a)
+        self.assertEqual(self.call("session")["book"]["records"], [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

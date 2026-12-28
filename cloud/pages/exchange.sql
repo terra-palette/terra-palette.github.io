@@ -1,6 +1,7 @@
--- Step 19G.1 offline schema template. Already installed on the test branch. Run tests only in PGlite.
+-- Step 23 offline schema template (includes tp19_book with optional multi log and tp25_erase).
+-- Run tests only in PGlite. For live databases already running 19G.1, apply migrate-25.sql instead.
 -- The database gateway verifies a Neon Auth bearer token before choosing its role.
--- The function owner has narrowly scoped writes, no login, no table ownership.
+-- Function owners have narrowly scoped writes, no login, no table ownership.
 CREATE FUNCTION public.tp19_book(p_delta jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
@@ -16,8 +17,10 @@ DECLARE
   original jsonb;
   archive jsonb;
   merged jsonb;
+  merged_multi jsonb;
   switches jsonb;
   incoming jsonb;
+  incoming_multi jsonb;
   version_no integer;
   pins_clock integer;
   effects_clock integer;
@@ -47,11 +50,12 @@ BEGIN
     RETURN '{"failure":"input"}'::jsonb;
   END IF;
   IF NOT p_delta ?& ARRAY['uid','rev','library','settings','records']
-    OR p_delta - ARRAY['uid','rev','library','settings','records'] <> '{}'::jsonb
+    OR p_delta - ARRAY['uid','rev','library','settings','records','multi'] <> '{}'::jsonb
     OR p_delta->'library'<>'"demo"'::jsonb OR jsonb_typeof(p_delta->'rev')<>'number'
     OR (p_delta->>'rev') !~ '^[0-9]{1,10}$'
     OR jsonb_typeof(p_delta->'records')<>'array'
-    OR jsonb_typeof(p_delta->'settings')<>'object' THEN
+    OR jsonb_typeof(p_delta->'settings')<>'object'
+    OR (p_delta ? 'multi' AND jsonb_typeof(p_delta->'multi')<>'array') THEN
     RETURN '{"failure":"input"}'::jsonb;
   END IF;
   IF p_delta->'uid' IS DISTINCT FROM to_jsonb(ident) OR (p_delta->>'rev')::bigint>2147483647 THEN
@@ -60,7 +64,9 @@ BEGIN
   base_revision := (p_delta->>'rev')::int;
   switches := p_delta->'settings';
   incoming := p_delta->'records';
-  IF jsonb_array_length(incoming)>4096 OR switches - ARRAY['pins','effects']<>'{}'::jsonb
+  incoming_multi := CASE WHEN p_delta ? 'multi' THEN p_delta->'multi' ELSE '[]'::jsonb END;
+  IF jsonb_array_length(incoming)>4096 OR jsonb_array_length(incoming_multi)>64
+    OR switches - ARRAY['pins','effects']<>'{}'::jsonb
     OR EXISTS (SELECT FROM jsonb_each(switches) k WHERE jsonb_typeof(k.value)<>'boolean') THEN
     RETURN '{"failure":"input"}'::jsonb;
   END IF;
@@ -70,12 +76,29 @@ BEGIN
        OR (v->>0) COLLATE "C" !~ '^[A-Za-z0-9_-]{1,96}$' OR (v->>1) COLLATE "C" !~ '^[A-Za-z0-9_-]{1,96}$'
        OR jsonb_typeof(v->2)<>'number' OR jsonb_typeof(v->3)<>'number'
        OR (v->>2) !~ '^[1-9][0-9]{0,12}$' OR (v->>3) !~ '^[1-9][0-9]{0,12}$'
-       OR jsonb_typeof(v->4)<>'number' OR (v->>4) NOT IN ('1','3','4','5','7') END) THEN
+       OR jsonb_typeof(v->4)<>'number'
+       OR (v->>4) NOT IN ('1','3','4','5','7','9','11','13','15') END) THEN
     RETURN '{"failure":"input"}'::jsonb;
   END IF;
   IF EXISTS (SELECT FROM jsonb_array_elements(incoming) z(v)
               WHERE (v->>2)::bigint>(v->>3)::bigint OR (v->>3)::bigint>4102444800000)
      OR EXISTS (SELECT FROM jsonb_array_elements(incoming) z(v) GROUP BY v->>0,v->>1 HAVING count(*)>1) THEN
+    RETURN '{"failure":"input"}'::jsonb;
+  END IF;
+  IF EXISTS (SELECT FROM jsonb_array_elements(incoming_multi) AS z(e)
+     WHERE CASE WHEN jsonb_typeof(e)<>'array' THEN true ELSE
+       jsonb_array_length(e)<>3
+       OR jsonb_typeof(e->0)<>'number' OR (e->>0) !~ '^[1-9][0-9]{0,12}$'
+       OR (e->>0)::bigint>4102444800000
+       OR jsonb_typeof(e->1)<>'number' OR (e->>1) !~ '^[1-9][0-9]{0,3}$'
+       OR (e->>1)::int NOT BETWEEN 2 AND 4096
+       OR jsonb_typeof(e->2)<>'array'
+       OR jsonb_array_length(e->2) NOT BETWEEN 2 AND 12
+       OR jsonb_array_length(e->2)>(e->>1)::int
+       OR EXISTS (SELECT FROM jsonb_array_elements(e->2) AS kk(k)
+                  WHERE jsonb_typeof(k)<>'string' OR (k#>>'{}') COLLATE "C" !~ '^[A-Za-z0-9_-]{1,96}$')
+       OR (SELECT count(DISTINCT k#>>'{}') FROM jsonb_array_elements(e->2) AS kk(k))<>jsonb_array_length(e->2)
+     END) THEN
     RETURN '{"failure":"input"}'::jsonb;
   END IF;
   -- Lock only the requesting user's demo row. A read never creates one.
@@ -95,6 +118,27 @@ BEGIN
     ) AS pairs;
   IF jsonb_array_length(merged)>4096 THEN RETURN '{"failure":"large"}'::jsonb; END IF;
   archive := jsonb_set(original,'{records}',merged);
+  IF (original ? 'multi') OR jsonb_array_length(incoming_multi)>0 THEN
+    SELECT coalesce(jsonb_agg(e ORDER BY at_ms DESC, sig COLLATE "C"),'[]'::jsonb)
+      INTO merged_multi FROM (
+        SELECT e, at_ms, sig FROM (
+          SELECT DISTINCT ON (at_ms, sig COLLATE "C") e, at_ms, sig, total_n FROM (
+            SELECT e, (e->>0)::bigint AS at_ms, (e->>1)::int AS total_n,
+              (SELECT string_agg(x, ',' ORDER BY ord)
+                 FROM jsonb_array_elements_text(e->2) WITH ORDINALITY AS t(x, ord)) AS sig
+            FROM jsonb_array_elements(coalesce(original->'multi','[]'::jsonb)||incoming_multi) z(e)
+          ) raw
+          ORDER BY at_ms DESC, sig COLLATE "C", total_n DESC
+        ) dedup
+        ORDER BY at_ms DESC, sig COLLATE "C"
+        LIMIT 64
+      ) top64;
+    IF jsonb_array_length(merged_multi)>0 THEN
+      archive := jsonb_set(archive,'{multi}',merged_multi);
+    ELSE
+      archive := archive - 'multi';
+    END IF;
+  END IF;
   FOREACH field_name IN ARRAY ARRAY['pins','effects'] LOOP
     IF NOT switches ? field_name OR switches->field_name=original->'settings'->field_name THEN CONTINUE; END IF;
     IF (CASE WHEN field_name='pins' THEN pins_clock ELSE effects_clock END)>base_revision THEN
@@ -121,4 +165,42 @@ GRANT CREATE ON SCHEMA public TO tp19_book_owner;
 GRANT EXECUTE ON FUNCTION public.tp19_book(jsonb) TO authenticated;
 ALTER FUNCTION public.tp19_book(jsonb) OWNER TO tp19_book_owner;
 REVOKE CREATE ON SCHEMA public FROM tp19_book_owner;
+
+CREATE FUNCTION public.tp25_erase()
+RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $body$
+DECLARE
+  claims jsonb := nullif(current_setting('request.jwt.claims',true),'')::jsonb;
+  subject text := claims->>'sub';
+  issuer CONSTANT text := 'https://identity.example.invalid';
+  ident text;
+  removed integer;
+BEGIN
+  IF (subject IS NOT NULL AND length(subject) BETWEEN 1 AND 256
+      AND jsonb_typeof(claims->'sub')='string' AND claims->>'role'='authenticated'
+      AND claims->>'iss' IN (issuer, issuer||'/neondb/auth')
+      AND (claims->'emailVerified'='true'::jsonb OR
+           (NOT claims ? 'emailVerified' AND claims->'email_verified'='true'::jsonb))
+      AND jsonb_typeof(claims->'iat')='number' AND jsonb_typeof(claims->'exp')='number'
+      AND (claims->>'exp')::numeric > extract(epoch from statement_timestamp())
+  ) IS NOT TRUE THEN
+    RETURN jsonb_build_object('failure','identity');
+  END IF;
+  -- Byte for byte compatible with cloud/books.js (UTF-8 issuer + NUL + sub).
+  ident := encode(sha256(convert_to(issuer,'UTF8') || decode('00','hex') || convert_to(subject,'UTF8')),'hex');
+  DELETE FROM tp_progress.books WHERE owner_hash=ident;
+  GET DIAGNOSTICS removed = ROW_COUNT;
+  RETURN jsonb_build_object('uid',ident,'erased',removed);
+END
+$body$;
+REVOKE ALL ON FUNCTION public.tp25_erase() FROM PUBLIC,anonymous,authenticated;
+CREATE ROLE tp25_erase_owner NOLOGIN NOINHERIT NOCREATEDB NOCREATEROLE;
+GRANT USAGE ON SCHEMA tp_progress TO tp25_erase_owner;
+GRANT SELECT, DELETE ON tp_progress.books TO tp25_erase_owner;
+GRANT CREATE ON SCHEMA public TO tp25_erase_owner;
+GRANT EXECUTE ON FUNCTION public.tp25_erase() TO authenticated;
+ALTER FUNCTION public.tp25_erase() OWNER TO tp25_erase_owner;
+REVOKE CREATE ON SCHEMA public FROM tp25_erase_owner;
 NOTIFY pgrst, 'reload schema';

@@ -15,7 +15,7 @@
 
 - 在「设置与账号」导出或导入进度备份。JSON 包含记录和设置，不含照片和登录凭据。妥善保存，避免公开上传。
 - 共用设备上先等到「云端已确认」，再退出登录，按需清除该站点的浏览器数据。清理前备份需要保留的游客进度。
-- 退出登录或清除本机数据不会注销账号或删除云端进度。目前没有自助注销入口，也未承诺固定的云端清理期限。如需协助，可在仓库请求私下联系，只说明请求类型，待建立私密渠道后再核验身份。不要公开邮箱、备份、验证码或存档内容。
+- 退出登录或清除本机数据不会注销账号或删除云端进度。如需停用账号，可在已登录状态的「设置与账号 → 账号管理 → 注销账号」中经两次确认并输入当前密码后**立即永久删除**云端进度、多重相遇记录、偏好设置及登录账号；本机游客存档与已下载的明信片不受影响。忘记密码时，请先退出并通过登录页「忘记密码」重置密码后再注销。如遇异常需人工协助，可在仓库请求私下联系，只说明请求类型，待建立私密渠道后再核验身份。不要公开邮箱、备份、验证码或存档内容。
 - 如发现意外暴露或账号隔离问题，请按[安全反馈说明](SECURITY.md)处理。
 
 ## English
@@ -28,6 +28,6 @@ Guest progress records, timestamps and preferences are stored in the current bro
 
 If you choose an account, Cloudflare forwards sign-in, verification and password reset requests to Neon Auth. Authentication uses the email address, password or verification code required for that action. The browser uses a session cookie and local state. The Singapore test project stores progress, timestamps, sync revisions and preferences under an account identifier. The browser may retain cached records and pending changes. Merging guest records is optional.
 
-Keep important JSON backups private. Wait for sync to finish before signing out on a shared device. Clearing browser data can erase local progress. Neither clearing data nor signing out deletes a cloud account. The beta has no self-service account deletion or fixed retention commitment. Request a private contact through the repository without posting personal information. Follow [the security guide](SECURITY.md) for suspected exposure.
+Keep important JSON backups private. Wait for sync to finish before signing out on a shared device. Clearing browser data can erase local progress. Neither clearing data nor signing out deletes a cloud account. To permanently delete your cloud account and synced progress immediately, sign in, open **Settings → Account Management → Delete Account**, complete the two-step confirmation, and enter your current password (local guest data and downloaded postcards stay intact). If you forgot your password, reset it first before deleting the account. For edge cases requiring assistance, request a private contact through the repository without posting personal information. Follow [the security guide](SECURITY.md) for suspected exposure.
 
 [Cloudflare](https://www.cloudflare.com/privacypolicy/) · [Neon](https://neon.com/privacy-policy) · [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)

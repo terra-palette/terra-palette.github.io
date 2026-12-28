@@ -35,6 +35,9 @@ node cloud/pages/test-guest.mjs
 node cloud/pages/test-reveal.mjs
 node cloud/pages/test-archive.mjs
 node cloud/pages/test-gallery.mjs
+node cloud/pages/test-erase.mjs
+node cloud/pages/test-quota.mjs
+node tools/simulate_encounters.mjs --smoke
 ```
 
 `--check` 在 `dist/pages/offline-worker/` 生成虚构示例，在 `dist/pages/offline-gallery/` 生成带立绘的离线构建。两者都使用无效测试地址。它仅供离线验证，不能上传。不要用构建结果覆盖 `docs/index.html`。本机服务使用 `docs/account.js`，线上应用使用 `cloud/pages/account.js`，共享取色、相遇、档案和明信片逻辑。Git 暂存检查与 Python 回归见 [Windows 指南](WINDOWS.md)。
@@ -61,6 +64,16 @@ node cloud/pages/test-gallery.mjs
 4. 在 **Actions → Project checks → Run workflow** 选择 `main`，勾选发布后运行。默认不勾选时只测试。`verify` 通过后才会执行 **Publish the account site**。这次操作会真的更新生产站。
 5. 检查已发布提交、网页内容、`/tp/ready`。确认线上能打开「设置与账号」、试用示例图。首次配置或变更账号接口后，使用自己的测试账号验证跨设备同步。自动检查不会读写真实存档、发送邮件或验证密码。
 6. 在 **Variables** 中将仓库变量 `TP_AUTO_DEPLOY` 设为小写 `true`。从下一次推送或合并到 `main` 起生效。推送到其他分支、拉取请求和派生仓库只运行检查。未开启时仍可从 `main` 手动发布。
+
+## 数据库迁移与注销配置（Step 23）
+
+`cloud/pages/migrate-25.sql` 是向后兼容迁移，不改动表结构：新增最小权限属主 `tp25_erase_owner` 及 `public.tp25_erase()`，并将 `public.tp19_book(jsonb)` 升级为支持多重相遇标志位与可选 `multi` 事件日志（旧版 5 键请求体响应不变）。
+
+1. 在 Neon 控制台为目标分支创建恢复点/快照。
+2. 复制 `cloud/pages/migrate-25.sql`，将其中两处 `'https://identity.example.invalid'` 替换为精确的 `TP_AUTH_ORIGIN`（仅含协议与主机名，无路径和尾斜杠）。
+3. 先在**测试分支**的 Neon SQL Editor 中整段执行，确认现有线上站点同步无异常，再在**生产分支**执行。
+4. 账号注销的 Worker 接口 `/tp/v2/erase` 会先核验密码并删除进度，再优先调用零密钥的 Better Auth `/delete-user`。若托管版 Neon Auth 返回 `404`（未启用自主删号），Worker 会自动回退到 Neon 管理 API；此时请在 Cloudflare Pages 的 **Settings → Variables and Secrets** 中添加三项加密环境变量：`NEON_API_KEY`（仅限本项目的 API Key）、`NEON_PROJECT_ID`、`NEON_BRANCH_ID`。
+5. 巡检孤立存档可使用只读脚本 `cloud/maintenance/orphans.sql`。由于迁移向后兼容，若前端发布异常只需回滚 Cloudflare Pages 部署，无需回滚数据库。
 
 ## 发布检查与回滚
 

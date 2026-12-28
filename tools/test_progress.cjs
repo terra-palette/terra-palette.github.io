@@ -12,7 +12,7 @@ assert.equal(a.record(v(),'single',110),false)
 assert.equal(a.record(v(),'walk',50),false)
 assert.equal(a.record(v('v2'),'walk',40),true)
 assert.equal(a.record(v('v1','b'),'single',40),true)
-assert.deepEqual(P.stats(a.book.records),{people:2,versions:3,high:1,walk:2})
+assert.deepEqual(P.stats(a.book.records),{people:2,versions:3,high:1,walk:2,multi:0})
 assert.deepEqual(a.book.records[0],['a','v1',50,110,7])
 a.apply([],{pins:false,effects:false})
 assert.deepEqual(fresh().book,a.book)
@@ -63,6 +63,31 @@ assert(limited.error);assert.equal(limited.book.records.length,1)
 const large=Array.from({length:1392},(_,i)=>['test_'+(i%441),'skin_'+i,10,11,1])
 const q=P.open('local',memory())
 q.restore({...P.empty('local'),records:large},false)
-assert.deepEqual(P.stats(q.book.records),{people:441,versions:1392,high:0,walk:0})
+assert.deepEqual(P.stats(q.book.records),{people:441,versions:1392,high:0,walk:0,multi:0})
 assert.equal(P.union(large,large).length,1392)
-console.log('Progress, backup validation, account/library isolation, stale replies, pending edits and quota failure OK')
+// Forward-compatible flags (9,11,13,15) and optional multi log validation/merge/pack/accept.
+const fw=P.open('demo',memory())
+const multiBook={...P.empty('demo'),
+  records:[['a','v1',10,20,9],['a','v2',10,20,11],['b','v3',10,20,13],['b','v4',10,20,15]],
+  multi:[[200,3,['v1','v2','v3']],[100,2,['v1','v2']]]}
+fw.restore(multiBook,false)
+assert.deepEqual(P.stats(fw.book.records),{people:2,versions:4,high:2,walk:2,multi:4})
+assert.deepEqual(fw.book.multi,multiBook.multi)
+fw.switchTo('u_multi')
+fw.restore(multiBook,false)
+assert.deepEqual(fw.pack().multi,multiBook.multi)
+const sentMulti=fw.pack()
+assert(fw.accept(sentMulti,{uid:'u_multi',rev:1,book:{...multiBook,multi:[...multiBook.multi,[300,4,['v1','v2','v3','v4']]]}}))
+assert(!fw.pending)
+assert.equal(fw.book.multi.length,3)
+assert.equal(fw.book.multi[0][0],300)
+const cap65=Array.from({length:65},(_,i)=>[1000+i,2,['v1','v2']])
+assert.equal(P.mergeMulti(cap65,cap65).length,64)
+assert.equal(P.mergeMulti(cap65,[])[0][0],1064)
+for(const badMulti of ['no',[[0,2,['a','b']]],[[10,1,['a','b']]],[[10,2,['a']]],[[10,2,['a','b','c']]],[[10,2,['a','a']]],cap65]){
+  assert.throws(()=>P.validate({...P.empty('demo'),multi:badMulti},'demo'))
+}
+for(const badFlag of [0,2,6,8,10,12,14,16]){
+  assert.throws(()=>P.validate({...P.empty('demo'),records:[['a','b',1,2,badFlag]]},'demo'))
+}
+console.log('Progress, backup validation, forward-compatible flags/multi, account/library isolation, stale replies, pending edits and quota failure OK')
