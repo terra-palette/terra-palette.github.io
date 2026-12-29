@@ -134,7 +134,8 @@ def check():
         problems.append("Tracked file covered by ignore rules: " + name)
     if problems:
         raise ValueError("\n".join(problems))
-    print(f"PASS | {len(paths)} indexed files | 1,833 illustrated assets + demo fixture | ignore rules OK")
+    assets = sum(1 for rel in listed if rel.startswith(("art/", "faces/")))
+    print(f"PASS | {len(paths)} indexed files | {assets:,} illustrated assets + demo fixture | ignore rules OK")
     print("Review git diff --cached --stat too. This check does not inspect past commits.")
 
 

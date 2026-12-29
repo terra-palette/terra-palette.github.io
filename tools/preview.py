@@ -79,7 +79,9 @@ def load_catalog(path):
             skin["hasArt"] = register("art", skin["key"])
     info = {k: data[k] for k in ("version", "updatedAt") if isinstance(data.get(k), str)}
     if bundled:
-        info.update(collection="arknights", version="2026.12.14", updatedAt="2026-12-14")
+        info.setdefault("version", "2026.12.14")
+        info.setdefault("updatedAt", "2026-12-14")
+        info["collection"] = "arknights"
     script = "const LOCAL_MODE = true\nconst FEATURED = " + json.dumps(data.get("featured", []))
     script += "\nconst ARCHIVE_INFO = " + json.dumps(info)
     script += "\nconst OPERATORS = " + json.dumps(entries, separators=(",", ":")) + "\n"

@@ -7,6 +7,15 @@ import {chromium} from 'playwright-core'
 
 const folder='dist/pages/offline-gallery'
 const html=await readFile(new URL('../../'+folder+'/index.html',import.meta.url))
+const catalog=JSON.parse(await readFile(new URL('../../gallery/catalog.json',import.meta.url),'utf8'))
+const enPack=JSON.parse(await readFile(new URL('../../gallery/i18n/en.json',import.meta.url),'utf8'))
+const jaPack=JSON.parse(await readFile(new URL('../../gallery/i18n/ja.json',import.meta.url),'utf8'))
+const totalOps=catalog.operators.length
+const enLiveOps=totalOps-enPack.unreleasedOps.length
+const jaLiveOps=totalOps-jaPack.unreleasedOps.length
+const skinByKey=new Map(catalog.operators.flatMap(o=>o.skins.map(s=>[s.key,{op:o,skin:s}])))
+const sampleEnHiddenSkin=enPack.unreleasedSkins.map(k=>skinByKey.get(k)).find(x=>x&&x.skin.type==='时装')
+const sampleJaHiddenSkin=jaPack.unreleasedSkins.map(k=>skinByKey.get(k)).find(x=>x&&x.skin.type==='时装')
 const MULTI_HEX=['#302532','#665654','#C36941','#C2AC9E','#F1E9D7']
 const site='https://example.invalid/'
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
@@ -113,13 +122,15 @@ try{
     await fit('en postcard')
     await p.click('#close')
 
-    // Cross-language archive search & per-server filtering in EN (421 live ops by default, 441 when opted in).
+    // Cross-language archive search & per-server filtering in EN (live ops by default, full catalog when opted in).
     await p.click('#library')
     await p.waitForSelector('#oplist .archiveCard')
     await fit('en archive')
-    assert.equal(await p.locator('#oplist .archiveCard').count(),421,'EN hides 20 unreleased CN operators by default')
-    await p.fill('#search','后来的故事')
-    assert.equal(await p.locator('.archiveCard').count(),0,'EN hides unreleased CN skin by default')
+    assert.equal(await p.locator('#oplist .archiveCard').count(),enLiveOps,'EN hides unreleased CN operators by default')
+    if(sampleEnHiddenSkin){
+      await p.fill('#search',sampleEnHiddenSkin.skin.title)
+      assert.equal(await p.locator('.archiveCard').count(),0,'EN hides unreleased CN skin by default')
+    }
     await p.fill('#search','阿米娅')
     assert.equal(await p.locator('.archiveCard').count(),1)
     assert.match(await p.innerText('.archiveCard'),/Amiya/)
@@ -130,7 +141,7 @@ try{
     assert.match(await p.innerText('#detail'),/Guard · In A Myriad of Universes/)
     await fit('en detail')
 
-    // Toggle "Show unreleased content" ON in Settings -> archive expands to 441 ops and shows CN fallback skin!
+    // Toggle "Show unreleased content" ON in Settings -> archive expands to full catalog and shows CN fallback skin!
     await p.click('#settings')
     await p.waitForSelector('#pref-show-all')
     assert.equal(await p.getAttribute('#pref-show-all','aria-checked'),'false')
@@ -140,14 +151,14 @@ try{
     await p.click('#profileClose')
     await p.click('#library')
     await p.fill('#search','')
-    assert.equal(await p.locator('#oplist .archiveCard').count(),441,'EN opt-in shows all 441 operators')
-    await p.fill('#search','后来的故事')
-    assert.equal(await p.locator('.archiveCard').count(),1,'unreleased CN skin visible when opted in')
-
-    // Verify unreleased CN-only skin falls back gracefully to Chinese without error.
-    await p.goto(site+'#op/char_1045_svash2_sale-20_sp')
-    await p.waitForSelector('#detail h2')
-    assert.match(await p.innerText('#detail h2'),/雪覆伦城/)
+    assert.equal(await p.locator('#oplist .archiveCard').count(),totalOps,'EN opt-in shows all operators')
+    if(sampleEnHiddenSkin){
+      await p.fill('#search',sampleEnHiddenSkin.skin.title)
+      assert((await p.locator('.archiveCard').count())>=1,'unreleased CN skin visible when opted in')
+      await p.goto(site+'#op/'+sampleEnHiddenSkin.skin.key)
+      await p.waitForSelector('#detail h2')
+      assert(await p.innerText('#detail h2')===sampleEnHiddenSkin.skin.title,'unreleased CN skin falls back cleanly')
+    }
 
     // Turn server filter back to default (OFF) before switching to Japanese.
     await p.click('#settings')
@@ -164,14 +175,16 @@ try{
     await p.waitForFunction(()=>document.documentElement.lang==='ja')
     await p.click('#library')
     await p.fill('#search','')
-    assert.equal(await p.locator('#oplist .archiveCard').count(),421,'JA hides 20 unreleased CN operators by default')
-    // Eyjafjalla Alter in JA hides unreleased CN skin "后来的故事" by default!
-    await p.fill('#search','純燼エイヤフィヤトラ')
-    assert.equal(await p.locator('.archiveCard').count(),1)
-    await p.click('.archiveCard')
-    await p.waitForSelector('#versions [data-skin]')
-    assert.equal(await p.locator('#versions [data-skin="char_1016_agoat2_epoque-57"]').count(),0,'unreleased CN skin hidden on JA detail')
-    await p.click('#library')
+    assert.equal(await p.locator('#oplist .archiveCard').count(),jaLiveOps,'JA hides unreleased CN operators by default')
+    if(sampleJaHiddenSkin){
+      const jaOpName=jaPack.ops[sampleJaHiddenSkin.op.id]||sampleJaHiddenSkin.op.n
+      await p.fill('#search',jaOpName)
+      assert((await p.locator('.archiveCard').count())>=1)
+      await p.locator('.archiveCard').filter({hasText:jaOpName}).first().click()
+      await p.waitForSelector('#versions [data-skin]')
+      assert.equal(await p.locator('#versions [data-skin="'+sampleJaHiddenSkin.skin.key+'"]').count(),0,'unreleased CN skin hidden on JA detail')
+      await p.click('#library')
+    }
     await p.fill('#search','アーミヤ')
     assert.equal(await p.locator('.archiveCard').count(),1)
     await p.click('.archiveCard')

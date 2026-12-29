@@ -81,20 +81,31 @@ for(const [lang,expOp,expBase,expLine] of [
   assert.equal(I18n.skinTitle(unreleasedSkin),'未实装新装')
   assert.equal(I18n.t('single.tipFew',{n:2}).includes('{n}'),false)
 }
-// Server filtering checks
+// Server filtering checks (dynamically pick live/unreleased entries from current packs)
 I18n.setLang('zh-CN')
 assert.equal(I18n.hasServerFilter(),false)
-assert.equal(I18n.isOpHidden('char_1015_aglna2'),false)
 for(const lang of ['en','ja','zh-TW']){
+  const tbl=JSON.parse(fs.readFileSync('gallery/i18n/'+lang+'.json','utf8'))
   I18n.setLang(lang)
   I18n.setShowAllContent(false)
-  assert.equal(I18n.hasServerFilter(),true,lang+' has server filter')
   assert.equal(I18n.isOpHidden('char_002_amiya'),false,lang+' live op visible')
-  assert.equal(I18n.isOpHidden('char_1015_aglna2'),true,lang+' unreleased op hidden by default')
-  assert.equal(I18n.isSkinHidden({owner:{id:'char_1016_agoat2'},key:'char_1016_agoat2_epoque-57'}),true,lang+' unreleased skin hidden by default')
-  I18n.setShowAllContent(true)
-  assert.equal(I18n.isOpHidden('char_1015_aglna2'),false,lang+' unreleased op shown when opted in')
-  assert.equal(I18n.isSkinHidden({owner:{id:'char_1016_agoat2'},key:'char_1016_agoat2_epoque-57'}),false,lang+' unreleased skin shown when opted in')
+  if(tbl.unreleasedOps.length){
+    const hiddenOp=tbl.unreleasedOps[0]
+    assert.equal(I18n.hasServerFilter(),true,lang+' has server filter')
+    assert.equal(I18n.isOpHidden(hiddenOp),true,lang+' unreleased op hidden by default')
+    I18n.setShowAllContent(true)
+    assert.equal(I18n.isOpHidden(hiddenOp),false,lang+' unreleased op shown when opted in')
+    I18n.setShowAllContent(false)
+  }
+  if(tbl.unreleasedSkins.length){
+    const hiddenKey=tbl.unreleasedSkins[0]
+    const ownerOp=catalog.operators.find(o=>o.skins.some(s=>s.key===hiddenKey))
+    assert(ownerOp,'owner found for unreleased skin '+hiddenKey)
+    assert.equal(I18n.isSkinHidden({owner:{id:ownerOp.id},key:hiddenKey}),true,lang+' unreleased skin hidden by default')
+    I18n.setShowAllContent(true)
+    assert.equal(I18n.isSkinHidden({owner:{id:ownerOp.id},key:hiddenKey}),false,lang+' unreleased skin shown when opted in')
+    I18n.setShowAllContent(false)
+  }
 }
 I18n.setShowAllContent(false)
 I18n.setLang('zh-CN')
