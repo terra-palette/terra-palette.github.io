@@ -2,6 +2,13 @@
 
 ## 未发布
 
+### 四语界面切换、按需干员译名表与双语 README 展示图（Step 25）
+
+- 新增 **简体中文（`zh-CN`）/ 繁體中文（`zh-TW`）/ English（`en`）/ 日本語（`ja`）** 四语实时切换（`docs/i18n.js`），首次访问自动识别浏览器语言，并可在顶栏语言切换器或「设置与账号」中随时切换，偏好存本机 `localStorage['terra.lang.v1']`，无需数据库迁移且不改动云端/本机存档结构，切换时完整保留当前上传照片与寻访相册。
+- 新增 `tools/sync_i18n_names.py` 与按需加载译名表 `gallery/i18n/{en,ja,zh-TW}.json`（同步自固定提交的 `ArknightsAssets/ArknightsGamedata@e8da5de2b453`，单文件仅 32–46 KB）；简体中文零额外请求，切换外语/繁中后单次按需拉取并内存缓存，未在国际服/日服/繁中服实装的新干员或新时装自动平滑回退显示原名。
+- 干员色库支持跨语言混搜（同时匹配简中、英文代号、当前语言干员/时装译名与档案编号）；单图、五色寻访与多人明信片均随当前语言输出标题、档位、字体栈、署名与版权声明。
+- 新增 `tools/capture_readme_screens.mjs`，分离并同步更新中/英两份 GitHub README 展示图（`README.md` 使用 `guide/screens/gallery-*.jpg`，`README.en.md` 使用 `guide/screens/en/gallery-*.jpg`），并新增 `tools/test_i18n.cjs` 与 `cloud/pages/test-i18n.mjs` 纳入 CI 自动验证。
+
 ### 视觉居中、斜切分格与色系一致性（Step 24C）
 
 - 多重相遇总览改为独立分格画廊（2–3 人斜切竖条、4 人 2×2、5 人上 2 下 3 交错，点击分格直达单人相遇卡），彻底消除精一/精二比例悬殊与立绘互相遮挡。

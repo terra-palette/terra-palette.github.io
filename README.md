@@ -8,13 +8,13 @@
 
 傍晚的沿海列车，最像哪位干员的哪套配色？也可以反过来，带着喜欢的五种颜色出门，用五张照片把它们找回来。
 
-泰拉拾色是玩家制作的《明日方舟》非官方摄影配色工具。用照片寻找配色相近的干员，或把喜欢的五种颜色拍成一张明信片。当前版本收录 **441 位干员、1,392 张立绘和 441 张头像**。
+泰拉拾色是玩家制作的《明日方舟》非官方摄影配色工具。用照片寻找配色相近的干员，或把喜欢的五种颜色拍成一张明信片。当前版本收录 **441 位干员、1,392 张立绘和 441 张头像**，支持 **简体中文 / 繁體中文 / English / 日本語** 四语实时切换（可在顶栏语言按钮或「设置与账号」中随时切换，英文、日文与繁中干员/时装译名按需加载，未在对应服务器实装的新时装自动平滑回退显示中文）。
 
 > 非官方 · 非商业。游戏美术 © 上海鹰角网络科技有限公司及相关权利人。[素材来源与版权](gallery/README.md) · [逐图画师署名](gallery/ILLUSTRATORS.md)
 
-![拾色相遇将沿海列车的落日色彩与诗怀雅「富贵荣华」的立绘配色进行对比](guide/screens/gallery-match.jpg)
+![拾色相遇将沿海列车的落日色彩与薄绿「月宵」的立绘配色进行对比](guide/screens/gallery-match.jpg)
 
-*「落日 · 沿海列车」与诗怀雅「富贵荣华」的配色。立绘画师为下野宏铭。*
+*「落日 · 沿海列车」与薄绿「月宵」的配色。立绘画师为ヌードル。*
 
 ## 用示例图做一张明信片
 
@@ -103,7 +103,7 @@ macOS 或 Linux 使用 `python3 tools/preview.py --gallery`。浏览器会打开
 泰拉拾色是免费的非商业同人项目，与《明日方舟》官方无隶属或合作关系。© 上海鹰角网络科技有限公司及相关权利人。游戏角色、美术、名称和标识等权利归各自权利人所有，联动内容另涉相应权利人。照片权利归拍摄者或相应权利人。
 
 - 立绘和头像取自第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin` 与 `avatar`。仓库内的 WebP 预览立绘最长边 720 像素，头像最长边 128 像素。在线放大查看时，网站按需从[固定版本的图源](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin)获取对应 PNG。每套版本的画师见[逐图署名表](gallery/ILLUSTRATORS.md)。
-- 干员、时装、职业和画师资料参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)。五色和权重由本项目从对应立绘中采样计算。详见[来源、版本及处理方法](gallery/README.md)和[文件清单](gallery/files.json)。
+- 干员、时装、职业和画师资料参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)，英/日/繁中按需译名表同步自固定版本的 [ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata)。五色和权重由本项目从对应立绘中采样计算。详见[来源、版本及处理方法](gallery/README.md)和[文件清单](gallery/files.json)。
 - 公开仓库、署名和来源链接不授予游戏素材使用权。程序尚未选定开源许可证，任何代码许可均不包含第三方美术。请勿未经许可商用、提取或再分发。分享明信片前请核对相关权限并保留画师及版权信息。
 
 [原作官网](https://ak.hypergryph.com/) · [署名与使用边界](guide/ATTRIBUTION.md) · [许可说明](guide/LICENSE.md) · [版权反馈](https://github.com/terra-palette/terra-palette.github.io/issues)

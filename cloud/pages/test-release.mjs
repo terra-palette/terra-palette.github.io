@@ -16,7 +16,7 @@ const digest=createHash('sha256').update(page).digest('hex')
 try{
   // Fresh, explicit inputs only. Do not use the real deployment folder, origins or credentials.
   for(const name of [
-    ...['preview.html','logo.svg','style.css','account.css','reveal.css','colors.js','encounter.js',
+    ...['preview.html','logo.svg','style.css','account.css','reveal.css','i18n.js','colors.js','encounter.js',
       'catalog.js','emblems.js','progress.js','app.js','reveal.js','poster.js'].map(p=>'docs/'+p),
     ...['dusk','bloom','bay','metro','forest'].map(p=>'docs/examples/'+p+'.svg'),
     ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
@@ -39,7 +39,15 @@ try{
   writeFileSync(unexpected,'unlisted')
   assert.throws(()=>inspect(dir,offline),/gallery/)
   unlinkSync(unexpected)
-  pass('corrupt images and unlisted files rejected')
+  const badI18n=join(dir,'i18n','en.json'), savedI18n=readFileSync(badI18n)
+  writeFileSync(badI18n,'{"lang":"en","ops":{},"skins":{}}')
+  assert.throws(()=>inspect(dir,offline),/gallery/)
+  writeFileSync(badI18n,savedI18n)
+  const extraI18n=join(dir,'i18n','extra.json')
+  writeFileSync(extraI18n,'{}')
+  assert.throws(()=>inspect(dir,offline),/gallery/)
+  unlinkSync(extraI18n)
+  pass('corrupt images, tampered i18n tables and unlisted files rejected')
   for(const t of ['',nodeEnv.TP_AUTH_ORIGIN+'/',nodeEnv.TP_AUTH_ORIGIN+'?private=redaction-sentinel','https://example.invalid']){
     const result=run({TP_AUTH_ORIGIN:t})
     assert.notEqual(result.status,0)

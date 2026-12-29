@@ -8,6 +8,8 @@ assert.match(base,/^http:\/\/127\.0\.0\.1:[0-9]+$/)
 const password=randomBytes(24).toString('hex')
 const library={id:'demo_01'},skin={owner:library,key:'demo_01_1',title:'test',n:'test'}
 const Progress=require('../docs/progress.js')
+const I18n=require('../docs/i18n.js')
+I18n.setLang('zh-CN')
 function client(){
   const items=new Map(),win={},net={offline:false,cookie:'',pending:0},nodes={},calls=[],timers=new Map()
   const store={getItem:k=>items.get(k)??null,setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)}
@@ -18,7 +20,7 @@ function client(){
       close(){this.open=false;this.onclose?.()},closest(){return this}}
   }
   const click=id=>id==='settings'?$(id).onclick():$('profilePanel').onclick({target:$(id)})
-  const context=vm.createContext({Progress,LOCAL_MODE:false,$,edition:'demo',data:[library],variants:[skin],
+  const context=vm.createContext({Progress,I18n,LOCAL_MODE:false,$,edition:'demo',data:[library],variants:[skin],
     byKey:new Map([[skin.key,skin]]),esc:x=>x,location:{hostname:'127.0.0.1',reload(){}},
     window:{localStorage:store,addEventListener:(k,f)=>win[k]=f},document:{documentElement:{dataset:{accounts:'on'}},addEventListener(){}},
     setTimeout:(f,d)=>{timers.set(++seq,{f,d});return seq},clearTimeout:t=>timers.delete(t),setInterval(){},AbortController,

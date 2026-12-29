@@ -51,7 +51,7 @@
 #profilePanel .eraseWarn b{display:block;color:#ffb4b8;margin-bottom:6px;font-size:.9rem}
 #profilePanel .eraseWarn p{margin:5px 0;color:#e4d6d9}
 #profilePanel .eraseNote{color:#ffd6a2;background:#413327;padding:8px 12px}
-@media(min-width:826px) and (max-width:1160px){.navright{gap:6px}.navright button span{display:none}#about,#settings{width:38px}.brand{font-size:1.12rem}.brand img{width:34px}.brand small{font-size:.69rem}nav{gap:4px}nav button{padding:0 11px}}
+@media(min-width:826px) and (max-width:1160px){.navright{gap:6px}.navright>button span{display:none}#about,#settings{width:38px}.brand{font-size:1.12rem}.brand img{width:34px}.brand small{font-size:.69rem}nav{gap:4px}nav button{padding:0 11px}}
 @media(max-width:825px){
  .navright{position:static}
  header:has(#guestHint:not([hidden])){padding-bottom:42px}

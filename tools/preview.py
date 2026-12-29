@@ -93,6 +93,12 @@ def make_server(port, path=None):
              and WEB in f.resolve().parents}
     files["/"] = files["/index.html"] = files.pop("/preview.html")
     files.update(images)
+    i18n_dir = ROOT / "gallery/i18n"
+    if path is not None and i18n_dir.is_dir():
+        for lang in ("en", "ja", "zh-TW"):
+            f = i18n_dir / f"{lang}.json"
+            if f.is_file() and f.resolve() == i18n_dir.resolve() / f"{lang}.json":
+                files[f"/i18n/{lang}.json"] = f
 
     class Handler(SimpleHTTPRequestHandler):
         def send_head(self):
@@ -114,6 +120,7 @@ def make_server(port, path=None):
                     return
                 mime = {".js": "text/javascript", ".svg": "image/svg+xml",
                         ".webp": "image/webp", ".css": "text/css",
+                        ".json": "application/json; charset=utf-8",
                         ".html": "text/html; charset=utf-8"}[item.suffix]
             else:
                 self.send_error(404)

@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { extname } from 'node:path'
 
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
-const files=new Set(('index.html style.css logo.svg catalog.js colors.js encounter.js emblems.js '+
+const files=new Set(('index.html style.css logo.svg i18n.js catalog.js colors.js encounter.js emblems.js '+
   'progress.js account.js account.css reveal.css reveal.js app.js poster.js').split(' '))
 for(const name of ['bay','bloom','dusk','forest','metro'])files.add('examples/'+name+'.svg')
 

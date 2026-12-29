@@ -51,6 +51,42 @@ function catalog() {
     'const OPERATORS = '+JSON.stringify(db.operators)].join('\n')+'\n'
 }
 const folders = ['art','faces']
+const i18nFiles = ['en.json','ja.json','zh-TW.json']
+const allFolders = ['art','faces','i18n']
+function i18nBytes(root, name) {
+  const path = join(root, 'i18n', name)
+  assert(fs.lstatSync(path).isFile(), invalid('i18n/' + name))
+  const data = fs.readFileSync(path)
+  assert(data.length > 0 && data.length <= 256 * 1024, invalid('i18n/' + name))
+  const parsed = JSON.parse(data.toString('utf8'))
+  assert(parsed && parsed.lang === name.slice(0, -5) && parsed.ops && parsed.skins, invalid('i18n/' + name))
+  return data
+}
+function copyI18n(dest) {
+  const to = join(dest, 'i18n')
+  if (!fs.existsSync(to)) fs.mkdirSync(to)
+  assert(fs.lstatSync(to).isDirectory(), invalid('i18n'))
+  const allowed = new Set(i18nFiles)
+  for (const file of fs.readdirSync(to)) {
+    assert(allowed.has(file) && fs.lstatSync(join(to, file)).isFile(), invalid('i18n/' + file))
+  }
+  for (const name of i18nFiles) {
+    const data = i18nBytes(source, name)
+    fs.writeFileSync(join(to, name), data)
+  }
+}
+function verifyI18n(root, refRoot) {
+  const dir = join(root, 'i18n')
+  assert(fs.lstatSync(dir).isDirectory(), invalid('i18n'))
+  assert.deepEqual(fs.readdirSync(dir).sort(), i18nFiles.slice().sort(), invalid('i18n'))
+  for (const name of i18nFiles) {
+    const data = i18nBytes(root, name)
+    if (refRoot) {
+      const expected = i18nBytes(refRoot, name)
+      assert(data.equals(expected), invalid('i18n/' + name))
+    }
+  }
+}
 function images(root, copyTo) {
   const specs = inventory()
   for (const folder of folders) {
@@ -82,4 +118,4 @@ function hdKeys(){
   assert(keys.length===1392&&keys.every(k=>/^char_[A-Za-z0-9_-]+$/.test(k)))
   return keys
 }
-module.exports = {catalog, folders, images, hdKeys, copyTo: dest=>images(source,dest)}
+module.exports = {catalog, folders, allFolders, i18nFiles, images, copyI18n, verifyI18n, hdKeys, copyTo: dest=>images(source,dest)}

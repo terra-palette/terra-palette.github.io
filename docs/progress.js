@@ -6,7 +6,8 @@ const Progress=(()=>{
   const validFlag=f=>Number.isInteger(f)&&f>=1&&f<=15&&!((f&10)&&!(f&1))
   const shape=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&
     Object.keys(x).length===fields.length&&fields.every(k=>Object.prototype.hasOwnProperty.call(x,k))
-  function requireValue(valid){if(!valid)throw Error('文件格式、字段或版本不受支持，进度未改动。')}
+  const tr=(k,fb)=>typeof I18n!=='undefined'?I18n.t(k):fb
+  function requireValue(valid){if(!valid)throw Error(tr('prog.unsupported','文件格式、字段或版本不受支持，进度未改动。'))}
   function empty(library){return {format:'terra-progress-1',library,records:[],settings:{effects:true,pins:true}}}
   function validateMulti(list){
     requireValue(Array.isArray(list)&&list.length<=maxMulti)
@@ -30,7 +31,7 @@ const Progress=(()=>{
     requireValue(['format','library','records','settings'].every(k=>keys.includes(k))&&
       keys.every(k=>['format','library','records','settings','multi'].includes(k))&&
       x.format==='terra-progress-1')
-    if(x.library!==library)throw Error('这份备份属于另一套色库，请在对应色库中导入。')
+    if(x.library!==library)throw Error(tr('prog.wrongLibrary','这份备份属于另一套色库，请在对应色库中导入。'))
     requireValue(['demo','local'].includes(library)&&shape(x.settings,names)&&names.every(k=>typeof x.settings[k]==='boolean'))
     requireValue(Array.isArray(x.records)&&x.records.length<=max)
     const used=new Set()
@@ -52,7 +53,7 @@ const Progress=(()=>{
       const old=m.get(rid(r))
       m.set(rid(r),old?[r[0],r[1],Math.min(old[2],r[2]),Math.max(old[3],r[3]),old[4]|r[4]]:r.slice())
     }
-    if(m.size>max)throw Error('合并超出存档容量。请先分别导出备份。')
+    if(m.size>max)throw Error(tr('prog.overflow','合并超出存档容量。请先分别导出备份。'))
     return [...m.values()].sort((a,b)=>rid(a)<rid(b)?-1:1)
   }
   function mergeMulti(a=[],b=[]){
@@ -82,7 +83,7 @@ const Progress=(()=>{
     let uid='guest',state,fault='',readOnly=false
     function initial(){return {book:empty(library),dirty:{},rev:0,pending:false}}
     function read(user){
-      if(!storage)throw Error('浏览器存储不可用')
+      if(!storage)throw Error(tr('prog.noStorage','浏览器存储不可用'))
       const raw=storage.getItem(prefix+user)
       if(raw===null)return initial()
       const x=JSON.parse(raw)
@@ -96,18 +97,18 @@ const Progress=(()=>{
       uid=user;fault='';readOnly=false
       try{state=read(uid)}catch{
         readOnly=true;state=initial()
-        fault=storage?'原存档无法读取，已保护原文件。本次进度请导出备份。':'存储不可用，本次进度请导出备份。'
+        fault=storage?tr('prog.unreadable','原存档无法读取，已保护原文件。本次进度请导出备份。'):tr('prog.storageUnavailable','存储不可用，本次进度请导出备份。')
       }
     }
     function save(){
       if(!readOnly)try{storage.setItem(prefix+uid,JSON.stringify(state));fault=''}
-      catch{fault='本机保存失败，请在关闭前导出备份。'}
+      catch{fault=tr('prog.saveFailed','本机保存失败，请在关闭前导出备份。')}
       notify?.()
     }
     function absorb(){
       if(readOnly||fault)return
       let other
-      try{other=read(uid)}catch{readOnly=true;fault='无法读取存档，已暂停写入。';return}
+      try{other=read(uid)}catch{readOnly=true;fault=tr('prog.readPaused','无法读取存档，已暂停写入。');return}
       if(other.rev<state.rev)return
       const records=union(other.book.records,state.book.records)
       const events=mergeMulti(other.book.multi,state.book.multi)
@@ -131,7 +132,7 @@ const Progress=(()=>{
       absorb()
       const fresh=!state.book.records.some(r=>r[0]===v.owner.id&&r[1]===v.key)
       const bit=bits[method]
-      if(!bit)throw Error('未知相遇类型')
+      if(!bit)throw Error(tr('prog.unknownType','未知相遇类型'))
       apply([[v.owner.id,v.key,at,at,bit]])
       return fresh
     }
@@ -140,7 +141,7 @@ const Progress=(()=>{
       const fresh=items.map(({v})=>!state.book.records.some(r=>r[0]===v.owner.id&&r[1]===v.key))
       const rows=items.map(({v,method})=>{
         const bit=bits[method]
-        if(!bit)throw Error('未知相遇类型')
+        if(!bit)throw Error(tr('prog.unknownType','未知相遇类型'))
         return [v.owner.id,v.key,at,at,bit]
       })
       const events=multiEvent?validateMulti([multiEvent]):[]

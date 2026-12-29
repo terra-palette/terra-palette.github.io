@@ -56,6 +56,9 @@ palettes.js
 !/guide/screens/gallery-match.jpg
 !/guide/screens/gallery-palette.jpg
 !/guide/screens/gallery-walk.jpg
+!/guide/screens/en/gallery-match.jpg
+!/guide/screens/en/gallery-palette.jpg
+!/guide/screens/en/gallery-walk.jpg
 
 # Secrets, hosting and machine-local files
 .env

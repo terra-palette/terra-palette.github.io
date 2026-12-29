@@ -123,8 +123,10 @@ const Reveal=(()=>{
   function show(v,method){
     const multi=method==='walk'
     const {c,color}=signalColor(v)
-    const grade=multi?'五色共鸣':method==='high'?'高度契合':'配色契合'
-    const art=v.hasArt?`<img class="arrival-art" alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(c)
+    const grade=multi?T('walk.statusResonant'):method==='high'?T('single.labelHigh'):T('single.labelMet')
+    const nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
+    const long=I18n.lang==='en'?nm.length>11:nm.length>5
+    const art=v.hasArt?`<img class="arrival-art" alt="${esc(nm+' · '+st)}" src="${artUrl(v)}">`:crane(c)
     box.classList.remove('multi')
     box.style.setProperty('--signal',color)
     box.innerHTML=`<div class="arrival-frame">
@@ -135,20 +137,20 @@ const Reveal=(()=>{
         <div class="arrival-credit">${credit(v)}</div>
       </div>
       <div class="arrival-sheet">
-        <div class="arrival-kicker"><i></i>首次相遇<span lang="en">FIRST CONTACT</span></div>
-        <h2 id="arrivalTitle" tabindex="-1" autofocus class="${v.n.length>5?'long':''}"><b>${esc(v.n)}</b> <span>回应了</span></h2>
-        <div class="arrival-callsign">${esc(v.en)}<span>/</span>${esc(v.no)}</div>
+        <div class="arrival-kicker"><i></i>${esc(T('reveal.firstKicker'))}${I18n.lang==='en'?'':'<span lang="en">FIRST CONTACT</span>'}</div>
+        <h2 id="arrivalTitle" tabindex="-1" autofocus class="${long?'long':''}"><b>${esc(nm)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
+        <div class="arrival-callsign">${esc(sub)}<span>/</span>${esc(v.no)}</div>
         <div class="arrival-meta" id="arrivalMeta">
-          <strong>${esc(v.job)}<i>/</i>${esc(v.title)}</strong>
-          <span>${grade}</span>
+          <strong>${esc(jobLabel(v.job))}<i>/</i>${esc(st)}</strong>
+          <span>${esc(grade)}</span>
         </div>
         <div class="arrival-palette" aria-hidden="true">${v.p.map((t,i)=>`<i style="--delay:${i*70}ms;background:${t.hex}"></i>`).join('')}</div>
         <div class="arrival-actions">
-          <button type="button" id="arrivalPoster">${icon('card')}${multi?'生成五色明信片':'生成明信片'}</button>
-          <button type="button" id="arrivalContinue">查看结果</button>
+          <button type="button" id="arrivalPoster">${icon('card')}${esc(multi?T('reveal.posterWalk'):T('reveal.posterSingle'))}</button>
+          <button type="button" id="arrivalContinue">${esc(T('reveal.viewResult'))}</button>
         </div>
       </div>
-      <button type="button" id="arrivalClose" aria-label="关闭相遇演出">${icon('close')}</button>
+      <button type="button" id="arrivalClose" aria-label="${esc(T('reveal.closeAria'))}">${icon('close')}</button>
     </div>`
     $('arrivalClose').onclick=clear
     $('arrivalContinue').onclick=()=>{
@@ -167,18 +169,18 @@ const Reveal=(()=>{
     const shown=members.slice(0,5)
     const isStrip=shown.length<=3
     const cells=shown.map((m,i)=>{
-      const v=m.r.op,isLead=i===0
+      const v=m.r.op,isLead=i===0,nm=opLabel(v),st=skinLabel(v)
       const sorted=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
-      const media=v.hasArt?`<img alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sorted)
+      const media=v.hasArt?`<img alt="${esc(nm+' · '+st)}" src="${artUrl(v)}">`:crane(sorted)
       const sw=v.p.map(t=>`<i style="background:${t.hex}"></i>`).join('')
-      return `<button type="button" class="sa-cell${isLead?' is-lead':''}${v.hasArt?'':' is-emblem'}" data-jump="${i+1}" data-cell-idx="${i}" style="--glow:${v.tint}" aria-label="查看 ${esc(v.n)} · ${esc(v.title)}">
+      return `<button type="button" class="sa-cell${isLead?' is-lead':''}${v.hasArt?'':' is-emblem'}" data-jump="${i+1}" data-cell-idx="${i}" style="--glow:${v.tint}" aria-label="${esc(T('reveal.cellAria',{name:nm,title:st}))}">
         <span class="sa-bg" aria-hidden="true"></span>
         <span class="sa-art">${media}</span>
         <span class="sa-grad" aria-hidden="true"></span>
         <span class="sa-meta">
-          <span class="sa-badge">${isLead?'最佳匹配':'共同相遇'}</span>
-          <b>${esc(v.n)}</b>
-          <small>${esc(v.title)}</small>
+          <span class="sa-badge">${esc(isLead?T('single.tagBest'):T('single.tagCo'))}</span>
+          <b>${esc(nm)}</b>
+          <small>${esc(st)}</small>
           <span class="sa-bar" aria-hidden="true">${sw}</span>
         </span>
       </button>`
@@ -186,15 +188,16 @@ const Reveal=(()=>{
     const newCount=fresh.filter(Boolean).length
     const roster=members.map((m,i)=>{
       const v=m.r.op
-      return `<button type="button" class="multi-chip${fresh[i]?' is-new':''}" data-jump="${i+1}"><b>${esc(v.n)}</b><small>${fresh[i]?'首次':'已收录'}</small></button>`
+      return `<button type="button" class="multi-chip${fresh[i]?' is-new':''}" data-jump="${i+1}"><b>${esc(opLabel(v))}</b><small>${esc(fresh[i]?T('reveal.chipNew'):T('reveal.chipSeen'))}</small></button>`
     }).join('')
     const singleSlides=members.map((m,i)=>{
-      const v=m.r.op,sc=signalColor(v)
-      const grade=m.grade==='high'?'高度契合':'配色契合'
-      const kicker=fresh[i]?'首次相遇':'记录更新'
+      const v=m.r.op,sc=signalColor(v),nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
+      const long=I18n.lang==='en'?nm.length>11:nm.length>5
+      const grade=m.grade==='high'?T('single.labelHigh'):T('single.labelMet')
+      const kicker=fresh[i]?T('reveal.firstKicker'):T('reveal.updatedKicker')
       const kickerEn=fresh[i]?'FIRST CONTACT':'RECORD UPDATED'
-      const art=v.hasArt?`<img class="arrival-art" data-single-idx="${i}" ${i>1?'loading="lazy"':''} decoding="async" alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sc.c)
-      return `<article class="reveal-slide" data-slide="${i+1}" aria-label="${esc(v.n)} · ${esc(v.title)}">
+      const art=v.hasArt?`<img class="arrival-art" data-single-idx="${i}" ${i>1?'loading="lazy"':''} decoding="async" alt="${esc(nm+' · '+st)}" src="${artUrl(v)}">`:crane(sc.c)
+      return `<article class="reveal-slide" data-slide="${i+1}" aria-label="${esc(nm+' · '+st)}">
         <div class="arrival-frame" style="--signal:${sc.color}">
           <div class="arrival-scene">
             ${landscape(sc.c,'_'+i)}
@@ -203,17 +206,17 @@ const Reveal=(()=>{
             <div class="arrival-credit">${credit(v)}</div>
           </div>
           <div class="arrival-sheet">
-            <div class="arrival-kicker"><i></i>${kicker}<span lang="en">${kickerEn}</span></div>
-            <h2 class="slide-title${v.n.length>5?' long':''}"><b>${esc(v.n)}</b> <span>回应了</span></h2>
-            <div class="arrival-callsign">${esc(v.en)}<span>/</span>${esc(v.no)}</div>
+            <div class="arrival-kicker"><i></i>${esc(kicker)}${I18n.lang==='en'?'':`<span lang="en">${kickerEn}</span>`}</div>
+            <h2 class="slide-title${long?' long':''}"><b>${esc(nm)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
+            <div class="arrival-callsign">${esc(sub)}<span>/</span>${esc(v.no)}</div>
             <div class="arrival-meta">
-              <strong>${esc(v.job)}<i>/</i>${esc(v.title)}</strong>
-              <span>${grade}</span>
+              <strong>${esc(jobLabel(v.job))}<i>/</i>${esc(st)}</strong>
+              <span>${esc(grade)}</span>
             </div>
             <div class="arrival-palette" aria-hidden="true">${v.p.map((t,j)=>`<i style="--delay:${j*70}ms;background:${t.hex}"></i>`).join('')}</div>
             <div class="arrival-actions">
-              <button type="button" class="arrival-primary" data-single-poster="${i}">${icon('card')}生成单人明信片</button>
-              <button type="button" class="arrival-secondary" data-continue>查看结果</button>
+              <button type="button" class="arrival-primary" data-single-poster="${i}">${icon('card')}${esc(T('reveal.posterOne'))}</button>
+              <button type="button" class="arrival-secondary" data-continue>${esc(T('reveal.viewResult'))}</button>
             </div>
           </div>
         </div>
@@ -221,24 +224,24 @@ const Reveal=(()=>{
     }).join('')
     const slideCount=total+1
     const dots=Array.from({length:slideCount},(_,i)=>
-      `<button type="button" data-slide-dot="${i}" aria-label="${i?'查看第 '+i+' 位干员':'总览页'}" aria-current="${i===0?'true':'false'}"></button>`).join('')
+      `<button type="button" data-slide-dot="${i}" aria-label="${esc(i?T('reveal.dotOp',{n:i}):T('reveal.dotOverview'))}" aria-current="${i===0?'true':'false'}"></button>`).join('')
     box.classList.add('multi')
     box.style.setProperty('--signal',color)
     box.innerHTML=`<div class="reveal-shell">
-      <div class="reveal-track" id="revealTrack" role="region" aria-label="${tier.title}滑动卡片">
-        <article class="reveal-slide" data-slide="0" aria-label="${tier.title}总览">
+      <div class="reveal-track" id="revealTrack" role="region" aria-label="${esc(T('reveal.trackAria',{tier:tier.title}))}">
+        <article class="reveal-slide" data-slide="0" aria-label="${esc(T('reveal.overviewAria',{tier:tier.title}))}">
           <div class="arrival-frame">
             <div class="arrival-scene multi-scene">
               <div class="sa-grid sa-n${shown.length}" id="multiGrid">${cells}${total>5?`<span class="multi-more">+${total-5}</span>`:''}</div>
             </div>
             <div class="arrival-sheet">
-              <div class="arrival-kicker"><i></i>${tier.title}<span lang="en">${tier.en}</span></div>
-              <h2 id="arrivalTitle" tabindex="-1" autofocus><b>${tier.title}</b> <span>共 ${total} 位</span></h2>
-              <p class="multi-sub" id="arrivalMeta">不止一位干员回应了你的色彩（新收录 ${newCount} 位）。点立绘分格或左滑可逐位查看单人相遇卡。</p>
-              <div class="multi-roster" aria-label="共同相遇干员">${roster}</div>
+              <div class="arrival-kicker"><i></i>${esc(tier.title)}${I18n.lang==='en'?'':`<span lang="en">${tier.en}</span>`}</div>
+              <h2 id="arrivalTitle" tabindex="-1" autofocus class="${I18n.lang==='en'?'long':''}"><b>${esc(tier.title)}</b> <span>${esc(T('reveal.totalCount',{n:total}))}</span></h2>
+              <p class="multi-sub" id="arrivalMeta">${esc(T('reveal.multiSub',{n:newCount}))}</p>
+              <div class="multi-roster" aria-label="${esc(T('reveal.rosterAria'))}">${roster}</div>
               <div class="arrival-actions">
-                <button type="button" id="arrivalPoster">${icon('card')}生成多人明信片</button>
-                <button type="button" id="arrivalContinue">查看结果</button>
+                <button type="button" id="arrivalPoster">${icon('card')}${esc(T('reveal.posterMulti'))}</button>
+                <button type="button" id="arrivalContinue">${esc(T('reveal.viewResult'))}</button>
               </div>
             </div>
           </div>
@@ -246,12 +249,12 @@ const Reveal=(()=>{
         ${singleSlides}
       </div>
       <div class="reveal-nav">
-        <button type="button" id="revealPrev" aria-label="上一页" disabled>‹</button>
+        <button type="button" id="revealPrev" aria-label="${esc(T('reveal.prevAria'))}" disabled>‹</button>
         <div class="reveal-dots">${dots}</div>
         <span id="revealPage">1 / ${slideCount}</span>
-        <button type="button" id="revealNext" aria-label="下一页">›</button>
+        <button type="button" id="revealNext" aria-label="${esc(T('reveal.nextAria'))}">›</button>
       </div>
-      <button type="button" id="arrivalClose" aria-label="关闭相遇演出">${icon('close')}</button>
+      <button type="button" id="arrivalClose" aria-label="${esc(T('reveal.closeAria'))}">${icon('close')}</button>
     </div>`
     const track=$('revealTrack')
     let activeSlide=0
@@ -331,7 +334,7 @@ const Reveal=(()=>{
     if(fresh&&Profile.effects&&page===(multi?'walk':'single')&&!$('dialog').open&&!$('profilePanel').open){
       try{show(v,method);return true}catch{clear()}
     }
-    say(multi?'五色共鸣已记录':fresh?'相遇已记录':'相遇记录已更新')
+    say(multi?T('reveal.toastWalk'):fresh?T('reveal.toastNew'):T('reveal.toastUpdated'))
     return true
   }
   function earnMulti(members,owner){
@@ -345,7 +348,7 @@ const Reveal=(()=>{
     if(hasNew&&Profile.effects&&page==='single'&&!$('dialog').open&&!$('profilePanel').open){
       try{showMulti(members,fresh,tier);return true}catch{clear()}
     }
-    say(tier.title+(hasNew?'已记录':' · 记录已更新'))
+    say(hasNew?T('reveal.toastMultiNew',{tier:tier.title}):T('reveal.toastMultiUpdated',{tier:tier.title}))
     return true
   }
   return {earn,earnMulti,clear}

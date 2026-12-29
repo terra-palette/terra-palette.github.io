@@ -16,9 +16,10 @@ const sha=data=>createHash('sha256').update(data).digest('hex')
 const requireThat=(ok,message)=>{if(!ok)throw Error(message)}
 
 export function inspect(dir=complete,offline=fixture){
-  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.concat(gallery.folders).sort().join('|'),'Unexpected deployment files')
+  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.concat(gallery.allFolders).sort().join('|'),'Unexpected deployment files')
   gallery.images(dir)
   gallery.images(offline)
+  gallery.verifyI18n(dir,offline)
   const output={}
   for(const name of files){
     const path=join(dir,name)

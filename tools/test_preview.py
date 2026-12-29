@@ -37,7 +37,7 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(html, fetch("index.html").decode())
             self.assertIn('<script defer src="catalog.js">', html)
             self.assertNotIn('data-build=', html)
-            for name in ("app.js", "progress.js", "account.js", "account.css", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
+            for name in ("i18n.js", "app.js", "progress.js", "account.js", "account.css", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
                 self.assertIn(name, html)
                 self.assertTrue(fetch(name))
             self.assertNotIn('data-accounts="on"', html)
@@ -45,7 +45,7 @@ class PreviewTests(unittest.TestCase):
             for image in sorted((preview.WEB / "examples").glob("*.svg")):
                 ElementTree.fromstring(fetch("examples/" + image.name))
             for denied in ("preview.html", "Terra-Palette-local.json", ".git/config", "tools/preview.py",
-                           "local-assets/catalog.json", "../README.md", "art/unused.webp"):
+                           "local-assets/catalog.json", "../README.md", "art/unused.webp", "i18n/en.json"):
                 with self.assertRaises(HTTPError) as error:
                     fetch(denied)
                 self.assertEqual(error.exception.code, 404)
@@ -76,7 +76,9 @@ class PreviewTests(unittest.TestCase):
                 self.assertIn(b'"hasArt":false', loaded)
                 self.assertIn(b'const ARCHIVE_INFO = {"version": "check-01"}', loaded)
                 self.assertEqual(fetch("art/" + key + ".webp"), b"test")
-                for resource in ("external.json", ".terra-updates/state.json", "asset-import/catalog.json"):
+                en_table = json.loads(fetch("i18n/en.json").decode("utf-8"))
+                self.assertEqual(en_table["lang"], "en")
+                for resource in ("external.json", ".terra-updates/state.json", "asset-import/catalog.json", "i18n/unknown.json"):
                     with self.assertRaises(HTTPError) as error:
                         fetch(resource)
                     error.exception.close()
