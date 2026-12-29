@@ -3,7 +3,7 @@
 // importing a backup and reconciling an account never call this module.
 const Reveal=(()=>{
   const box=$('reveal')
-  let restore,keyHandler,scrollTimer
+  let restore,keyHandler,scrollTimer,gridObserver
   // Only palette colours enter SVG attributes. No photo or remote asset is used.
   function landscape(c,uid=''){
     const [night,far,sky,horizon,light]=c
@@ -86,6 +86,7 @@ const Reveal=(()=>{
   }
   function clear(){
     clearTimeout(scrollTimer);scrollTimer=null
+    if(gridObserver){gridObserver.disconnect();gridObserver=null}
     if(!box.open)return
     if(keyHandler){box.removeEventListener('keydown',keyHandler);keyHandler=null}
     box.classList.remove('multi')
@@ -157,22 +158,30 @@ const Reveal=(()=>{
     }
     $('arrivalPoster').onclick=()=>{clear();poster(multi)}
     openModal()
+    PortraitFocus?.centerSingle(box.querySelector('.arrival-art'),v,box.querySelector('.arrival-figure'))
   }
   function showMulti(members,fresh,tier){
     const lead=members[0].r.op
     const {c,color}=signalColor(lead)
     const total=members.length
     const shown=members.slice(0,5)
-    // Order visual slots so best match sits centered in front for 3–5 operators.
-    const visual=shown.length===2?[shown[0],shown[1]]
-      :shown.length===3?[shown[1],shown[0],shown[2]]
-      :shown.length===4?[shown[1],shown[2],shown[0],shown[3]]
-      :[shown[3],shown[1],shown[0],shown[2],shown[4]]
-    const figures=visual.map(m=>{
-      const v=m.r.op,isLead=m===members[0]
+    const isStrip=shown.length<=3
+    const cells=shown.map((m,i)=>{
+      const v=m.r.op,isLead=i===0
       const sorted=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
-      const img=v.hasArt?`<img alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sorted)
-      return `<div class="multi-slot${isLead?' lead':''}">${img}</div>`
+      const media=v.hasArt?`<img alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sorted)
+      const sw=v.p.map(t=>`<i style="background:${t.hex}"></i>`).join('')
+      return `<button type="button" class="sa-cell${isLead?' is-lead':''}${v.hasArt?'':' is-emblem'}" data-jump="${i+1}" data-cell-idx="${i}" style="--glow:${v.tint}" aria-label="查看 ${esc(v.n)} · ${esc(v.title)}">
+        <span class="sa-bg" aria-hidden="true"></span>
+        <span class="sa-art">${media}</span>
+        <span class="sa-grad" aria-hidden="true"></span>
+        <span class="sa-meta">
+          <span class="sa-badge">${isLead?'最佳匹配':'共同相遇'}</span>
+          <b>${esc(v.n)}</b>
+          <small>${esc(v.title)}</small>
+          <span class="sa-bar" aria-hidden="true">${sw}</span>
+        </span>
+      </button>`
     }).join('')
     const newCount=fresh.filter(Boolean).length
     const roster=members.map((m,i)=>{
@@ -184,7 +193,7 @@ const Reveal=(()=>{
       const grade=m.grade==='high'?'高度契合':'配色契合'
       const kicker=fresh[i]?'首次相遇':'记录更新'
       const kickerEn=fresh[i]?'FIRST CONTACT':'RECORD UPDATED'
-      const art=v.hasArt?`<img class="arrival-art" ${i>1?'loading="lazy"':''} decoding="async" alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sc.c)
+      const art=v.hasArt?`<img class="arrival-art" data-single-idx="${i}" ${i>1?'loading="lazy"':''} decoding="async" alt="${esc(v.n+' · '+v.title)}" src="${artUrl(v)}">`:crane(sc.c)
       return `<article class="reveal-slide" data-slide="${i+1}" aria-label="${esc(v.n)} · ${esc(v.title)}">
         <div class="arrival-frame" style="--signal:${sc.color}">
           <div class="arrival-scene">
@@ -220,15 +229,13 @@ const Reveal=(()=>{
         <article class="reveal-slide" data-slide="0" aria-label="${tier.title}总览">
           <div class="arrival-frame">
             <div class="arrival-scene multi-scene">
-              ${landscape(c,'_m')}
-              <div class="multi-stage" data-count="${shown.length}">${figures}${total>5?`<span class="multi-more">+${total-5}</span>`:''}</div>
+              <div class="sa-grid sa-n${shown.length}" id="multiGrid">${cells}${total>5?`<span class="multi-more">+${total-5}</span>`:''}</div>
               <span class="arrival-brand" aria-hidden="true"><b>${lead.p.map(t=>`<i style="background:${t.hex}"></i>`).join('')}</b>TERRA PALETTE</span>
-              <div class="arrival-credit"><small>共 ${total} 位干员回应 · 新收录 ${newCount} 位</small></div>
             </div>
             <div class="arrival-sheet">
               <div class="arrival-kicker"><i></i>${tier.title}<span lang="en">${tier.en}</span></div>
               <h2 id="arrivalTitle" tabindex="-1" autofocus><b>${tier.title}</b> <span>共 ${total} 位</span></h2>
-              <p class="multi-sub" id="arrivalMeta">不止一位干员回应了你的色彩。左滑可逐位查看单人相遇卡。</p>
+              <p class="multi-sub" id="arrivalMeta">不止一位干员回应了你的色彩（新收录 ${newCount} 位）。点立绘分格或左滑可逐位查看单人相遇卡。</p>
               <div class="multi-roster" aria-label="共同相遇干员">${roster}</div>
               <div class="arrival-actions">
                 <button type="button" id="arrivalPoster">${icon('card')}生成多人明信片</button>
@@ -301,6 +308,22 @@ const Reveal=(()=>{
     }
     box.addEventListener('keydown',keyHandler)
     openModal()
+    const relayout=[]
+    for(const cell of box.querySelectorAll('[data-cell-idx]')){
+      const idx=+cell.dataset.cellIdx,v=shown[idx]?.r.op
+      const img=cell.querySelector('.sa-art img')
+      const fn=PortraitFocus?.layoutCell(cell,img,v,isStrip)
+      if(fn)relayout.push(fn)
+    }
+    const gridEl=$('multiGrid')
+    if(gridEl&&window.ResizeObserver&&relayout.length){
+      gridObserver=new ResizeObserver(()=>{for(const fn of relayout)fn()})
+      gridObserver.observe(gridEl)
+    }
+    for(const img of box.querySelectorAll('[data-single-idx]')){
+      const v=members[+img.dataset.singleIdx]?.r.op
+      PortraitFocus?.centerSingle(img,v,img.parentElement)
+    }
   }
   function earn(v,method,owner){
     const fresh=Profile.record(v,method,owner)

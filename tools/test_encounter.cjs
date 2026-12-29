@@ -19,13 +19,25 @@ module.exports=ops=>{
     return E.single({...shot('photo',p),pixels},{cost,colors,rank:0})
   }
   const three=[color(10,.03,.5),color(25),color(50)]
-  assert.equal(grade(three,7).grade,'high')
-  assert.equal(grade(three,10).grade,'met')
-  assert.equal(grade(three,10.0001).grade,'far')
+  assert.equal(grade(three,7.4).grade,'high')
+  assert.equal(grade(three,10.8).grade,'met')
+  assert.equal(grade(three,10.8001).grade,'far')
   assert.equal(grade(three,0,[color(23),...three.slice(1)]).grade,'few')
   for(const first of [color(10,.0299),color(10,.03,.49),color(24)]){
     assert.equal(grade([first,...three.slice(1)]).grade,'sparse')
   }
+  // Option 2B hue-consistency gate & chroma/hue matchDistance penalties.
+  const sw=(hex,area=.2)=>({hex,l:P.fromHex(hex),area,w:area,support:1})
+  const greenPhoto=[sw('#102B1B'),sw('#435D53'),sw('#7B825E'),sw('#A7909C'),sw('#D0D2E9')]
+  const grayTargets=[sw('#272023'),sw('#5D575C'),sw('#8E775B'),sw('#9F999F'),sw('#D7D1D2')]
+  const greenTargets=[sw('#2A2D36'),sw('#5D5E6B'),sw('#8AA267'),sw('#9B9EB3'),sw('#D5DAEC')]
+  assert.equal(grade(greenPhoto,9.5,grayTargets).grade,'hue')
+  assert.equal(grade(greenPhoto,9.5,grayTargets).earned,false)
+  assert.equal(grade(greenPhoto,9.5,greenTargets).earned,true)
+  assert(P.matchDistance(sw('#7B825E'),sw('#8E775B'))>P.distance(P.fromHex('#7B825E'),P.fromHex('#8E775B')))
+  assert(P.matchDistance(sw('#102B1B'),sw('#24282B'))>P.distance(P.fromHex('#102B1B'),P.fromHex('#24282B')))
+  assert.equal(P.matchDistance(sw('#7B825E'),sw('#8AA267')),P.distance(P.fromHex('#7B825E'),P.fromHex('#8AA267')))
+  assert.equal(P.matchDistance(sw('#4A4E55'),sw('#52555A')),P.distance(P.fromHex('#4A4E55'),P.fromHex('#52555A')))
   assert.equal(grade(three,0,three,60).earned,false)
   assert.equal(grade([color(14),color(10),color(18),color(40)]).count,3)
   assert.equal(grade([color(8),color(9),color(10)]).earned,false)
@@ -73,7 +85,7 @@ module.exports=ops=>{
   const basePhoto=shot('m',three)
   const cand=(id,key,cost,colors=three)=>({op:{owner:{id},key},cost,colors,rank:0})
   // #1 fails gate -> empty multi members even if #2 passes.
-  assert.equal(E.multi(basePhoto,[cand('o1','k1',10.5),cand('o2','k2',5)]).earned,false)
+  assert.equal(E.multi(basePhoto,[cand('o1','k1',11.5),cand('o2','k2',5)]).earned,false)
   // Same operator deduplicated, margin boundary (<= 0.1 + 1e-6), failed color gate excluded.
   const mix=[
     cand('o1','k1_a',6.0),

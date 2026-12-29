@@ -3,11 +3,13 @@ const Encounter=(()=>{
   const P=typeof module==='object'?require('./colors.js'):Palette
   const rules=Object.freeze({
     area:.03,support:.5,pixels:4,separation:5,
-    singleDistance:12,need:3,limit:10,high:7,
+    singleDistance:12,need:3,limit:10.8,high:7.4,
+    huePhoto:.03,hueOp:.02,hueMax:38,hueMinColors:2,hueNeed:1,
     multiMargin:.1,multiEps:1e-6,
     walkArea:.04,walkSupport:.75,walkDistance:8
   })
   const r=rules
+  const chroma=l=>Math.hypot(l[1],l[2])
   function enough(img,v,area,support){
     return v.area>=area && v.area*img.pixels>=r.pixels-1e-8 && v.support>=support
   }
@@ -21,11 +23,21 @@ const Encounter=(()=>{
     if(!img.userPhoto || !best || (best.rank!=null && best.rank!==0))
       return {earned:false,grade:'preview',count:0}
     const visible=img.p.filter(v=>enough(img,v,r.area,r.support))
-    const count=distinct(img.p.filter((v,i)=>visible.includes(v) && best.colors[i] &&
-      P.distance(v.l,best.colors[i].l)<=r.singleDistance))
-    const earned=count>=r.need && best.cost<=r.limit
+    const passing=[]
+    for(let i=0;i<img.p.length;i++){
+      const v=img.p[i],t=best.colors[i]
+      if(visible.includes(v) && t && P.distance(v.l,t.l)<=r.singleDistance)passing.push([v,t])
+    }
+    const count=distinct(passing.map(x=>x[0]))
+    // For colorful photos, require at least one distinct chromatic match in the same hue family.
+    const chromVisible=visible.filter(v=>chroma(v.l)>=r.huePhoto)
+    const needHue=chromVisible.length>=r.hueMinColors?r.hueNeed:0
+    const hueCount=needHue?distinct(passing.filter(([v,t])=>
+      chroma(v.l)>=r.huePhoto && chroma(t.l)>=r.hueOp && P.hueAngle(v.l,t.l)<=r.hueMax).map(x=>x[0])):0
+    const hueOk=hueCount>=needHue
+    const earned=count>=r.need && best.cost<=r.limit && hueOk
     const grade=earned?(best.cost<=r.high?'high':'met')
-      :distinct(visible)<r.need?'sparse':count<r.need?'few':'far'
+      :distinct(visible)<r.need?'sparse':count<r.need?'few':!hueOk?'hue':'far'
     return {earned,grade,count}
   }
   function tier(n){
