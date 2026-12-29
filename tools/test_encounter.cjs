@@ -38,6 +38,9 @@ module.exports=ops=>{
   assert(P.matchDistance(sw('#102B1B'),sw('#24282B'))>P.distance(P.fromHex('#102B1B'),P.fromHex('#24282B')))
   assert.equal(P.matchDistance(sw('#7B825E'),sw('#8AA267')),P.distance(P.fromHex('#7B825E'),P.fromHex('#8AA267')))
   assert.equal(P.matchDistance(sw('#4A4E55'),sw('#52555A')),P.distance(P.fromHex('#4A4E55'),P.fromHex('#52555A')))
+  // Monochrome photos rank neutral-grey targets ahead of noticeably chromatic targets.
+  assert(P.matchDistance(sw('#747474'),sw('#5A604C'),true)>P.distance(P.fromHex('#747474'),P.fromHex('#5A604C')))
+  assert.equal(P.matchDistance(sw('#747474'),sw('#666666'),true),P.distance(P.fromHex('#747474'),P.fromHex('#666666')))
   assert.equal(grade(three,0,three,60).earned,false)
   assert.equal(grade([color(14),color(10),color(18),color(40)]).count,3)
   assert.equal(grade([color(8),color(9),color(10)]).earned,false)

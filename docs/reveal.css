@@ -138,7 +138,6 @@
 .arrival-secondary:hover{color:#fff;background:#ffffff14}
 .multi-scene{background:#090e14;min-height:420px}
 .multi-scene::after{display:none}
-.multi-scene .arrival-brand{top:12px;left:14px;right:auto;background:#0a1119cc;padding:5px 9px;backdrop-filter:blur(6px);border-left:2px solid var(--signal)}
 .sa-grid{position:absolute;inset:0;display:grid;gap:4px;background:#090e14}
 .sa-n2,.sa-n3{display:flex;gap:0;overflow:hidden}
 .sa-n2 .sa-cell,.sa-n3 .sa-cell{position:relative;flex:1;height:100%;border-right:3px solid #090e14;transform:skewX(-4.5deg);margin:0 -1px}
@@ -190,7 +189,6 @@
 .reveal-dots button[aria-current=true]{background:var(--signal);width:20px;border-radius:5px}
 @media(max-width:690px) and (orientation:portrait),(max-width:565px){
   .multi-scene{min-height:0;height:clamp(240px,42vh,320px);height:clamp(240px,42dvh,320px)}
-  .multi-scene .arrival-brand{top:8px;left:10px;padding:3px 7px;font-size:10px}
   .sa-n2 .sa-cell:first-child,.sa-n3 .sa-cell:first-child{margin-left:-16px;padding-left:16px}
   .sa-n2 .sa-cell:last-child,.sa-n3 .sa-cell:last-child{margin-right:-16px;padding-right:16px}
   .sa-n2 .sa-cell:first-child .sa-meta,.sa-n3 .sa-cell:first-child .sa-meta{left:30px;right:8px}
