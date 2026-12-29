@@ -230,7 +230,6 @@ const Reveal=(()=>{
           <div class="arrival-frame">
             <div class="arrival-scene multi-scene">
               <div class="sa-grid sa-n${shown.length}" id="multiGrid">${cells}${total>5?`<span class="multi-more">+${total-5}</span>`:''}</div>
-              <span class="arrival-brand" aria-hidden="true"><b>${lead.p.map(t=>`<i style="background:${t.hex}"></i>`).join('')}</b>TERRA PALETTE</span>
             </div>
             <div class="arrival-sheet">
               <div class="arrival-kicker"><i></i>${tier.title}<span lang="en">${tier.en}</span></div>

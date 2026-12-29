@@ -341,14 +341,11 @@ const PortraitFocus=(()=>{
       const base=Math.max((cw+bleed*2)/f.nw,ch/f.nh)
       const zoom=isInit?1:(isStrip?(ar>=1.1?1.06:1.03):(ar>=1.1?1.26:ar>=.92?1.18:1.08))
       let dw=f.nw*base*zoom,dh=f.nh*base*zoom,left,top
-      if(isInit&&ar<(cw/ch)*.82){
-        dh=ch*1.15;dw=dh*ar
-        left=cw*.5-f.fx*dw;top=-ch*.01
-      }else if(isInit&&isStrip){
-        dh=ch*.78;dw=dh*ar
-        left=cw*.5-f.fx*dw;top=ch*.08
+      if(isInit){
+        dh=ch*(isStrip?.78:.84);dw=dh*ar
+        left=cw*.5-f.fx*dw;top=ch*(isStrip?.08:.05)
       }else{
-        const targetY=isInit?.20:.36
+        const targetY=.36
         left=cw*.5-f.fx*dw;top=ch*targetY-f.fy*dh
         left=Math.max(cw-dw-cw*.08,Math.min(cw*.08,left))
         top=Math.max(ch-dh,Math.min(ch*.04,top))
