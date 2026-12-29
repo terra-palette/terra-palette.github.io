@@ -46,7 +46,7 @@ CORE = {
     "tools/test_sync.cjs", "guide/ACCOUNTS.md",
     "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
     "tools/check_repo.py", "tools/check.cjs", "tools/test_i18n.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
-    "tools/corpus_fetch.py", "tools/simulate_encounters.mjs", "tools/sync_i18n_names.py", "tools/capture_readme_screens.mjs",
+    "tools/corpus_fetch.py", "tools/simulate_encounters.mjs", "tools/sync_i18n_names.py", "tools/i18n_ui.json", "tools/capture_readme_screens.mjs",
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }

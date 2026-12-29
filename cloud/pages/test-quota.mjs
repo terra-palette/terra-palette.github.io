@@ -84,7 +84,7 @@ try{
 
   // Local pending change (preference toggle) -> unthrottled sync after 800ms debounce.
   const syncRes=p.waitForResponse(r=>r.url().endsWith('/tp/v2/sync'))
-  await p.click('#pref-effects')
+  await p.click('[data-reveal-mode="off"]')
   await p.clock.runFor(900)
   await syncRes
   assert.equal(calls.length,5)

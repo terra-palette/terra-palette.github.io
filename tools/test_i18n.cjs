@@ -6,6 +6,32 @@ const I18n=require('../docs/i18n.js')
 const baseKeys=Object.keys(I18n.STR['zh-CN']).sort()
 const placeholders=s=>[...s.matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map(m=>m[1]).sort()
 
+// Verify committed on-demand language packs (UI strings + names + server filter) against gallery/catalog.json
+const catalog=JSON.parse(fs.readFileSync('gallery/catalog.json','utf8'))
+const opIds=new Set(catalog.operators.map(o=>o.id))
+const skinKeys=new Set(catalog.operators.flatMap(o=>o.skins.map(s=>s.key)))
+for(const lang of ['en','ja','zh-TW']){
+  const raw=fs.readFileSync('gallery/i18n/'+lang+'.json')
+  assert(raw.length>0 && raw.length<=256*1024,lang+' size')
+  const tbl=JSON.parse(raw.toString('utf8'))
+  assert.equal(tbl.lang,lang)
+  assert(typeof tbl.source==='string'&&tbl.source.length>0)
+  assert(tbl.ui&&typeof tbl.ui==='object','missing ui bundle in '+lang)
+  assert(Array.isArray(tbl.unreleasedOps),'missing unreleasedOps in '+lang)
+  assert(Array.isArray(tbl.unreleasedSkins),'missing unreleasedSkins in '+lang)
+  for(const [id,name] of Object.entries(tbl.ops)){
+    assert(opIds.has(id),'unknown op '+id+' in '+lang)
+    assert(typeof name==='string'&&name.trim().length>0)
+  }
+  for(const [key,row] of Object.entries(tbl.skins)){
+    assert(skinKeys.has(key),'unknown skin '+key+' in '+lang)
+    assert(Array.isArray(row)&&row.length>=1&&row.length<=2&&row[0].trim().length>0)
+  }
+  for(const id of tbl.unreleasedOps)assert(opIds.has(id),'unknown unreleased op '+id+' in '+lang)
+  for(const key of tbl.unreleasedSkins)assert(skinKeys.has(key),'unknown unreleased skin '+key+' in '+lang)
+  I18n.installPack(lang,tbl)
+}
+
 for(const lang of I18n.LANGS){
   assert(I18n.META[lang],'missing meta for '+lang)
   const dict=I18n.STR[lang]
@@ -37,15 +63,15 @@ for(const [input,expected] of [
   assert.equal(I18n.normalize(input),expected,'normalize '+input)
 }
 
-// Fallback & formatting behavior across all 4 languages
+// Fallback, formatting & per-server filtering behavior across all 4 languages
 const sampleOp={id:'char_002_amiya',n:'阿米娅',en:'Amiya',no:'R001'}
 const baseSkin={owner:sampleOp,key:'char_002_amiya_2',title:'精英二',type:'精英',line:'默认服装'}
 const unreleasedSkin={owner:sampleOp,key:'char_unreleased_999',title:'未实装新装',type:'时装',line:'时代/XCIX'}
 for(const [lang,expOp,expBase,expLine] of [
   ['zh-CN','阿米娅','精英二','默认服装'],
-  ['zh-TW','阿米娅','精英二','預設服裝'],
+  ['zh-TW','阿米婭','精英二','預設服裝'],
   ['en','Amiya','Elite 2','Default Outfit'],
-  ['ja','阿米娅','昇進2','デフォルトコーデ']
+  ['ja','アーミヤ','昇進2','デフォルトコーデ']
 ]){
   I18n.setLang(lang)
   assert.equal(I18n.lang,lang)
@@ -55,6 +81,22 @@ for(const [lang,expOp,expBase,expLine] of [
   assert.equal(I18n.skinTitle(unreleasedSkin),'未实装新装')
   assert.equal(I18n.t('single.tipFew',{n:2}).includes('{n}'),false)
 }
+// Server filtering checks
+I18n.setLang('zh-CN')
+assert.equal(I18n.hasServerFilter(),false)
+assert.equal(I18n.isOpHidden('char_1015_aglna2'),false)
+for(const lang of ['en','ja','zh-TW']){
+  I18n.setLang(lang)
+  I18n.setShowAllContent(false)
+  assert.equal(I18n.hasServerFilter(),true,lang+' has server filter')
+  assert.equal(I18n.isOpHidden('char_002_amiya'),false,lang+' live op visible')
+  assert.equal(I18n.isOpHidden('char_1015_aglna2'),true,lang+' unreleased op hidden by default')
+  assert.equal(I18n.isSkinHidden({owner:{id:'char_1016_agoat2'},key:'char_1016_agoat2_epoque-57'}),true,lang+' unreleased skin hidden by default')
+  I18n.setShowAllContent(true)
+  assert.equal(I18n.isOpHidden('char_1015_aglna2'),false,lang+' unreleased op shown when opted in')
+  assert.equal(I18n.isSkinHidden({owner:{id:'char_1016_agoat2'},key:'char_1016_agoat2_epoque-57'}),false,lang+' unreleased skin shown when opted in')
+}
+I18n.setShowAllContent(false)
 I18n.setLang('zh-CN')
 
 // Semantic name splitting & typography tiers (must never split core operator names mid-word).
@@ -69,23 +111,4 @@ assert.equal(I18n.nameScale('純燼エイヤフィヤトラ'),'xlong')
 assert.equal(I18n.nameScale('纯烬艾雅法拉'),'long')
 assert.equal(I18n.nameScale('阿米娅'),'')
 
-// Verify committed on-demand name tables match gallery/catalog.json
-const catalog=JSON.parse(fs.readFileSync('gallery/catalog.json','utf8'))
-const opIds=new Set(catalog.operators.map(o=>o.id))
-const skinKeys=new Set(catalog.operators.flatMap(o=>o.skins.map(s=>s.key)))
-for(const lang of ['en','ja','zh-TW']){
-  const raw=fs.readFileSync('gallery/i18n/'+lang+'.json')
-  assert(raw.length>0 && raw.length<=256*1024,lang+' size')
-  const tbl=JSON.parse(raw.toString('utf8'))
-  assert.equal(tbl.lang,lang)
-  assert(typeof tbl.source==='string'&&tbl.source.length>0)
-  for(const [id,name] of Object.entries(tbl.ops)){
-    assert(opIds.has(id),'unknown op '+id+' in '+lang)
-    assert(typeof name==='string'&&name.trim().length>0)
-  }
-  for(const [key,row] of Object.entries(tbl.skins)){
-    assert(skinKeys.has(key),'unknown skin '+key+' in '+lang)
-    assert(Array.isArray(row)&&row.length>=1&&row.length<=2&&row[0].trim().length>0)
-  }
-}
-console.log('4-language UI dictionaries ('+baseKeys.length+' keys x 4), placeholders, hints, jobs, stages and on-demand name tables OK')
+console.log('4-language UI packs ('+baseKeys.length+' keys x 4), server filters, placeholders, hints, jobs, stages and on-demand name tables OK')

@@ -31,7 +31,7 @@ try{
    assert.equal(await p.locator('input[type=email]').count(),1)
    await click('profileClose');await click('settings')
    assert.deepEqual(calls,[site])
-   await click('pref-effects')
+   await p.click('[data-reveal-mode="off"]')
    await click('profileClose')
    const data=await p.evaluate(palette=>{
      const c=document.createElement('canvas');c.width=1000;c.height=500
@@ -51,7 +51,7 @@ try{
    assert.equal(book.settings.effects,false);assert.equal(book.records.length,1)
    assert(!bytes.toString().includes('fixture-only.png'))
    await p.reload();await click('settings');await stats()
-   assert.equal(await p.getAttribute('#pref-effects','aria-checked'),'false')
+   assert.equal(await p.getAttribute('[data-reveal-mode="off"]','aria-pressed'),'true')
    await p.setInputFiles('#jsonFile',{name:'progress.json',mimeType:'application/json',buffer:bytes})
    await p.waitForSelector('#confirmImport')
    assert((await p.innerText('#profileView')).includes('新增 0'))

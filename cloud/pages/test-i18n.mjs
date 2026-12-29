@@ -38,11 +38,12 @@ try{
     const p=await ctx.newPage(),calls=[],errors=[]
     p.on('pageerror',e=>errors.push(e.message))
     await mountRoute(ctx,calls,errors)
+    const i18nDone=p.waitForResponse(r=>r.url().endsWith('/i18n/'+expectedLang+'.json'))
     await p.goto(site)
+    await i18nDone
     await p.waitForSelector('#save:enabled')
+    await p.waitForFunction(h=>document.getElementById('title')?.textContent===h,expectedHeading)
     assert.equal(await p.evaluate(()=>document.documentElement.lang),expectedLang)
-    assert.equal(await p.innerText('#title'),expectedHeading)
-    await p.waitForFunction(()=>true)
     assert(calls.includes('/i18n/'+expectedLang+'.json'),'auto-loaded '+expectedLang)
     assert.deepEqual(errors,[])
     await ctx.close()
@@ -112,10 +113,13 @@ try{
     await fit('en postcard')
     await p.click('#close')
 
-    // Cross-language archive search in EN: Chinese query, English query, and English outfit title!
+    // Cross-language archive search & per-server filtering in EN (421 live ops by default, 441 when opted in).
     await p.click('#library')
     await p.waitForSelector('#oplist .archiveCard')
     await fit('en archive')
+    assert.equal(await p.locator('#oplist .archiveCard').count(),421,'EN hides 20 unreleased CN operators by default')
+    await p.fill('#search','后来的故事')
+    assert.equal(await p.locator('.archiveCard').count(),0,'EN hides unreleased CN skin by default')
     await p.fill('#search','阿米娅')
     assert.equal(await p.locator('.archiveCard').count(),1)
     assert.match(await p.innerText('.archiveCard'),/Amiya/)
@@ -126,10 +130,31 @@ try{
     assert.match(await p.innerText('#detail'),/Guard · In A Myriad of Universes/)
     await fit('en detail')
 
+    // Toggle "Show unreleased content" ON in Settings -> archive expands to 441 ops and shows CN fallback skin!
+    await p.click('#settings')
+    await p.waitForSelector('#pref-show-all')
+    assert.equal(await p.getAttribute('#pref-show-all','aria-checked'),'false')
+    await fit('en settings with server filter')
+    await p.click('#pref-show-all')
+    assert.equal(await p.getAttribute('#pref-show-all','aria-checked'),'true')
+    await p.click('#profileClose')
+    await p.click('#library')
+    await p.fill('#search','')
+    assert.equal(await p.locator('#oplist .archiveCard').count(),441,'EN opt-in shows all 441 operators')
+    await p.fill('#search','后来的故事')
+    assert.equal(await p.locator('.archiveCard').count(),1,'unreleased CN skin visible when opted in')
+
     // Verify unreleased CN-only skin falls back gracefully to Chinese without error.
     await p.goto(site+'#op/char_1045_svash2_sale-20_sp')
     await p.waitForSelector('#detail h2')
     assert.match(await p.innerText('#detail h2'),/雪覆伦城/)
+
+    // Turn server filter back to default (OFF) before switching to Japanese.
+    await p.click('#settings')
+    await p.waitForSelector('#pref-show-all')
+    await p.click('#pref-show-all')
+    assert.equal(await p.getAttribute('#pref-show-all','aria-checked'),'false')
+    await p.click('#profileClose')
 
     // Switch to Japanese via top-bar switcher -> lazy load ja.json once.
     await p.click('#langBtn')
@@ -137,6 +162,15 @@ try{
     await p.click('#langMenu [data-lang="ja"]')
     await jaWait
     await p.waitForFunction(()=>document.documentElement.lang==='ja')
+    await p.click('#library')
+    await p.fill('#search','')
+    assert.equal(await p.locator('#oplist .archiveCard').count(),421,'JA hides 20 unreleased CN operators by default')
+    // Eyjafjalla Alter in JA hides unreleased CN skin "后来的故事" by default!
+    await p.fill('#search','純燼エイヤフィヤトラ')
+    assert.equal(await p.locator('.archiveCard').count(),1)
+    await p.click('.archiveCard')
+    await p.waitForSelector('#versions [data-skin]')
+    assert.equal(await p.locator('#versions [data-skin="char_1016_agoat2_epoque-57"]').count(),0,'unreleased CN skin hidden on JA detail')
     await p.click('#library')
     await p.fill('#search','アーミヤ')
     assert.equal(await p.locator('.archiveCard').count(),1)

@@ -37,6 +37,11 @@
 #profilePanel button[role=switch]:after{content:'';width:19px;height:19px;border-radius:50%;background:white}
 #profilePanel button[aria-checked=true]{justify-content:end;background:var(--cyan)}
 #profilePanel button[aria-checked=true]:after{background:#092030}
+#profilePanel .seg3{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:#161e26}
+#profilePanel .seg3 button{min-height:32px;padding:0 10px;font-size:.79rem;color:#b8c7d4;white-space:nowrap;border-left:1px solid var(--line)}
+#profilePanel .seg3 button:first-child{border-left:0}
+#profilePanel .seg3 button:hover{color:var(--cyan);background:#1c2c38}
+#profilePanel .seg3 button[aria-pressed=true]{background:var(--cyan);color:#092030;font-weight:700}
 #profilePanel p{margin:8px 0}
 #profilePanel label{display:block;margin-top:12px}
 #profilePanel input{margin:6px 0;padding:11px;font-size:16px}
