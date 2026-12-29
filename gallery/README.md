@@ -6,11 +6,11 @@
 
 ## 收录范围
 
-本版采用 2026 年 12 月 14 日整理的项目色库。收录范围以随包清单为准，仓库未包含游戏安装包、原尺寸图集、音频、动画或完整游戏数据表。
+本版采用 2026 年 12 月 30 日整理的项目色库。收录范围以随包清单为准，仓库未包含游戏安装包、原尺寸图集、音频、动画或完整游戏数据表。
 
 | 内容 | 数量与处理 | 来源 |
 | --- | --- | --- |
-| [干员立绘](art/) | 1,392 张静态 WebP。沿用项目原有的透明留白裁剪和等比缩放版本，最长边 720 像素 | 第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin/` |
+| [干员立绘](art/) | 1,395 张静态 WebP。沿用项目原有的透明留白裁剪和等比缩放版本，最长边 720 像素 | 第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin/` |
 | [干员头像](faces/) | 441 张 WebP，最长边 128 像素。每位干员共用一张 | 同一资源库的 `avatar/` |
 | [干员、职业、时装和画师](catalog.json) | 441 位干员。立绘条目中的 `by` 保存版本对应的署名，多人合作保留联合署名 | 第三方整理的 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData) 中的 `character_table.json`、`skin_table.json`、`char_patch_table.json` 等 |
 | [多语言按需语言包](i18n/) | `en.json`、`ja.json`、`zh-TW.json` 三份按需 JSON（合并界面译文、干员/时装译名与各服未实装列表），仅在切换到对应语言时单次加载；默认按对应服务器进度隐藏未实装内容，可在设置中手动开启查看全部并回退显示原名 | 界面译文来自 `tools/i18n_ui.json`；干员/时装译名与实装进度同步自第三方整理的 [ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata/tree/e8da5de2b4534c13faa4f69a8785fc62ad2dfda9)（固定提交 `e8da5de2b453`）中的 `en`、`jp`、`tw` 服 `character_table.json` 与 `skin_table.json` |
@@ -27,7 +27,7 @@
 
 ## 在线高清查看
 
-在线版通过本站接口按当前立绘的键名读取 [ArknightsGameResource 的固定版本](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin)。本版 1,392 个键均在该版本的文件目录中有对应项。目录核对不保证每张图片随时可用。上述逐文件清单只覆盖仓库内的资源，高清 PNG 不随仓库分发。高清图与预览共享当前时装的画师署名。详情见[部署说明](../guide/PAGES.md)。
+在线版通过本站接口按当前立绘的键名读取 [ArknightsGameResource 的固定版本](https://github.com/yuanyan3060/ArknightsGameResource/tree/c4da6dc25f41158f05d0163a23526b82de092c50/skin)。本版 1,395 个键均在该版本的文件目录中有对应项。目录核对不保证每张图片随时可用。上述逐文件清单只覆盖仓库内的资源，高清 PNG 不随仓库分发。高清图与预览共享当前时装的画师署名。详情见[部署说明](../guide/PAGES.md)。
 
 ## 使用范围与纠错
 

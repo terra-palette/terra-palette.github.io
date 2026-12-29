@@ -16,7 +16,7 @@ README_SCREENSHOTS = {
     "guide/screens/en/gallery-palette.jpg": "6ceb52bbe725222666931d71c99fdaf63e9558c62a7539801e97312ec9da357f",
     "guide/screens/en/gallery-walk.jpg": "86817b01344d708372b57095589d49d102144e4345bde7d804517c24a2f15bc6",
 }
-GALLERY_SHA = "ad191b6679319fac0b48c193f0647618e53843b14c3dd08c960b530065672cb0"
+GALLERY_SHA = "a6ee35f36bd8de06fd29e81675ddc07cf1eef3e7fcdbd743398de36e108eb7f4"
 CORE = {
     "gallery/README.md", "gallery/i18n/en.json", "gallery/i18n/ja.json", "gallery/i18n/zh-TW.json",
     "cloud/pages/gallery.cjs", "cloud/pages/test-gallery.mjs",

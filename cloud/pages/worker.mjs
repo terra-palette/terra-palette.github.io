@@ -327,7 +327,7 @@ async function access(req,url,origin,env) {
 }
 // Only the illustrated Pages build injects keys from the verified inventory.
 const hdKeys = new Set(/*HD_KEYS*/[])
-const hdRevision = '99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef'
+const hdRevision = 'c4da6dc25f41158f05d0163a23526b82de092c50'
 async function illustration(req, url, ctx) {
   if (req.method !== 'GET' || url.search) return fail(400)
   const key = url.pathname.match(/^\/tp\/art\/v1\/(char_[A-Za-z0-9_-]+)\.png$/)?.[1]

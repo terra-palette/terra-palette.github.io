@@ -2,7 +2,7 @@
 
 《明日方舟》游戏美术 © 上海鹰角网络科技有限公司及相关权利人。画师署名按每套立绘的资料列出。头像按干员共用，未将立绘作者推定为头像作者。
 
-2026-12-14 收录快照 · 441 位干员 · 1,392 套立绘 · [素材来源与更正](README.md) · [逐文件摘要](files.json)
+2026-12-30 收录快照 · 441 位干员 · 1,395 套立绘 · [素材来源与更正](README.md) · [逐文件摘要](files.json)
 
 可用浏览器查找干员名、时装名、画师或文件名。
 
@@ -55,7 +55,7 @@
 | 克洛丝 | 初始 | 默认服装 | 下野宏铭 | [char_124_kroos_1.webp](art/char_124_kroos_1.webp) | [char_124_kroos](faces/char_124_kroos.webp) |
 | 克洛丝 | 星月漂流记 | 忒斯特收藏/XV | 下野宏铭 | [char_124_kroos_sale-14.webp](art/char_124_kroos_sale-14.webp) | [char_124_kroos](faces/char_124_kroos.webp) |
 | 克洛丝 | 星月漂流记 · 特别版 | 忒斯特收藏/XV | 下野宏铭 | [char_124_kroos_sale-14_sp.webp](art/char_124_kroos_sale-14_sp.webp) | [char_124_kroos](faces/char_124_kroos.webp) |
-| 克洛丝 | 魔术师 | 巫异盛宴  | 下野宏铭 | [char_124_kroos_witch-1.webp](art/char_124_kroos_witch-1.webp) | [char_124_kroos](faces/char_124_kroos.webp) |
+| 克洛丝 | 魔术师 | 巫异盛宴 | 下野宏铭 | [char_124_kroos_witch-1.webp](art/char_124_kroos_witch-1.webp) | [char_124_kroos](faces/char_124_kroos.webp) |
 | 安德切尔 | 初始 | 默认服装 | 一立里子 | [char_211_adnach_1.webp](art/char_211_adnach_1.webp) | [char_211_adnach](faces/char_211_adnach.webp) |
 | 安德切尔 | 无痕行者 | 忒斯特收藏/VI | 一立里子 | [char_211_adnach_sale-5.webp](art/char_211_adnach_sale-5.webp) | [char_211_adnach](faces/char_211_adnach.webp) |
 | 炎熔 | 初始 | 默认服装 | 下野宏铭 | [char_121_lava_1.webp](art/char_121_lava_1.webp) | [char_121_lava](faces/char_121_lava.webp) |
@@ -199,7 +199,7 @@
 | 暗索 | 初始 | 默认服装 | m9nokuro | [char_236_rope_1.webp](art/char_236_rope_1.webp) | [char_236_rope](faces/char_236_rope.webp) |
 | 暗索 | 精英二 | 默认服装 | m9nokuro | [char_236_rope_2.webp](art/char_236_rope_2.webp) | [char_236_rope](faces/char_236_rope.webp) |
 | 暗索 | 夏卉 FA008 | 珊瑚海岸/II | m9nokuro | [char_236_rope_summer-2.webp](art/char_236_rope_summer-2.webp) | [char_236_rope](faces/char_236_rope.webp) |
-| 暗索 | 小鬼当家 | 巫异盛宴  | m9nokuro | [char_236_rope_witch-1.webp](art/char_236_rope_witch-1.webp) | [char_236_rope](faces/char_236_rope.webp) |
+| 暗索 | 小鬼当家 | 巫异盛宴 | m9nokuro | [char_236_rope_witch-1.webp](art/char_236_rope_witch-1.webp) | [char_236_rope](faces/char_236_rope.webp) |
 | 行铃 | 初始 | 默认服装 | 一碗鱼饭丶 | [char_4170_hdbell_1.webp](art/char_4170_hdbell_1.webp) | [char_4170_hdbell](faces/char_4170_hdbell.webp) |
 | 行铃 | 精英二 | 默认服装 | 一碗鱼饭丶 | [char_4170_hdbell_2.webp](art/char_4170_hdbell_2.webp) | [char_4170_hdbell](faces/char_4170_hdbell.webp) |
 | 末药 | 初始 | 默认服装 | 下野宏铭 | [char_117_myrrh_1.webp](art/char_117_myrrh_1.webp) | [char_117_myrrh](faces/char_117_myrrh.webp) |
@@ -491,6 +491,7 @@
 | 阿米娅 | 近卫 · 于万千宇宙之中 | 忒斯特收藏/XVIII | 三目YYB | [char_1001_amiya2_sale-16.webp](art/char_1001_amiya2_sale-16.webp) | [char_002_amiya](faces/char_002_amiya.webp) |
 | 阿米娅 | 近卫 · 于万千宇宙之中 · 特别版 | 忒斯特收藏/XVIII | 三目YYB | [char_1001_amiya2_sale-16_sp.webp](art/char_1001_amiya2_sale-16_sp.webp) | [char_002_amiya](faces/char_002_amiya.webp) |
 | 阿米娅 | 近卫 · 触及星辰 | CASC | Mag42 | [char_1001_amiya2_casc-1.webp](art/char_1001_amiya2_casc-1.webp) | [char_002_amiya](faces/char_002_amiya.webp) |
+| 阿米娅 | 溶溶月 | 忒斯特收藏/XXIII | 温泉瓜 | [char_002_amiya_sale-21.webp](art/char_002_amiya_sale-21.webp) | [char_002_amiya](faces/char_002_amiya.webp) |
 | 苦艾 | 初始 | 默认服装 | aZLing4 | [char_405_absin_1.webp](art/char_405_absin_1.webp) | [char_405_absin](faces/char_405_absin.webp) |
 | 苦艾 | 精英二 | 默认服装 | aZLing4 | [char_405_absin_2.webp](art/char_405_absin_2.webp) | [char_405_absin](faces/char_405_absin.webp) |
 | 苦艾 | 正午余光 | 时代/XXVIII | aZLing4 | [char_405_absin_epoque-28.webp](art/char_405_absin_epoque-28.webp) | [char_405_absin](faces/char_405_absin.webp) |
@@ -584,7 +585,7 @@
 | 华法琳 | 初始 | 默认服装 | 时辰 | [char_171_bldsk_1.webp](art/char_171_bldsk_1.webp) | [char_171_bldsk](faces/char_171_bldsk.webp) |
 | 华法琳 | 精英二 | 默认服装 | 时辰 | [char_171_bldsk_2.webp](art/char_171_bldsk_2.webp) | [char_171_bldsk](faces/char_171_bldsk.webp) |
 | 华法琳 | 悠然假日 HD31 | 珊瑚海岸/VII | 时辰 | [char_171_bldsk_summer-7.webp](art/char_171_bldsk_summer-7.webp) | [char_171_bldsk](faces/char_171_bldsk.webp) |
-| 华法琳 | 盛宴 | 巫异盛宴  | 时辰 | [char_171_bldsk_witch-1.webp](art/char_171_bldsk_witch-1.webp) | [char_171_bldsk](faces/char_171_bldsk.webp) |
+| 华法琳 | 盛宴 | 巫异盛宴 | 时辰 | [char_171_bldsk_witch-1.webp](art/char_171_bldsk_witch-1.webp) | [char_171_bldsk](faces/char_171_bldsk.webp) |
 | 亚叶 | 初始 | 默认服装 | m9nokuro | [char_345_folnic_1.webp](art/char_345_folnic_1.webp) | [char_345_folnic](faces/char_345_folnic.webp) |
 | 亚叶 | 精英二 | 默认服装 | m9nokuro | [char_345_folnic_2.webp](art/char_345_folnic_2.webp) | [char_345_folnic](faces/char_345_folnic.webp) |
 | 亚叶 | 残葛 | 生命之地/IV | m9nokuro | [char_345_folnic_wild-4.webp](art/char_345_folnic_wild-4.webp) | [char_345_folnic](faces/char_345_folnic.webp) |
@@ -1011,6 +1012,7 @@
 | 逻各斯 | 初始 | 默认服装 | Skade | [char_4133_logos_1.webp](art/char_4133_logos_1.webp) | [char_4133_logos](faces/char_4133_logos.webp) |
 | 逻各斯 | 精英二 | 默认服装 | Skade | [char_4133_logos_2.webp](art/char_4133_logos_2.webp) | [char_4133_logos](faces/char_4133_logos.webp) |
 | 逻各斯 | 辉煌的静谧 | 音律联觉/VI | Skade | [char_4133_logos_ambienceSynesthesia-6.webp](art/char_4133_logos_ambienceSynesthesia-6.webp) | [char_4133_logos](faces/char_4133_logos.webp) |
+| 逻各斯 | 栖玄羽 | 忒斯特收藏/XXIII | Skade | [char_4133_logos_sale-21.webp](art/char_4133_logos_sale-21.webp) | [char_4133_logos](faces/char_4133_logos.webp) |
 | 夕 | 初始 | 默认服装 | 幻象黑兔 | [char_2015_dusk_1.webp](art/char_2015_dusk_1.webp) | [char_2015_dusk](faces/char_2015_dusk.webp) |
 | 夕 | 精英二 | 默认服装 | 幻象黑兔 | [char_2015_dusk_2.webp](art/char_2015_dusk_2.webp) | [char_2015_dusk](faces/char_2015_dusk.webp) |
 | 夕 | 染尘烟 | 0011制造/VI | 幻象黑兔 | [char_2015_dusk_nian-7.webp](art/char_2015_dusk_nian-7.webp) | [char_2015_dusk](faces/char_2015_dusk.webp) |
@@ -1160,6 +1162,7 @@
 | 阿斯卡纶 | 初始 | 默认服装 | Cenm0 | [char_4132_ascln_1.webp](art/char_4132_ascln_1.webp) | [char_4132_ascln](faces/char_4132_ascln.webp) |
 | 阿斯卡纶 | 精英二 | 默认服装 | Cenm0 | [char_4132_ascln_2.webp](art/char_4132_ascln_2.webp) | [char_4132_ascln](faces/char_4132_ascln.webp) |
 | 阿斯卡纶 | 趋光之暗 | 命途迭代/IV | Cenm0 | [char_4132_ascln_iteration-4.webp](art/char_4132_ascln_iteration-4.webp) | [char_4132_ascln](faces/char_4132_ascln.webp) |
+| 阿斯卡纶 | 驻玉台 | 忒斯特收藏/XXIII | 若干爪 | [char_4132_ascln_sale-21.webp](art/char_4132_ascln_sale-21.webp) | [char_4132_ascln](faces/char_4132_ascln.webp) |
 | 国度 | 初始 | 默认服装 | 虬墨一型 | [char_4246_dminon_1.webp](art/char_4246_dminon_1.webp) | [char_4246_dminon](faces/char_4246_dminon.webp) |
 | 国度 | 精英二 | 默认服装 | 虬墨一型 | [char_4246_dminon_2.webp](art/char_4246_dminon_2.webp) | [char_4246_dminon](faces/char_4246_dminon.webp) |
 | 归溟幽灵鲨 | 初始 | 默认服装 | Skade | [char_1023_ghost2_1.webp](art/char_1023_ghost2_1.webp) | [char_1023_ghost2](faces/char_1023_ghost2.webp) |
@@ -1186,7 +1189,7 @@
 | 闪灵 | 静谧午夜 DN02 | 珊瑚海岸/I | 竜崎いち | [char_147_shining_summer-1.webp](art/char_147_shining_summer-1.webp) | [char_147_shining](faces/char_147_shining.webp) |
 | 夜莺 | 初始 | 默认服装 | Skade | [char_179_cgbird_1.webp](art/char_179_cgbird_1.webp) | [char_179_cgbird](faces/char_179_cgbird.webp) |
 | 夜莺 | 精英二 | 默认服装 | Skade | [char_179_cgbird_2.webp](art/char_179_cgbird_2.webp) | [char_179_cgbird](faces/char_179_cgbird.webp) |
-| 夜莺 | 挽歌 | 巫异盛宴  | Skade | [char_179_cgbird_witch-1.webp](art/char_179_cgbird_witch-1.webp) | [char_179_cgbird](faces/char_179_cgbird.webp) |
+| 夜莺 | 挽歌 | 巫异盛宴 | Skade | [char_179_cgbird_witch-1.webp](art/char_179_cgbird_witch-1.webp) | [char_179_cgbird](faces/char_179_cgbird.webp) |
 | 夜莺 | 流辉 | 错位巡礼/I | Skade | [char_179_cgbird_sightseer-1.webp](art/char_179_cgbird_sightseer-1.webp) | [char_179_cgbird](faces/char_179_cgbird.webp) |
 | 凯尔希 | 初始 | 默认服装 | 唯@W | [char_003_kalts_1.webp](art/char_003_kalts_1.webp) | [char_003_kalts](faces/char_003_kalts.webp) |
 | 凯尔希 | 精英二 | 默认服装 | 唯@W | [char_003_kalts_2.webp](art/char_003_kalts_2.webp) | [char_003_kalts](faces/char_003_kalts.webp) |
