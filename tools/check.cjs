@@ -67,6 +67,7 @@ console.log('Portrait extraction, extreme luminance, low chroma, deterministic p
 require('./test_photo.cjs')(ops)
 require('./test_encounter.cjs')(ops)
 require('./test_progress.cjs')
+require('./test_i18n.cjs')
 
 // The public gallery and future local imports both use the portrait builder.
 function samplePortrait(blocks,scatter=false,alpha=255){

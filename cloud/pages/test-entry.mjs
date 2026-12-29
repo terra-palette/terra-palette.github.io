@@ -59,7 +59,7 @@ try {
   assert(await p.locator('#enter').isVisible())
   await fallback.close()
   console.log('PASS no-script fallback')
-  const local=await browser.newContext({serviceWorkers:'block'}),requests=[]
+  const local=await browser.newContext({serviceWorkers:'block',locale:'zh-CN'}),requests=[]
   await local.route(/^https?:/,r=>{requests.push(r.request().resourceType());return r.abort()})
   const localPage=await local.newPage()
   localPage.setDefaultTimeout(10000)

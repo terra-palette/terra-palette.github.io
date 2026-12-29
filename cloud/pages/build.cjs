@@ -75,7 +75,7 @@ function page(illustrated){
  const gallery=require('./gallery.cjs')
  const app=src('app.js').replace("'examples/'+id+'.svg'",'('+JSON.stringify(samples)+')[id]')
    .replace("new ResizeObserver(pinBounds).observe($('scene'))","if(window.ResizeObserver)new ResizeObserver(pinBounds).observe($('scene'));else window.addEventListener('resize',pinBounds)")
- let js=[shim,...['colors','encounter','catalog','emblems','progress'].map(k=>illustrated&&k==='catalog'?gallery.catalog():src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
+ let js=[shim,...['i18n','colors','encounter','catalog','emblems','progress'].map(k=>illustrated&&k==='catalog'?gallery.catalog():src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replace("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
  let code='{(function(){\n'+js+'\n})()}'
  code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019',define:{fileDemoImages:'undefined'}}).code.trim()
  if(/<\/script/i.test(code))throw Error('unsanitized')
@@ -90,7 +90,7 @@ function page(illustrated){
  const dir=path.join(base,target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
  fs.mkdirSync(dir,{recursive:true})
  const expected=['_headers','_routes.json','_worker.js','index.html','robots.txt']
- const folders=illustrated?gallery.folders:[]
+ const folders=illustrated?gallery.allFolders:[]
  if(!fs.lstatSync(dir).isDirectory()||fs.readdirSync(dir).some(f=>folders.includes(f)?
      !fs.lstatSync(path.join(dir,f)).isDirectory():!expected.includes(f)||!fs.lstatSync(path.join(dir,f)).isFile()))
    throw Error('Unexpected output entry. Use a clean build folder.')
@@ -101,7 +101,7 @@ function page(illustrated){
  const worker=src('worker.mjs')
  assert(worker.includes('/*HD_KEYS*/[]'))
  save(dir+'/_worker.js',worker.replace('/*HD_KEYS*/[]',JSON.stringify(illustrated?gallery.hdKeys():[])))
- if(illustrated)gallery.copyTo(dir)
+ if(illustrated){gallery.copyTo(dir);gallery.copyI18n(dir)}
  assert.deepEqual(fs.readdirSync(dir).sort(),expected.concat(folders).sort())
  if(target){
   const hashes=Object.fromEntries(expected.map(k=>[k,crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,k))).digest('hex')]))

@@ -1,8 +1,8 @@
 'use strict'
 // Photos are never cropped. "slot" is the target index even when a different
 // image leads the composition. The colour strip travels with that exact image.
-const layouts={auto:'自适应拼图',hero:'突出主图',long:'大图长卡'}
-const multiLayouts={row:'并列',hero:'主次',grid:'群像'}
+const layoutNames=()=>({auto:T('poster.layoutAuto'),hero:T('poster.layoutHero'),long:T('poster.layoutLong')})
+const multiLayoutNames=()=>({row:T('poster.multiRow'),hero:T('poster.multiHero'),grid:T('poster.multiGrid')})
 function photoLayout(images,mode,hero=0){
   const width=1104,gap=10,strip=images.length>1?14:0
   const items=images.map((img,slot)=>({slot,aspect:img.w/img.h}))
@@ -86,7 +86,7 @@ async function poster(multi,opts={}){
   const r=results[selected],op=multi?goal:r.op
   const photo=current,collage=pairs.slice(),status=walkStatus
   const photos=multi?collage.map(c=>c.img):[photo]
-  const caption=multi?(albumTitle||'五色合辑'):(photo.title||'我的照片')
+  const caption=multi?(albumTitle||T('poster.defaultAlbum')):(currentTitle()||T('photo.myPhoto'))
   const count=collage.filter(p=>p&&!p.reason).length
   const coMembers=!multi&&outcome?.earned&&outcome.members.length>=2?outcome.members.slice():[]
   const canGroup=coMembers.length>=2
@@ -95,39 +95,41 @@ async function poster(multi,opts={}){
   let groupMode=pickedIdx.length<=3?'row':'grid'
   let groupHero=0
   const rank=tops.indexOf(r)
-  const label=multi?'五色寻访　/　'+status:canGroup?outcome.tier.title+' · 共 '+coMembers.length+' 位':
-    rank<0?'指定时装':rank?'相近干员 · 第 '+(rank+1)+' 位':'最佳匹配'
+  const liveTier=canGroup?Encounter.tier(coMembers.length):null
+  const label=multi?T('poster.headingWalk',{status}):canGroup?T('poster.headingMulti',{tier:liveTier.title,n:coMembers.length}):
+    rank<0?T('poster.headingPicked'):rank?T('poster.headingRank',{n:rank+1}):T('poster.headingBest')
+  const layouts=layoutNames(),multiLayouts=multiLayoutNames()
   let mode='auto',generation=0,layout,artLayout
   let hero=photos.reduce((best,p,i)=>p.w/p.h>photos[best].w/photos[best].h?i:best,0)
   const showLayoutToggle=multi||canGroup
-  modal('保存明信片',`<div class="row postHeading"><span id="postHeadingLabel">${label}</span>${showLayoutToggle?'<button id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+'排版 ›</button>':''}</div>
-    ${canGroup?`<div id="postScope" class="postScope" role="group" aria-label="明信片模式">
-      <button type="button" data-scope="single" aria-pressed="${cardScope==='single'}">单人明信片</button>
-      <button type="button" data-scope="multi" aria-pressed="${cardScope==='multi'}">多人明信片（最多 6 位）</button>
+  modal(T('poster.modalTitle'),`<div class="row postHeading"><span id="postHeadingLabel">${esc(label)}</span>${showLayoutToggle?'<button id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+esc(T('poster.layoutBtn'))+'</button>':''}</div>
+    ${canGroup?`<div id="postScope" class="postScope" role="group" aria-label="${esc(T('poster.scopeAria'))}">
+      <button type="button" data-scope="single" aria-pressed="${cardScope==='single'}">${esc(T('poster.scopeSingle'))}</button>
+      <button type="button" data-scope="multi" aria-pressed="${cardScope==='multi'}">${esc(T('poster.scopeMulti'))}</button>
     </div>
     <div id="memberPicker" ${cardScope==='multi'?'':'hidden'}>
-      <div class="memberHint" id="memberHint">已选 ${pickedIdx.length} / ${Math.min(6,coMembers.length)} 位（至少 2 位，最多 6 位）</div>
-      <div class="memberList" id="memberList">${coMembers.map((m,i)=>`<button type="button" data-member="${i}" aria-pressed="${pickedIdx.includes(i)}">${esc(m.r.op.n)}</button>`).join('')}</div>
+      <div class="memberHint" id="memberHint">${esc(T('poster.memberHint',{cur:pickedIdx.length,max:Math.min(6,coMembers.length)}))}</div>
+      <div class="memberList" id="memberList">${coMembers.map((m,i)=>`<button type="button" data-member="${i}" aria-pressed="${pickedIdx.includes(i)}">${esc(opLabel(m.r.op))}</button>`).join('')}</div>
     </div>`:''}
-    ${multi?`<div id="layoutList" hidden><div id="modes">${Object.entries(layouts).map(([key,title])=>`<button data-layout="${key}">${title}</button>`).join('')}</div>
-      <div id="heroList" hidden>${photos.map((p,i)=>`<button data-hero="${i}" style="--bar:${op.p[i].hex}" aria-label="将第 ${i+1} 张设为主图"><img alt="" src="${p.url}"></button>`).join('')}</div></div>`:''}
-    ${canGroup?`<div id="layoutList" hidden><div id="modes">${Object.entries(multiLayouts).map(([key,title])=>`<button data-layout="${key}">${title}</button>`).join('')}</div>
+    ${multi?`<div id="layoutList" hidden><div id="modes">${Object.entries(layouts).map(([key,title])=>`<button data-layout="${key}">${esc(title)}</button>`).join('')}</div>
+      <div id="heroList" hidden>${photos.map((p,i)=>`<button data-hero="${i}" style="--bar:${op.p[i].hex}" aria-label="${esc(T('poster.setHeroPhotoAria',{n:i+1}))}"><img alt="" src="${p.url}"></button>`).join('')}</div></div>`:''}
+    ${canGroup?`<div id="layoutList" hidden><div id="modes">${Object.entries(multiLayouts).map(([key,title])=>`<button data-layout="${key}">${esc(title)}</button>`).join('')}</div>
       <div id="heroList" hidden></div></div>`:''}
-    <div id="loading" role="status">正在合成配色和照片…</div>
-    <div id="postFrame" hidden><img class="post" id="poster" alt="生成的配色明信片" tabindex="0" role="button" aria-label="放大明信片"></div>
+    <div id="loading" role="status">${esc(T('poster.loading'))}</div>
+    <div id="postFrame" hidden><img class="post" id="poster" alt="${esc(T('poster.alt'))}" tabindex="0" role="button" aria-label="${esc(T('poster.zoomInAria'))}"></div>
     <div id="postControls" hidden>
-      <div class="row"><b id="postTitle">${esc(op.n)} · ${esc(op.title)}</b><button id="zoomCard">放大查看</button></div>
+      <div class="row"><b id="postTitle">${esc(opLabel(op))} · ${esc(skinLabel(op))}</b><button id="zoomCard">${esc(T('poster.zoomIn'))}</button></div>
       <p id="postNote"></p>
       <p class="postRights" id="postRights" hidden></p>
-      <div class="actions"><a class="btn primary" id="download">下载 PNG</a><button class="btn light" id="share" hidden>分享图片</button></div>
-      <button class="full soft" data-back>返回${multi?'寻访':'匹配结果'}</button>
+      <div class="actions"><a class="btn primary" id="download">${esc(T('poster.download'))}</a><button class="btn light" id="share" hidden>${esc(T('poster.share'))}</button></div>
+      <button class="full soft" data-back>${esc(multi?T('poster.backWalk'):T('poster.backMatch'))}</button>
     </div>`)
   $('dialog').classList.add('postcard')
   const preview=$('poster'),frame=$('postFrame')
   function zoom(on){
     frame.classList.toggle('zoomed',on)
-    $('zoomCard').textContent=on?'查看全卡':'放大查看'
-    preview.setAttribute('aria-label',on?'查看全卡':'放大明信片')
+    $('zoomCard').textContent=on?T('poster.zoomOut'):T('poster.zoomIn')
+    preview.setAttribute('aria-label',on?T('poster.zoomOut'):T('poster.zoomInAria'))
     frame.scrollTop=0
     frame.scrollLeft=0
   }
@@ -152,7 +154,7 @@ async function poster(multi,opts={}){
       const list=$('layoutList')
       list.hidden=!list.hidden
       $('layoutToggle').setAttribute('aria-expanded',String(!list.hidden))
-      $('modalTitle').textContent=list.hidden?'保存明信片':'明信片排版'
+      $('modalTitle').textContent=list.hidden?T('poster.modalTitle'):T('poster.layoutTitle')
     }
     $('modes').onclick=e=>{
       const b=e.target.closest('[data-layout]')
@@ -183,15 +185,15 @@ async function poster(multi,opts={}){
       if(!b)return
       const idx=+b.dataset.member
       if(pickedIdx.includes(idx)){
-        if(pickedIdx.length<=2){say('多人明信片至少选择 2 位干员');return}
+        if(pickedIdx.length<=2){say(T('poster.minTwo'));return}
         pickedIdx=pickedIdx.filter(i=>i!==idx)
       }else{
-        if(pickedIdx.length>=6){say('多人明信片最多选择 6 位干员');return}
+        if(pickedIdx.length>=6){say(T('poster.maxSix'));return}
         pickedIdx=pickedIdx.concat(idx).sort((a,b)=>a-b)
       }
       if(groupHero>=pickedIdx.length)groupHero=0
       for(const btn of $('memberList').children)btn.setAttribute('aria-pressed',String(pickedIdx.includes(+btn.dataset.member)))
-      $('memberHint').textContent=`已选 ${pickedIdx.length} / ${Math.min(6,coMembers.length)} 位（至少 2 位，最多 6 位）`
+      $('memberHint').textContent=T('poster.memberHint',{cur:pickedIdx.length,max:Math.min(6,coMembers.length)})
       render()
     }
   }
@@ -199,10 +201,11 @@ async function poster(multi,opts={}){
     const illustratedOps=opsList.filter(o=>drawsArt&&o.hasArt)
     const el=$('postRights')
     if(!illustratedOps.length){el.hidden=true;el.textContent='';return}
-    const credits=[...new Set(illustratedOps.map(o=>o.by?.trim()||'画师未标注'))]
+    const credits=[...new Set(illustratedOps.map(o=>o.by?.trim()||T('art.artistUnknown')))]
     el.hidden=false
-    el.innerHTML=`《明日方舟》 · ${esc('ILLUST.  '+credits.join(' / '))}<br>游戏美术 © 上海鹰角网络科技有限公司及相关权利人。仅供个人非商业交流，分享前请确认使用权限。`
+    el.innerHTML=T('poster.rightsHtml',{credits:esc('ILLUST.  '+credits.join(' / '))})
   }
+  const safeFile=s=>s.replace(/[\\/:*?"<>|]/g,'_')
   // A closed dialog or a newer layout must win over any pending decode or PNG.
   async function render(){
     const id=++generation
@@ -211,9 +214,9 @@ async function poster(multi,opts={}){
     const picked=isGroup?pickedIdx.map(i=>coMembers[i].r):[]
     const pickedOps=isGroup?picked.map(x=>x.op):[op]
     const tier=isGroup?Encounter.tier(coMembers.length):null
-    const name=isGroup
-      ?'TerraPalette-'+tier.title+'-'+pickedOps.map(o=>o.n).join('-')+'-'+multiLayouts[groupMode]+'.png'
-      :'TerraPalette-'+op.n+'-'+op.title+(multi?'-五色寻访-'+layouts[mode]+(mode==='hero'?'-'+(hero+1):''):'')+'.png'
+    const name=safeFile(isGroup
+      ?'TerraPalette-'+tier.title+'-'+pickedOps.map(opLabel).join('-')+'-'+multiLayouts[groupMode]+'.png'
+      :'TerraPalette-'+opLabel(op)+'-'+skinLabel(op)+(multi?'-'+T('poster.fileWalk')+'-'+layouts[mode]+(mode==='hero'?'-'+(hero+1):''):'')+'.png')
     if(canGroup)$('layoutToggle').hidden=!isGroup
     if(multi){
       $('postFrame').classList.toggle('hero',mode==='hero')
@@ -225,7 +228,7 @@ async function poster(multi,opts={}){
       for(const b of $('modes').children)b.setAttribute('aria-pressed',String(groupMode===b.dataset.layout))
       $('heroList').hidden=groupMode!=='hero'
       if(groupMode==='hero'){
-        $('heroList').innerHTML=pickedOps.map((o,i)=>`<button data-hero="${i}" style="--bar:${o.tint}" aria-pressed="${groupHero===i}" aria-label="将${esc(o.n)}设为主位">${esc(o.n)}</button>`).join('')
+        $('heroList').innerHTML=pickedOps.map((o,i)=>`<button data-hero="${i}" style="--bar:${o.tint}" aria-pressed="${groupHero===i}" aria-label="${esc(T('poster.setHeroOpAria',{name:opLabel(o)}))}">${esc(opLabel(o))}</button>`).join('')
       }
     }
     zoom(false)
@@ -235,7 +238,7 @@ async function poster(multi,opts={}){
     $('share').onclick=null
     $('share').hidden=frame.hidden=$('postControls').hidden=true
     $('loading').hidden=false
-    $('loading').textContent='正在合成配色和照片…'
+    $('loading').textContent=T('poster.loading')
     try{
       const mark=await imageFrom('logo.svg')
       let blob
@@ -257,24 +260,24 @@ async function poster(multi,opts={}){
       await preview.decode()
       if(!active())return
       $('download').href=posterUrl;$('download').download=name
-      $('postTitle').textContent=isGroup?tier.title+' · '+pickedOps.map(o=>o.n).join(' / '):op.n+' · '+op.title
+      $('postTitle').textContent=isGroup?tier.title+' · '+pickedOps.map(opLabel).join(' / '):opLabel(op)+' · '+skinLabel(op)
       updateRights(pickedOps)
       $('loading').hidden=true;frame.hidden=$('postControls').hidden=false
-      $('postNote').textContent=isGroup?(groupMode==='hero'?'点选干员设为主位，长按可保存。':'共收录 '+pickedOps.length+' 位干员，轻点放大。'):
-        !multi?'上排是照片色，下排是目标色。长按可保存。':
-        mode==='hero'?'点选照片设为主图，色条随照片移动。':mode==='long'?'轻点放大，滑动查看长卡。':'五张完整显示，轻点放大。'
+      $('postNote').textContent=isGroup?(groupMode==='hero'?T('poster.noteMultiHero'):T('poster.noteMulti',{n:pickedOps.length})):
+        !multi?T('poster.noteSingle'):
+        mode==='hero'?T('poster.noteWalkHero'):mode==='long'?T('poster.noteWalkLong'):T('poster.noteWalkAuto')
       if(navigator.canShare&&navigator.share){
         try{
           const files=[new File([blob],name,{type:'image/png'})]
           if(navigator.canShare({files})){
             $('share').hidden=false
-            $('share').onclick=async()=>{try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('请长按图片保存')}}
+            $('share').onclick=async()=>{try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say(T('poster.shareFallback'))}}
           }
         }catch{/* Download remains available when file sharing is restricted. */}
       }
     }catch{
       if(!active())return
-      $('loading').innerHTML='生成失败，请检查图片后重试。<button id="retry" class="btn light">重新生成</button>'
+      $('loading').innerHTML=`${esc(T('poster.fail'))}<button id="retry" class="btn light">${esc(T('poster.retry'))}</button>`
       $('retry').onclick=render
     }
   }
@@ -292,9 +295,9 @@ async function poster(multi,opts={}){
   }
   async function paintMulti(opsList,arts,mark,tier){
     const W=1200,margin=48,iw=W-2*margin
-    const sans='Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+    const sans=I18n.fontSans()
     const illustrated=opsList.some(o=>drawsArt&&o.hasArt)
-    const credits=[...new Set(opsList.map(o=>drawsArt&&o.hasArt?(o.by?.trim()||'画师未标注'):'五色纸鹤 · Terra Palette'))]
+    const credits=[...new Set(opsList.map(o=>drawsArt&&o.hasArt?(o.by?.trim()||T('art.artistUnknown')):T('art.craneCredit')))]
     const creditLine=(illustrated?'ILLUST.  ':'')+credits.join(' / ')
     const creditLines=wrapLines(creditLine,iw,'500 21px '+sans)
     const bottom=layout.bottom
@@ -322,7 +325,8 @@ async function poster(multi,opts={}){
     block(ink,0,0,W,H)
     ctx.drawImage(mark,margin,28,62,62)
     text('Terra Palette',126,75,41,750)
-    text(tier.title+'    /    '+tier.en,1152,72,24,650,blue,615,'right')
+    const tierHeader=I18n.lang==='en'?tier.en:tier.title+'    /    '+tier.en
+    text(tierHeader,1152,72,24,650,blue,615,'right')
     for(const {slot,x,y,w,h} of layout.boxes)draw(photos[slot].pic,x,y,w,h)
     // Photo extracted swatches bar
     const swW=(iw+4)/Math.max(1,photo.p.length)
@@ -334,16 +338,17 @@ async function poster(multi,opts={}){
     // Operator cards
     for(const box of artLayout.boxes){
       const o=opsList[box.slot],art=arts[box.slot]
+      const oName=opLabel(o),oSub=opSubLabel(o),oTitle=skinLabel(o)
       const g=ctx.createLinearGradient(box.x,box.y,box.x+box.w,box.y+box.h)
       g.addColorStop(0,'#17212b');g.addColorStop(1,o.tint+'38')
       block(g,box.x,box.y,box.w,box.h)
       ctx.strokeStyle='#ffffff26';ctx.lineWidth=1;ctx.strokeRect(box.x+.5,box.y+.5,box.w-1,box.h-1)
       if(box.lead){
         block(blue,box.x,box.y+34,6,26)
-        text(o.job+'  /  '+o.no,box.x+24,box.y+56,22,650,blue,420)
-        text(o.n,box.x+22,box.y+146,66,800,white,440)
-        text(o.en,box.x+24,box.y+186,24,500,muted,430,'left',true)
-        text(o.title,box.x+24,box.y+250,32,700,white,440)
+        text(jobLabel(o.job)+'  /  '+o.no,box.x+24,box.y+56,22,650,blue,420)
+        text(oName,box.x+22,box.y+146,oName.length>12?52:66,800,white,440)
+        text(oSub,box.x+24,box.y+186,24,500,muted,430,'left',true)
+        text(oTitle,box.x+24,box.y+250,32,700,white,440)
         const bw=78
         o.p.forEach((t,j)=>block(t.hex,box.x+24+j*bw,box.y+308,bw,28))
         draw(art,box.x+500,box.y+12,box.w-518,box.h-24)
@@ -352,17 +357,17 @@ async function poster(multi,opts={}){
         const artH=Math.max(100,box.h-infoH-barH-pad*2)
         draw(art,box.x+pad,box.y+pad,box.w-pad*2,artH)
         const baseY=box.y+pad+artH+28
-        text(o.n,box.x+pad,baseY,box.w<230?24:30,750,white,box.w-pad*2)
-        text(o.title,box.x+pad,baseY+28,box.w<230?17:20,500,muted,box.w-pad*2)
+        text(oName,box.x+pad,baseY,box.w<230?24:30,750,white,box.w-pad*2)
+        text(oTitle,box.x+pad,baseY+28,box.w<230?17:20,500,muted,box.w-pad*2)
         const sw=(box.w-pad*2)/5
         o.p.forEach((t,j)=>block(t.hex,box.x+pad+j*sw,box.y+box.h-pad-barH,sw,barH))
       }
     }
     creditLines.forEach((s,i)=>text(s,margin,footTop+22+i*28,21,500,muted,iw))
-    text(caption+'  ·  共 '+coMembers.length+' 位干员回应',margin,H-64,26,600,white,710)
-    text(illustrated?'非官方同人作品  /  非商业':'演示图形  /  非官方同人作品',1152,H-64,22,450,muted,380,'right')
-    text(illustrated?'明日方舟  /  ARKNIGHTS':'原创图形  /  TERRA PALETTE',margin,H-26,22,600,blue,388)
-    text(illustrated?'游戏美术 © 上海鹰角网络科技有限公司':'五色纸鹤由 Terra Palette 绘制',1152,H-26,22,500,muted,690,'right')
+    text(T('poster.canvasMultiCount',{caption,n:coMembers.length}),margin,H-64,26,600,white,710)
+    text(illustrated?T('poster.canvasFan'):T('poster.canvasDemo'),1152,H-64,22,450,muted,380,'right')
+    text(illustrated?T('poster.canvasGame'):T('poster.canvasOrig'),margin,H-26,22,600,blue,388)
+    text(illustrated?T('poster.canvasCopy'):T('poster.canvasCrane'),1152,H-26,22,500,muted,690,'right')
     try{
       return await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
     }finally{
@@ -371,7 +376,7 @@ async function poster(multi,opts={}){
   }
   async function paint(art,mark,signature,illustrated){
     const W=1200,margin=48,iw=W-2*margin
-    const sans='Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+    const sans=I18n.fontSans()
     const lines=wrapLines(signature,460,'500 22px '+sans)
     const extra=(lines.length-1)*32,bottom=layout.bottom+(multi?82:0),band=bottom+116,H=band+620+extra
     const ctx=canvas(W,H)
@@ -392,14 +397,14 @@ async function poster(multi,opts={}){
     block(ink,0,0,W,H)
     ctx.drawImage(mark,margin,28,62,62)
     text('Terra Palette',126,75,41,750)
-    text(multi?'五色寻访    /    COLOR WALK':'拾色相遇    /    COLOR ENCOUNTER',1152,72,25,650,muted,615,'right')
+    text(multi?T('poster.canvasWalkHead'):T('poster.canvasSingleHead'),1152,72,25,650,muted,615,'right')
     for(const {slot,x,y,w,h} of layout.boxes){
       draw(photos[slot].pic,x,y,w,h)
       if(multi)block(op.p[slot].hex,x,y+h,w,layout.strip)
     }
     if(multi){
       text(caption,48,bottom-25,39,700,white,675)
-      text(status+'   /   '+count+' 色达标',1152,bottom-27,29,600,blue,395,'right')
+      text(T('poster.canvasWalkQual',{status,n:count}),1152,bottom-27,29,600,blue,395,'right')
     }
     const topColors=multi?collage.map(c=>c.v):photo.p
     const underColors=multi?op.p:pairedTargets(r)
@@ -420,19 +425,20 @@ async function poster(multi,opts={}){
     for(let i=0;i<18;i++)block('#ffffff0b',506+36*i,band+18,1,480)
     for(let i=0;i<13;i++)block('#ffffff0b',506,band+34+36*i,646,1)
     block(blue,48,band+59,7,29)
-    text(op.job+'   /   '+op.no,82,84+band,26,650,blue,420)
-    text(op.n,78,band+184,84,800,white,470)
-    text(op.en,82,band+230,31,500,muted,465,'left',true)
-    text(op.title,82,band+310,38,700,white,470)
-    text(op.line,82,band+353,25,550,muted,470)
+    const oName=opLabel(op),oSub=opSubLabel(op),oTitle=skinLabel(op),oLine=lineLabel(op)
+    text(jobLabel(op.job)+'   /   '+op.no,82,84+band,26,650,blue,420)
+    text(oName,78,band+184,oName.length>12?64:84,800,white,470)
+    text(oSub,82,band+230,31,500,muted,465,'left',true)
+    text(oTitle,82,band+310,38,700,white,470)
+    text(oLine,82,band+353,25,550,muted,470)
     const w=87
     op.p.forEach((t,j)=>block(t.hex,82+j*w,band+389,w,32))
     lines.forEach((s,i)=>text(s,82,band+465+32*i,22,500,muted,460))
     draw(art,558,band+23,581,471)
-    text(multi?op.n+" · "+op.title:caption,48,H-66,28,600,white,710)
-    text(illustrated?'非官方同人作品  /  非商业':'演示图形  /  非官方同人作品',1152,H-66,22,450,muted,380,'right')
-    text(illustrated?'明日方舟  /  ARKNIGHTS':'原创图形  /  TERRA PALETTE',48,H-27,22,600,blue,388)
-    text(illustrated?'游戏美术 © 上海鹰角网络科技有限公司':'五色纸鹤由 Terra Palette 绘制',1152,H-27,22,500,muted,690,'right')
+    text(multi?oName+' · '+oTitle:caption,48,H-66,28,600,white,710)
+    text(illustrated?T('poster.canvasFan'):T('poster.canvasDemo'),1152,H-66,22,450,muted,380,'right')
+    text(illustrated?T('poster.canvasGame'):T('poster.canvasOrig'),48,H-27,22,600,blue,388)
+    text(illustrated?T('poster.canvasCopy'):T('poster.canvasCrane'),1152,H-27,22,500,muted,690,'right')
     try{
       return await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
     }finally{

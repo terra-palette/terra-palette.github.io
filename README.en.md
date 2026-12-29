@@ -8,33 +8,33 @@
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
-Terra Palette matches your photos to Arknights colour palettes and makes postcards in your browser. This edition covers **441 operators, 1,392 illustrations and 441 avatars**. The interface and detailed guides are in Simplified Chinese.
+Terra Palette matches your photos to Arknights colour palettes and makes postcards in your browser. This edition covers **441 operators, 1,392 illustrations and 441 avatars**. The web app supports **Simplified Chinese, Traditional Chinese, English, and Japanese** (auto-detected on first visit and switchable anytime from the top bar or Settings; EN / JA / zh-TW operator and outfit names load on demand, while outfits not yet released on a server gracefully fall back to their original names). Detailed repository guides remain in Simplified Chinese.
 
 > Unofficial, non-commercial fan project. Arknights artwork © Hypergryph and the respective rights holders. [Sources and rights](gallery/README.md) · [Artist credits](gallery/ILLUSTRATORS.md)
 
-![Colour encounter compares the sunset train scene with Swire in 富贵荣华](guide/screens/gallery-match.jpg)
+![Colour encounter compares the sunset train scene with Mint in Tsukiyoi](guide/screens/en/gallery-match.jpg)
 
-*The coastal train at sunset paired with Swire’s 富贵荣华 outfit. Illustration by 下野宏铭.*
+*The coastal train at sunset paired with Mint’s Tsukiyoi outfit. Illustration by ヌードル.*
 
 ## Make a postcard with the sample images
 
-1. In **拾色相遇**, choose the sunset sample. Select any of the three portraits to preview that character's closest outfit. Tap a photo swatch or a target colour to see the actual pair, copy either HEX value, or compare all pairs with **对比色差**. Colour names are approximate.
-2. Select **切换时装** to preview another outfit and **用这套对比** to compare it with the same photo. **生成明信片** makes one PNG for the current selection. Switch portraits to save another card. Manual choices never unlock an encounter.
-3. Search **干员色库** for 阿米娅, choose 近卫 · 精英二 and select **用这套寻色**. Start with an empty album or try **先用示例试试**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
-4. **已配图** counts filled slots and **达标** counts qualifying matches. With five different pictures, add a title and select **生成明信片** even if the colours do not all qualify. Add more photos to improve the match, up to 20 in total.
+1. In **Encounter**, choose the sunset sample. Select any of the three portraits to preview that character's closest outfit. Tap a photo swatch or a target colour to see the actual pair, copy either HEX value, or compare all pairs with **Compare**. Colour names are approximate.
+2. Select **Outfits** to preview another outfit and **Compare Photo** to compare it with the same photo. **Postcard** makes one PNG for the current selection. Switch portraits to save another card. Manual choices never unlock an encounter.
+3. Search **Archive** for Amiya (cross-language search matches EN, CN, and localized names), choose Guard · Elite 2 and select **Color Walk**. Start with an empty album or try **Try Sample Set**. Tap a slot for its target and shooting hints. Tap its detail image to view the complete frame.
+4. **Paired** counts filled slots and **Passed** counts qualifying matches. With five different pictures, add a title and select **Postcard** even if the colours do not all qualify. Add more photos to improve the match, up to 20 in total.
 
-**排版** offers three compositions. **自适应拼图** balances two rows. **突出主图** places your chosen photo first. Select it from the thumbnails or tap a photo on the card. **大图长卡** gives landscape shots their own rows. All three keep the full frame at its original aspect ratio. Photos are resized for export. Each strip follows its photo, while the two HEX rows below stay in target order. Download the PNG before refreshing.
+**Layout** offers three compositions. **Auto Grid** balances two rows. **Spotlight** places your chosen photo first. Select it from the thumbnails or tap a photo on the card. **Tall Strip** gives landscape shots their own rows. All three keep the full frame at its original aspect ratio. Photos are resized for export. Each strip follows its photo, while the two HEX rows below stay in target order. Download the PNG before refreshing.
 
-| Operator gallery · Amiya, Guard E2 | Colour walk · Five sample scenes |
+| Operator archive · Amiya, Guard Elite 2 | Color Walk · Five sample scenes |
 | --- | --- |
-| ![Guard Amiya at Elite 2, illustrated by 唯@W, with her outfits and colour weights](guide/screens/gallery-palette.jpg) | ![Amiya alongside five sample scenes, with the difference between the train scene and the third target colour](guide/screens/gallery-walk.jpg) |
+| ![Guard Amiya at Elite 2, illustrated by 唯@W, with her outfits and colour weights](guide/screens/en/gallery-palette.jpg) | ![Amiya alongside five sample scenes, with the difference between the train scene and the third target colour](guide/screens/en/gallery-walk.jpg) |
 
 ### Inspect an illustration in HD
 
-Choose an outfit in the [operator gallery](https://terra-palette.pages.dev/#archive) and tap the magnifier. The online viewer shows the preview first and then requests that outfit’s PNG. Once 高清 and its pixel dimensions appear, select **2×** or **3×** and drag to pan. Select 全图 to reset.
+Choose an outfit in the [operator archive](https://terra-palette.pages.dev/#archive) and tap the magnifier. The online viewer shows the preview first and then requests that outfit’s PNG. Once **HD** and its pixel dimensions appear, select **2×** or **3×** and drag to pan. Select **Fit** to reset.
 
-- A single PNG can be several MB. If your browser reports Data Saver, tap 加载高清 to request it. If loading fails, the preview stays visible and 重试 retries the request.
-- Try 吉星 · 幻梦奇境 to compare the 622 × 720 preview with the 1845 × 2135 image. Dimensions vary by outfit.
+- A single PNG can be several MB. If your browser reports Data Saver, tap **Load HD** to request it. If loading fails, the preview stays visible and **Retry** retries the request.
+- Try Kichisei · Fantastical Reverie (`吉星 · 幻梦奇境`) to compare the 622 × 720 preview with the 1845 × 2135 image. Dimensions vary by outfit.
 - HD affects viewing only. Palettes, encounters and postcards use the existing data and assets. The local preview can zoom without fetching external art.
 
 ## How matching works
@@ -103,7 +103,7 @@ The [deployment guide](guide/PAGES.md) covers builds, verification and rollback.
 Terra Palette is an independent, non-commercial fan project. It has no affiliation with or endorsement from Hypergryph. Arknights artwork, characters, names and marks © Hypergryph and their respective rights holders. Crossover content and photographs remain the property of their respective rights holders.
 
 - Operator illustrations and avatars come from the third-party [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) collection. Bundled WebP previews have a long edge of 720 px for illustrations and 128 px for avatars. The online viewer fetches individual PNGs on demand from a [pinned revision](https://github.com/yuanyan3060/ArknightsGameResource/tree/99e3e9bd32ba0d0080b343e36ff7004aaa63c7ef/skin). See [artist credits](gallery/ILLUSTRATORS.md) and the [file inventory](gallery/files.json).
-- Names, classes, outfits and artist metadata reference [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData). Terra Palette computes the swatches and weights from each illustration. See [sources and processing](gallery/README.md).
+- Names, classes, outfits and artist metadata reference [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData), with on-demand EN / JA / zh-TW localized names synced from a pinned revision of [ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata). Terra Palette computes the swatches and weights from each illustration. See [sources and processing](gallery/README.md).
 - Public availability and attribution confer no rights to game assets. No open-source license has been selected for the code. Any future code license excludes third-party materials. Please check permissions and retain credits when sharing postcards.
 
 [Official game site](https://ak.hypergryph.com/) · [Attribution](guide/ATTRIBUTION.md) · [Licensing](guide/LICENSE.md) · [Rights and corrections](https://github.com/terra-palette/terra-palette.github.io/issues)

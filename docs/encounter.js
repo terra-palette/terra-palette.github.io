@@ -42,9 +42,10 @@ const Encounter=(()=>{
   }
   function tier(n){
     if(n<=1)return null
-    if(n===2)return {title:'双重相遇',en:'DOUBLE ENCOUNTER'}
-    if(n===3)return {title:'三重相遇',en:'TRIPLE ENCOUNTER'}
-    return {title:'多重相遇',en:'MULTIPLE ENCOUNTERS'}
+    const tr=(k,fb)=>typeof I18n!=='undefined'?I18n.t(k):fb
+    if(n===2)return {title:tr('tier2','双重相遇'),en:'DOUBLE ENCOUNTER'}
+    if(n===3)return {title:tr('tier3','三重相遇'),en:'TRIPLE ENCOUNTER'}
+    return {title:tr('tier4','多重相遇'),en:'MULTIPLE ENCOUNTERS'}
   }
   // Keep #1 gate intact; also admit other operators whose best skin meets all color gates
   // within margin of #1. Unlimited simultaneous operators; at most one skin per operator.

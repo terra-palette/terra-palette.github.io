@@ -9,13 +9,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 # README screenshots are checked separately from the fixed gallery inventory.
 README_SCREENSHOTS = {
-    "guide/screens/gallery-match.jpg": "fc9ceb312ed01b75da58304f26b08bf39408280f47a1594f324fa7904767242d",
-    "guide/screens/gallery-palette.jpg": "ea94644a9510e0367eac717b9112c31bca3635635176c572b22a174fea7ef5e8",
-    "guide/screens/gallery-walk.jpg": "029e2c725949be702174fa569b715b511e2d52f7846f9157f2182c40814fd388",
+    "guide/screens/gallery-match.jpg": "6e419c7f2e4bc04d2dc43a7416225646e88663ad84c354bb2044041b5d61f983",
+    "guide/screens/gallery-palette.jpg": "5ec7560227226979b0e10fa000024befefa72a54fdb70d5f8d44167c50c4833b",
+    "guide/screens/gallery-walk.jpg": "e1b79ab44eeb5e08593ccfd262c31f0ed6c76474c2bb077b8dfac19d6eca1a44",
+    "guide/screens/en/gallery-match.jpg": "ef8f855caa224140410f41d500dda8b7fa280c24210d344f800f98178dc5ff49",
+    "guide/screens/en/gallery-palette.jpg": "9cead7705bb04d60edb7094b20c4d4783b09fd5bb3abe9ca389b0cf6a06ea35a",
+    "guide/screens/en/gallery-walk.jpg": "eac0205f1ad61610c041d4ebbf5a64f73db8689311b96956030c0f4a5326de17",
 }
 GALLERY_SHA = "ad191b6679319fac0b48c193f0647618e53843b14c3dd08c960b530065672cb0"
 CORE = {
-    "gallery/README.md", "cloud/pages/gallery.cjs", "cloud/pages/test-gallery.mjs",
+    "gallery/README.md", "gallery/i18n/en.json", "gallery/i18n/ja.json", "gallery/i18n/zh-TW.json",
+    "cloud/pages/gallery.cjs", "cloud/pages/test-gallery.mjs",
     "docs/preview.html", "docs/reveal.js", "docs/reveal.css", "guide/PAGES.md",
     "cloud/pages/_headers", "cloud/pages/_routes.json", "cloud/pages/robots.txt",
     "cloud/pages/account.js", "cloud/pages/build.cjs",
@@ -26,7 +30,7 @@ CORE = {
     "cloud/pages/worker.mjs",
     "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs", "cloud/pages/test-reveal.mjs",
     "cloud/pages/test-archive.mjs", "cloud/pages/test-erase.mjs", "cloud/pages/test-quota.mjs",
-    "cloud/pages/test-multi.mjs",
+    "cloud/pages/test-multi.mjs", "cloud/pages/test-i18n.mjs",
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
     "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
     "cloud/test.js", "cloud/browser.js",
@@ -36,13 +40,13 @@ CORE = {
     "tools/build_palettes.cjs", "tools/test_updates.py",
     ".gitattributes", ".gitignore", ".github/workflows/check.yml", "README.md",
     "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
-    "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/colors.js", "docs/encounter.js",
+    "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/i18n.js", "docs/colors.js", "docs/encounter.js",
     "tools/test_encounter.cjs", "docs/progress.js", "docs/account.js", "docs/account.css",
     "Start-Account.cmd", "tools/accounts.py", "tools/test_accounts.py", "tools/test_progress.cjs",
     "tools/test_sync.cjs", "guide/ACCOUNTS.md",
     "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
-    "tools/check_repo.py", "tools/check.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
-    "tools/corpus_fetch.py", "tools/simulate_encounters.mjs",
+    "tools/check_repo.py", "tools/check.cjs", "tools/test_i18n.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
+    "tools/corpus_fetch.py", "tools/simulate_encounters.mjs", "tools/sync_i18n_names.py", "tools/capture_readme_screens.mjs",
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }
