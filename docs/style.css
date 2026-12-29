@@ -182,7 +182,7 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
  .square svg{width:15px;height:15px}.colors{height:50px}.colors button,.sheet .colors button,.tile .sampleColor{font-size:.75rem;letter-spacing:-.05em}
 
  .privacy{display:none}#single,#hunt{gap:18px}
- .actions{gap:7px}.album .actions{margin-top:12px;height:43px}.btn{min-height:43px;font-size:.875rem;gap:5px}
+ .actions{gap:7px}.album .actions{margin-top:12px;min-height:43px}.btn{min-height:43px;font-size:.875rem;gap:5px}
 
  .rankName{padding:8px 6px}.rankName b{font-size:.92rem}
  #tiles{gap:5px;margin:8px 0 12px}.tile .sampleColor{height:41px}.tilephoto{height:30vw;font-size:.75rem}.tilephoto .pin{max-width:28%}
@@ -592,4 +592,47 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
  .langGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cardName b.long{font-size:.79rem}
  .cardName b.xlong{font-size:.72rem}
+}
+
+/* Step 27: Color Walk draft badge, 9:16 pocket swatch card, outdoor live color finder */
+.walkGoalBtns{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#walkPocket{gap:5px;color:#cae6f6;font-size:.84rem;min-height:32px}
+#walkPocket:hover{color:var(--cyan)}
+#walkPocket svg{width:15px;height:15px}
+#draftStatus{margin:6px 0 8px;padding:6px 11px;font-size:.8rem;color:#9de6cc;background:#132724;border-left:3px solid #6bd6b3}
+#draftStatus[data-tone=warn]{color:#ffd49b;background:#2e2418;border-left-color:#f0b565}
+.pocketPost{max-height:min(54dvh,520px);width:auto;margin:0 auto;display:block}
+.finderBox{display:grid;gap:10px}
+.finderPrivacy{display:flex;align-items:center;gap:6px;margin:0}
+.finderPrivacy svg{width:14px;height:14px;flex:none;color:var(--cyan)}
+.finderStage{position:relative;aspect-ratio:4/3;max-height:44dvh;width:100%;background:#0a1017;border:1px solid var(--line);overflow:hidden;display:grid;place-items:center}
+#finderVideo{width:100%;height:100%;object-fit:cover}
+.reticle{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.reticle span{width:54px;height:54px;border:2px solid #ffffffbb;border-radius:4px;box-shadow:0 0 0 1px #00000088,0 0 16px #00000055;transition:border-color .15s,box-shadow .15s}
+.reticle[data-qual=hit] span{border-color:#50c4f8;box-shadow:0 0 0 2px #50c4f866,0 0 18px #50c4f888}
+.reticle[data-qual=close] span{border-color:#ffc778;box-shadow:0 0 0 2px #ffc77855}
+.finderOverlay{position:absolute;inset:0;background:#0b1118d8;display:grid;place-items:center;padding:18px;text-align:center;color:#d6e3ee;font-size:.88rem;line-height:1.55}
+.finderHud{display:grid;gap:8px;background:#131c26;border:1px solid var(--line);padding:10px 12px}
+.finderLive{display:flex;align-items:center;gap:10px}
+.finderDot{width:34px;height:34px;border-radius:3px;border:1px solid #ffffff38;background:#26323d;flex:none}
+.finderLive strong{display:block;font:700 .95rem/1.1 var(--mono);color:#fff}
+.finderLive small{display:block;font-size:.76rem;color:var(--mute);margin-top:2px}
+.finderBadge{margin-left:auto;padding:4px 9px;font:650 .78rem var(--mono);border-radius:2px;background:#1f2c38;color:#c2d2df;white-space:nowrap}
+.finderBadge[data-qual=hit]{background:#153b42;color:#72f2d1;border:1px solid #3ec8a8}
+.finderBadge[data-qual=close]{background:#3a2d1b;color:#ffd58e;border:1px solid #b58742}
+.finderSlotNote{font-size:.78rem;color:#b8cad8}
+.finderTargets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.finderTargets button{min-height:42px;padding:4px 2px;background:var(--c);color:var(--ink);display:grid;place-items:center;border:2px solid transparent;border-radius:2px}
+.finderTargets button b{font:650 .68rem/1 var(--mono)}
+.finderTargets button small{font:700 .7rem/1 var(--mono);min-height:.7rem}
+.finderTargets button.closest{border-color:#ffffff;box-shadow:0 0 0 2px #0c141d inset}
+.finderTargets button[aria-pressed=true]{border-color:var(--cyan);box-shadow:0 0 0 2px #09131c inset}
+@media(max-width:560px){
+ #walkActions{flex-wrap:wrap}
+ #walkActions #open,#walkActions #walkCamera{flex:1 1 46%}
+ #walkActions #exportHunt{flex:1 1 100%}
+ .finderTargets button b{font-size:.62rem;letter-spacing:-.04em}
+ #detail .actions{flex-wrap:wrap}
+ #detail .actions #pickMatch,#detail .actions #pickPocket{flex:1 1 46%}
+ #detail .actions #pickWalk{flex:1 1 100%}
 }

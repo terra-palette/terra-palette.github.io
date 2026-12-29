@@ -17,7 +17,7 @@ try{
   // Fresh, explicit inputs only. Do not use the real deployment folder, origins or credentials.
   for(const name of [
     ...['preview.html','logo.svg','style.css','account.css','reveal.css','i18n.js','colors.js','encounter.js',
-      'catalog.js','emblems.js','progress.js','app.js','reveal.js','poster.js'].map(p=>'docs/'+p),
+      'catalog.js','emblems.js','progress.js','drafts.js','camera.js','app.js','reveal.js','poster.js'].map(p=>'docs/'+p),
     ...['dusk','bloom','bay','metro','forest'].map(p=>'docs/examples/'+p+'.svg'),
     ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
   ])cpSync(name,join(tmp,name))
