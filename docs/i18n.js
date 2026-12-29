@@ -2146,8 +2146,54 @@ const I18n=(()=>{
     if(!o)return ''
     if(lang!=='en')return o.en
     const shown=opName(o)
-    if((o.en||'').toLowerCase()===shown.toLowerCase())return o.n&&o.n!==shown?o.n:o.no
+    if((o.en||'').toLowerCase()===shown.toLowerCase())return ''
     return o.en
+  }
+  const CN_LONG_PREFIX=/^(泰拉大陆|泰拉大陸|罗德岛|羅德島|耀骑士|耀騎士|焰狐龙|焰狐龍|历阵锐枪|歷陣銳槍|假日威龙|假日威龍|赤刃明霄|祐天寺|正义|正義)(.+)$/
+  function nameParts(text){
+    if(!text)return []
+    if(/\s/.test(text)){
+      const m=/^(.+?)\s+(the\s+.+)$/i.exec(text)
+      if(m)return [m[1],...m[2].split(/\s+/).reduce((acc,w)=>{
+        if(!acc.length)acc.push(w)
+        else if((acc[acc.length-1]+' '+w).length<=13)acc[acc.length-1]+=' '+w
+        else acc.push(w)
+        return acc
+      },[])]
+      return text.split(/\s+/).filter(Boolean)
+    }
+    if(/[·・.]/.test(text)){
+      const out=text.split(/(?<=[·・.])/).filter(Boolean)
+      if(out.length>1)return out
+    }
+    const collab=/^([^\x00-\x7F]+[SR])([^\x00-\x7F]+)$/.exec(text)
+    if(collab)return [collab[1],collab[2]]
+    const jpAlter=/^([\u4e00-\u9fff]{2,4})([\u30a0-\u30ffー\u3040-\u309f]+)$/.exec(text)
+    if(jpAlter)return [jpAlter[1],jpAlter[2]]
+    const jpKanaKanji=/^([\u30a0-\u30ffー]{2,4})([\u4e00-\u9fff]{2,})$/.exec(text)
+    if(jpKanaKanji)return [jpKanaKanji[1],jpKanaKanji[2]]
+    if(text.length>=5&&/^[\u4e00-\u9fff]+$/.test(text)){
+      const p=CN_LONG_PREFIX.exec(text)
+      if(p)return [p[1],p[2]]
+      return [text.slice(0,2),text.slice(2)]
+    }
+    return [text]
+  }
+  function nameScale(text){
+    if(!text)return ''
+    const parts=nameParts(text)
+    const isAscii=/^[\x00-\x7F\u00C0-\u024F]+$/.test(text)
+    const maxChunk=Math.max(...parts.map(s=>s.length))
+    if(isAscii)return text.length>=17||maxChunk>=12?'xlong':text.length>=10?'long':''
+    if(maxChunk>=8||text.length>=9)return 'xlong'
+    if(text.length>=5)return 'long'
+    return ''
+  }
+  function nameHtml(text,escapeFn){
+    const parts=nameParts(text)
+    if(parts.length<=1)return escapeFn(text)
+    const sep=/\s/.test(text)?' ':'<wbr>'
+    return parts.map(p=>`<span class="nw">${escapeFn(p)}</span>`).join(sep)
   }
   function skinTitle(v){
     if(!v)return ''
@@ -2235,7 +2281,7 @@ const I18n=(()=>{
   return {
     LANGS,META,STR,HINTS,SAMPLES,JOBS,STAGES,SKIN_TYPES,
     get lang(){return lang},
-    t,job,skinType,sampleTitle,hintAt,opName,opSub,skinTitle,skinLine,
+    t,job,skinType,sampleTitle,hintAt,opName,opSub,nameParts,nameScale,nameHtml,skinTitle,skinLine,
     date,time,fontSans,setLang,loadNames,applyDOM,onChange,ready,normalize
   }
 })()

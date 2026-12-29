@@ -416,12 +416,12 @@ function artButton(v){
 }
 function plate(v,label,picker=true){
   const [night,far,sky,horizon,light]=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
-  const nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
-  const long=I18n.lang==='en'?nm.length>11:nm.length>5
+  const nm=opLabel(v),sub=opSubLabel(v)||v.no,st=skinLabel(v)
+  const sizeClass=I18n.nameScale(nm)
   return `<div class="stage" style="--glow:${v.tint};--night:${night};--far:${far};--sky:${sky};--horizon:${horizon};--sun:${light}">
    <div class="sunset" aria-hidden="true"></div>${artButton(v)}
    <div class="overline">${label}</div>
-   <div class="opname"><h2 class="${long?'long':''}">${esc(nm)}</h2><div class="eng">${esc(sub)}</div><b>${esc(st)}</b></div>
+   <div class="opname"><h2 class="${sizeClass}">${I18n.nameHtml(nm,esc)}</h2><div class="eng">${esc(sub)}</div><b>${esc(st)}</b></div>
    ${credit(v)}${picker?`<button class="outfit" data-outfit="${v.key}">${esc(v.owner.skins.length>1?T('single.switchOutfit'):T('single.viewOutfit'))} ›</button>`:''}
    </div>`
 }
@@ -498,7 +498,8 @@ function display(){
     `<div class="ranks${scroll?' scrollable':''}">${lineup.map((item,i)=>{
       const x=item.r,q=x.op,qName=opLabel(q),qTitle=skinLabel(q)
       const tag=item.kind==='best'?T('single.tagBest'):item.kind==='co'?T('single.tagCo'):T('single.tagNear',{n:i+1})
-      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b>${esc(qName)}</b></span></button>`
+      const sc=I18n.nameScale(qName)
+      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b class="${sc}">${I18n.nameHtml(qName,esc)}</b></span></button>`
     }).join('')}</div>`
   const listEl=$('ranking').querySelector('.ranks')
   if(scroll){
@@ -658,10 +659,10 @@ function list(){
       options.find(preferred)||options[0]
     const state=full?'full':count?'met':'new'
     const label=full?T('archive.filterFull'):count?T('archive.filterMet'):T('archive.filterNew')
-    const oName=opLabel(o)
+    const oName=opLabel(o),sc=I18n.nameScale(oName)
     cards.push(`<button class="archiveCard" data-state="${state}" data-details="${v.key}" title="${esc(T('archive.cardTitle',{name:oName}))}">
       <span class="portrait"><img loading="lazy" decoding="async" src="${o.hasFace?face(o):emblem(v)}" alt="">${walk?`<span class="resonance">${esc(T('archive.filterWalk'))}</span>`:''}${multi?`<span class="multiBadge">${esc(T('archive.badgeMulti'))}</span>`:''}</span>
-      <span class="cardName"><b>${esc(oName)}</b><small>${esc(jobLabel(v.job))}</small></span>
+      <span class="cardName"><b class="${sc}">${I18n.nameHtml(oName,esc)}</b><small>${esc(jobLabel(v.job))}</small></span>
       <span class="cardStatus"><span>${esc(label)}</span><b aria-label="${esc(T('archive.cardAria',{count,total:o.skins.length}))}">${count} / ${o.skins.length}</b></span>${mini(v.p)}
     </button>`)
   }
@@ -744,7 +745,7 @@ function drawDetail(v){
     <div class="fileGrid">
       <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
       <div class="sheet">
-        <div>${idTag(v)}<h1>${esc(oName)}</h1><div class="eng">${esc(sub)}</div></div>
+        <div>${idTag(v)}<h1 class="${I18n.nameScale(oName)}">${I18n.nameHtml(oName,esc)}</h1>${sub?`<div class="eng">${esc(sub)}</div>`:''}</div>
         <div class="versionBlock"><div class="row"><h3>${esc(T('single.switchOutfit'))}<small id="skinTotal"></small></h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+esc((expanded?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:o.skins.length}))+'</button>':''}</div>
           <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(skinLabel(s))}"><img src="${artUrl(s)}" alt=""><span>${esc(skinLabel(s))}</span><small></small></button>`).join('')}</div>
         </div>

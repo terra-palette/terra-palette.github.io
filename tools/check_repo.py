@@ -9,12 +9,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 # README screenshots are checked separately from the fixed gallery inventory.
 README_SCREENSHOTS = {
-    "guide/screens/gallery-match.jpg": "6e419c7f2e4bc04d2dc43a7416225646e88663ad84c354bb2044041b5d61f983",
+    "guide/screens/gallery-match.jpg": "9d5d2dd865915d20a48e605ac7673e91b33091ecf98f3a060ea3ed5f0eb398d5",
     "guide/screens/gallery-palette.jpg": "5ec7560227226979b0e10fa000024befefa72a54fdb70d5f8d44167c50c4833b",
-    "guide/screens/gallery-walk.jpg": "e1b79ab44eeb5e08593ccfd262c31f0ed6c76474c2bb077b8dfac19d6eca1a44",
-    "guide/screens/en/gallery-match.jpg": "ef8f855caa224140410f41d500dda8b7fa280c24210d344f800f98178dc5ff49",
-    "guide/screens/en/gallery-palette.jpg": "9cead7705bb04d60edb7094b20c4d4783b09fd5bb3abe9ca389b0cf6a06ea35a",
-    "guide/screens/en/gallery-walk.jpg": "eac0205f1ad61610c041d4ebbf5a64f73db8689311b96956030c0f4a5326de17",
+    "guide/screens/gallery-walk.jpg": "2142492df13f96f6a448c647aef93b1da6b65a037800c27ae5308c6da2653c0b",
+    "guide/screens/en/gallery-match.jpg": "b3d20787aee44551644c64c0b1960629c033d2eb17a8342fd1828136a667932e",
+    "guide/screens/en/gallery-palette.jpg": "6ceb52bbe725222666931d71c99fdaf63e9558c62a7539801e97312ec9da357f",
+    "guide/screens/en/gallery-walk.jpg": "86817b01344d708372b57095589d49d102144e4345bde7d804517c24a2f15bc6",
 }
 GALLERY_SHA = "ad191b6679319fac0b48c193f0647618e53843b14c3dd08c960b530065672cb0"
 CORE = {

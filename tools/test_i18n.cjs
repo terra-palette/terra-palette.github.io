@@ -57,6 +57,18 @@ for(const [lang,expOp,expBase,expLine] of [
 }
 I18n.setLang('zh-CN')
 
+// Semantic name splitting & typography tiers (must never split core operator names mid-word).
+assert.deepEqual(I18n.nameParts('纯烬艾雅法拉'),['纯烬','艾雅法拉'])
+assert.deepEqual(I18n.nameParts('純燼エイヤフィヤトラ'),['純燼','エイヤフィヤトラ'])
+assert.deepEqual(I18n.nameParts('维娜·维多利亚'),['维娜·','维多利亚'])
+assert.deepEqual(I18n.nameParts('雷狼龙S空爆'),['雷狼龙S','空爆'])
+assert.deepEqual(I18n.nameParts('Eyjafjalla the Hvít Aska'),['Eyjafjalla','the Hvít Aska'])
+assert.deepEqual(I18n.nameParts('Skadi the Corrupting Heart'),['Skadi','the','Corrupting','Heart'])
+assert.deepEqual(I18n.nameParts('ファイヤーホイッスル'),['ファイヤーホイッスル'])
+assert.equal(I18n.nameScale('純燼エイヤフィヤトラ'),'xlong')
+assert.equal(I18n.nameScale('纯烬艾雅法拉'),'long')
+assert.equal(I18n.nameScale('阿米娅'),'')
+
 // Verify committed on-demand name tables match gallery/catalog.json
 const catalog=JSON.parse(fs.readFileSync('gallery/catalog.json','utf8'))
 const opIds=new Set(catalog.operators.map(o=>o.id))
