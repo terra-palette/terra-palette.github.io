@@ -6,8 +6,7 @@ WITH auth_owners AS (
     sha256(convert_to('https://identity.example.invalid', 'UTF8') || decode('00', 'hex') || convert_to(id::text, 'UTF8')),
     'hex'
   ) AS owner_hash
-  FROM neon_auth.users_sync
-  WHERE deleted_at IS NULL
+  FROM neon_auth."user"
 )
 SELECT
   b.owner_hash,

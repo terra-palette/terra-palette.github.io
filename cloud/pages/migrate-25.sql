@@ -7,6 +7,9 @@
 --   3. Execute in a single transaction as the migration owner (e.g. neondb_owner).
 BEGIN;
 
+GRANT CREATE ON SCHEMA public TO tp19_book_owner;
+SET LOCAL ROLE tp19_book_owner;
+
 CREATE OR REPLACE FUNCTION public.tp19_book(p_delta jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
@@ -164,6 +167,8 @@ $body$;
 
 REVOKE ALL ON FUNCTION public.tp19_book(jsonb) FROM PUBLIC,anonymous,authenticated;
 GRANT EXECUTE ON FUNCTION public.tp19_book(jsonb) TO authenticated;
+RESET ROLE;
+REVOKE CREATE ON SCHEMA public FROM tp19_book_owner;
 
 -- Narrowly scoped erasure RPC: owned by a dedicated role with SELECT and DELETE only.
 -- Keeps tp19_book_owner without DELETE privilege.
