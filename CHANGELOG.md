@@ -2,6 +2,11 @@
 
 ## 未发布
 
+### 色库统计动态解耦与外服译名同步接口增强（Step 26A）
+
+- 解除 `cloud/pages/gallery.cjs`、`tools/preview.py`、`tools/check_repo.py`、`cloud/pages/test-gallery.mjs`、`cloud/pages/test-i18n.mjs`、`tools/test_i18n.cjs` 中的硬编码干员/立绘数量与快照日期，统一以通过 SHA-256 校验的 `gallery/catalog.json` 与 `gallery/files.json` 为准（防篡改校验力度保持不变，兼容现有快照回退日期 `2026.12.14`）。
+- 重构 `tools/sync_i18n_names.py`，抽离可复用的 `latest_commit()` / `sync_all()` 函数并新增 `--commit` 命令行选项，便于后续维护色库与外服译名表。
+
 ### 四语界面切换、按需语言包、按服筛选与相遇演出三档设置（Step 25 & Polish）
 
 - 新增 **简体中文（`zh-CN`）/ 繁體中文（`zh-TW`）/ English（`en`）/ 日本語（`ja`）** 四语实时切换（`docs/i18n.js`），首次访问自动识别浏览器语言，并可在顶栏语言切换器或「设置与账号」中随时切换，偏好存本机 `localStorage['terra.lang.v1']`，无需数据库迁移且不改动云端/本机存档结构，切换时完整保留当前上传照片与寻访相册。

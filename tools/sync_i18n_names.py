@@ -78,8 +78,8 @@ REQUIRED_TOP_KEYS = {"lang", "source", "ops", "skins", "unreleasedOps", "unrelea
 REQUIRED_UI_KEYS = {"str", "hints", "samples", "jobs", "stages", "types"}
 
 
-def fetch_json(server: str, filename: str) -> dict:
-    url = f"https://raw.githubusercontent.com/{REPO}/{COMMIT}/{server}/gamedata/excel/{filename}"
+def fetch_json(server: str, filename: str, commit: str = COMMIT) -> dict:
+    url = f"https://raw.githubusercontent.com/{REPO}/{commit}/{server}/gamedata/excel/{filename}"
     for attempt in range(3):
         try:
             req = Request(url, headers={"User-Agent": "Terra-Palette-i18n-sync"})
@@ -93,14 +93,30 @@ def fetch_json(server: str, filename: str) -> dict:
     raise RuntimeError(f"Failed to fetch {url}")
 
 
+def latest_commit() -> dict:
+    url = f"https://api.github.com/repos/{REPO}/commits?per_page=1"
+    for attempt in range(3):
+        try:
+            req = Request(url, headers={"User-Agent": "Terra-Palette-i18n-sync"})
+            with urlopen(req, timeout=20) as resp:
+                rows = json.loads(resp.read(2 * 1024 * 1024).decode("utf-8"))
+            rec = rows[0]
+            return {"sha": rec["sha"], "date": rec["commit"]["committer"]["date"]}
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"Failed to query {url}")
+
+
 def normalize_key(portrait_id: str, special: bool = False) -> str:
     stem = portrait_id + ("_sp" if special else "")
     return stem.replace("#", "-").replace("+", "plus")
 
 
-def build_lang(catalog: dict, ui_pack: dict, lang: str, server: str) -> tuple[dict, dict]:
-    chars = fetch_json(server, "character_table.json")
-    skins_raw = fetch_json(server, "skin_table.json").get("charSkins", {})
+def build_lang(catalog: dict, ui_pack: dict, lang: str, server: str, commit: str = COMMIT) -> tuple[dict, dict]:
+    chars = fetch_json(server, "character_table.json", commit=commit)
+    skins_raw = fetch_json(server, "skin_table.json", commit=commit).get("charSkins", {})
 
     # Track ALL present skin keys on this server (base, elite, and outfits) + outfit names.
     present_skins: set[str] = set()
@@ -180,7 +196,7 @@ def build_lang(catalog: dict, ui_pack: dict, lang: str, server: str) -> tuple[di
 
     payload = {
         "lang": lang,
-        "source": SOURCE_TAG,
+        "source": f"{REPO}@{commit[:12]}",
         "ops": dict(sorted(ops_out.items())),
         "skins": dict(sorted(skins_out.items())),
         "unreleasedOps": sorted(unreleased_ops),
@@ -188,6 +204,31 @@ def build_lang(catalog: dict, ui_pack: dict, lang: str, server: str) -> tuple[di
         "ui": ui_pack,
     }
     return payload, stats
+
+
+def sync_all(catalog: dict, ui_all: dict, *, commit: str = COMMIT, out_dir: Path = OUT_DIR, log=print) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    summary = {}
+    for lang, server in SERVER_MAP.items():
+        log(f"同步外服语言包 {lang} ({server}) @ {commit[:12]}…")
+        payload, st = build_lang(catalog, ui_all[lang], lang, server, commit=commit)
+        encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
+        out = out_dir / f"{lang}.json"
+        out.write_bytes(encoded)
+        summary[lang] = {
+            "bytes": len(encoded),
+            "liveOps": st["ops_matched"],
+            "totalOps": st["ops_total"],
+            "unreleasedOps": len(payload["unreleasedOps"]),
+            "unreleasedSkins": len(payload["unreleasedSkins"]),
+            "outfitsStored": len(payload["skins"]),
+        }
+        log(
+            f"已写入 {out.name} ({len(encoded):,} B) | "
+            f"已实装干员 {st['ops_matched']}/{st['ops_total']} | "
+            f"未实装时装 {len(payload['unreleasedSkins'])}"
+        )
+    return summary
 
 
 def check_files(catalog: dict, ui_all: dict) -> None:
@@ -263,6 +304,7 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="Validate committed gallery/i18n/*.json offline")
     mode.add_argument("--rebuild-ui", action="store_true", help="Refresh embedded UI strings from tools/i18n_ui.json offline")
+    parser.add_argument("--commit", default=COMMIT, help="Upstream ArknightsAssets/ArknightsGamedata commit SHA")
     args = parser.parse_args()
 
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
@@ -282,17 +324,7 @@ def main() -> None:
         check_files(catalog, ui_all)
         return
 
-    for lang, server in SERVER_MAP.items():
-        print(f"Fetching {lang} ({server}) from {SOURCE_TAG}...", flush=True)
-        payload, st = build_lang(catalog, ui_all[lang], lang, server)
-        encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
-        out = OUT_DIR / f"{lang}.json"
-        out.write_bytes(encoded)
-        print(
-            f"Wrote {out.relative_to(ROOT).as_posix()} ({len(encoded):,} B) | "
-            f"live ops {st['ops_matched']}/{st['ops_total']} (unreleased {len(payload['unreleasedOps'])}) | "
-            f"unreleased skins {len(payload['unreleasedSkins'])}"
-        )
+    sync_all(catalog, ui_all, commit=args.commit)
     check_files(catalog, ui_all)
 
 

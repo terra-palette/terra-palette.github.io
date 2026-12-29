@@ -113,7 +113,7 @@ try{
    if(process.env.TP_CAPTURE&&width===390)await p.screenshot({path:join(process.env.TP_CAPTURE,'rights.png')})
    await p.click('#close')
    await p.click('#library')
-   assert.equal(await p.locator('.archiveCard').count(),441)
+   assert.equal(await p.locator('.archiveCard').count(),catalog.operators.length)
    await p.fill('#search','阿米娅')
    await p.locator('.archiveCard').first().click()
    const k='char_1037_amiya3_sale-13'
@@ -162,6 +162,6 @@ try{
    await p.waitForSelector('input[type=email]')
    assert.deepEqual(errors,[])
    await ctx.close()
-   console.log('PASS',width,'441 operators, official art, credits, source notice, outfit change, zoom, PNG x 2 and login view')
+   console.log('PASS',width,catalog.operators.length+' operators, official art, credits, source notice, outfit change, zoom, PNG x 2 and login view')
  }
 }finally{await browser.close()}
