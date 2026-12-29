@@ -59,7 +59,9 @@ function i18nBytes(root, name) {
   const data = fs.readFileSync(path)
   assert(data.length > 0 && data.length <= 256 * 1024, invalid('i18n/' + name))
   const parsed = JSON.parse(data.toString('utf8'))
-  assert(parsed && parsed.lang === name.slice(0, -5) && parsed.ops && parsed.skins, invalid('i18n/' + name))
+  assert(parsed && parsed.lang === name.slice(0, -5) && parsed.ops && parsed.skins &&
+    parsed.ui && Array.isArray(parsed.unreleasedOps) && Array.isArray(parsed.unreleasedSkins),
+    invalid('i18n/' + name))
   return data
 }
 function copyI18n(dest) {

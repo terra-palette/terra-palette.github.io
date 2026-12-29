@@ -27,10 +27,13 @@ function icon(n){return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=icon(el.dataset.i))
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const data=OPERATORS,variants=[]
+const activeOps=()=>data.filter(o=>!I18n.isOpHidden(o.id))
+const activeVariants=()=>variants.filter(v=>!I18n.isSkinHidden(v))
+const activeSkinsOf=o=>o.skins.filter(s=>!I18n.isSkinHidden(s))
 function rebuildIndex(){
   for(const o of data){
     const parts=[o.n,o.en,opLabel(o),o.no]
-    for(const v of o.skins){parts.push(v.title);const lt=skinLabel(v);if(lt!==v.title)parts.push(lt)}
+    for(const v of activeSkinsOf(o)){parts.push(v.title);const lt=skinLabel(v);if(lt!==v.title)parts.push(lt)}
     o.index=parts.join(' ').toLowerCase()
   }
 }
@@ -146,6 +149,27 @@ function syncPhotoLabels(){
   $('pins').innerHTML=current.p.map((t,i)=>`<button class="pin" data-pair="${i}" aria-label="${esc(T('photo.viewColorAria',{hex:t.hex}))}" title="${t.hex}" style="--c:${t.hex};left:${100*t.x}%;top:${100*t.y}%"></button>`).join('')
   pinBounds()
 }
+function computeMatch(im,keepKey=''){
+  const pool=activeVariants()
+  results=(pool.length?pool:variants).map(op=>P.match(im.p,op)).sort((a,b)=>a.cost-b.cost||(a.op.key<b.op.key?-1:1))
+  results.forEach((r,i)=>{r.rank=i})
+  outcome=Encounter.multi(im,results)
+  lineup=[]
+  const listed=new Set()
+  for(const [i,m] of outcome.members.entries()){
+    lineup.push({r:m.r,kind:i?'co':'best',grade:m.grade})
+    listed.add(m.r.op.owner.id)
+  }
+  for(const r of results){
+    if(lineup.length>=3)break
+    if(listed.has(r.op.owner.id))continue
+    listed.add(r.op.owner.id)
+    lineup.push({r,kind:lineup.length?'near':'best'})
+  }
+  tops=lineup.map(x=>x.r)
+  const kept=keepKey?results.findIndex(x=>x.op.key===keepKey):-1
+  selected=kept>=0?kept:0
+}
 async function show(info){
   const n=++seq,startedAs=info instanceof File?Profile.owner:null
   $('reading').hidden=!(info instanceof File)
@@ -162,22 +186,7 @@ async function show(info){
     placePicker()
     syncPhotoLabels()
     Array.from($('thumbs').children).forEach((b,i)=>b.setAttribute('aria-pressed',im.id===samples[i].id))
-    results=variants.map(op=>P.match(im.p,op)).sort((a,b)=>a.cost-b.cost||(a.op.key<b.op.key?-1:1))
-    results.forEach((r,i)=>{r.rank=i})
-    outcome=Encounter.multi(im,results)
-    lineup=[]
-    const listed=new Set()
-    for(const [i,m] of outcome.members.entries()){
-      lineup.push({r:m.r,kind:i?'co':'best',grade:m.grade})
-      listed.add(m.r.op.owner.id)
-    }
-    for(const r of results){
-      if(lineup.length>=3)break
-      if(listed.has(r.op.owner.id))continue
-      listed.add(r.op.owner.id)
-      lineup.push({r,kind:lineup.length?'near':'best'})
-    }
-    tops=lineup.map(x=>x.r)
+    computeMatch(im)
     if(im.userPhoto&&page==='single')window.scrollTo(0,0)
     if(outcome.earned){
       outcome.saved=outcome.members.length>=2
@@ -416,13 +425,14 @@ function artButton(v){
 }
 function plate(v,label,picker=true){
   const [night,far,sky,horizon,light]=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
-  const nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
-  const long=I18n.lang==='en'?nm.length>11:nm.length>5
+  const nm=opLabel(v),sub=opSubLabel(v)||v.no,st=skinLabel(v)
+  const sizeClass=I18n.nameScale(nm)
+  const skinCount=activeSkinsOf(v.owner).length||v.owner.skins.length
   return `<div class="stage" style="--glow:${v.tint};--night:${night};--far:${far};--sky:${sky};--horizon:${horizon};--sun:${light}">
    <div class="sunset" aria-hidden="true"></div>${artButton(v)}
    <div class="overline">${label}</div>
-   <div class="opname"><h2 class="${long?'long':''}">${esc(nm)}</h2><div class="eng">${esc(sub)}</div><b>${esc(st)}</b></div>
-   ${credit(v)}${picker?`<button class="outfit" data-outfit="${v.key}">${esc(v.owner.skins.length>1?T('single.switchOutfit'):T('single.viewOutfit'))} ›</button>`:''}
+   <div class="opname"><h2 class="${sizeClass}">${I18n.nameHtml(nm,esc)}</h2><div class="eng">${esc(sub)}</div><b>${esc(st)}</b></div>
+   ${credit(v)}${picker?`<button class="outfit" data-outfit="${v.key}">${esc(skinCount>1?T('single.switchOutfit'):T('single.viewOutfit'))} ›</button>`:''}
    </div>`
 }
 // Always use match().colors for the photo correspondence. Some pictures have
@@ -498,7 +508,8 @@ function display(){
     `<div class="ranks${scroll?' scrollable':''}">${lineup.map((item,i)=>{
       const x=item.r,q=x.op,qName=opLabel(q),qTitle=skinLabel(q)
       const tag=item.kind==='best'?T('single.tagBest'):item.kind==='co'?T('single.tagCo'):T('single.tagNear',{n:i+1})
-      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b>${esc(qName)}</b></span></button>`
+      const sc=I18n.nameScale(qName)
+      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b class="${sc}">${I18n.nameHtml(qName,esc)}</b></span></button>`
     }).join('')}</div>`
   const listEl=$('ranking').querySelector('.ranks')
   if(scroll){
@@ -519,9 +530,10 @@ function display(){
   $('save').onclick=()=>poster(false)
 }
 function chooseOutfit(v){
+  const vis=activeSkinsOf(v.owner),skins=vis.includes(v)?vis:vis.length?vis.concat(v):v.owner.skins
   modal(T('single.chooseOutfitTitle',{name:opLabel(v)}),plate(v,T('single.currentPreview'),false)+
     `<div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
-     <div class="choices">${v.owner.skins.map(s=>`<button data-choice="${s.key}" aria-pressed="${s===v}"><img src="${artUrl(s)}" alt=""><b>${esc(skinLabel(s))}</b><small>${esc(seen.has(s.key)?T('archive.filterMet'):T('archive.filterNew'))}</small></button>`).join('')}</div>
+     <div class="choices">${skins.map(s=>`<button data-choice="${s.key}" aria-pressed="${s===v}"><img src="${artUrl(s)}" alt=""><b>${esc(skinLabel(s))}</b><small>${esc(seen.has(s.key)?T('archive.filterMet'):T('archive.filterNew'))}</small></button>`).join('')}</div>
      <p class="smallprint">${esc(T('single.chooseOutfitNote'))}</p>
      <div class="actions"><button class="btn light" id="useMatch">${esc(T('single.useMatch'))}</button><button class="btn primary" id="useWalk">${esc(T('single.useWalk'))}</button></div>`)
   for(const b of $('body').querySelectorAll('[data-choice]'))b.onclick=()=>chooseOutfit(byKey.get(b.dataset.choice))
@@ -628,8 +640,10 @@ function updateArchive(rows,owner,events=[]){
   }else if(page==='detail'&&activeVariant)refreshDetail(activeVariant)
 }
 function archiveStats(){
-  const stats=Progress.stats([...seen.values()])
-  const groups=[[T('archive.statOps'),stats.people,data.length],[T('archive.statSkins'),stats.versions,variants.length],[T('archive.statWalk'),stats.walk,variants.length]]
+  const visRows=[...seen.values()].filter(r=>{const v=byKey.get(r[1]);return v&&v.owner.id===r[0]&&!I18n.isSkinHidden(v)})
+  const stats=Progress.stats(visRows)
+  const opsN=activeOps().length,skinsN=activeVariants().length
+  const groups=[[T('archive.statOps'),stats.people,opsN],[T('archive.statSkins'),stats.versions,skinsN],[T('archive.statWalk'),stats.walk,skinsN]]
   $('archiveStats').innerHTML=groups.map(([name,n,total])=>
     `<div><span>${esc(name)}</span><strong>${n}<small> / ${total}</small></strong><div aria-hidden="true"><b style="width:${100*n/Math.max(total,1)}%"></b></div></div>`).join('')
 }
@@ -642,15 +656,18 @@ function list(){
   const cards=[]
   let total=0
   for(const o of ordered){
+    if(I18n.isOpHidden(o.id))continue
     if(!o.index.includes(q))continue
-    const options=job==='全部'?o.skins:o.skins.filter(v=>v.job===job)
+    const visSkins=activeSkinsOf(o)
+    if(!visSkins.length)continue
+    const options=job==='全部'?visSkins:visSkins.filter(v=>v.job===job)
     if(!options.length)continue
-    const count=o.skins.filter(s=>seen.has(s.key)).length
-    const full=count===o.skins.length,walk=o.skins.some(hasResonance),multi=o.skins.some(hasMulti)
+    const count=visSkins.filter(s=>seen.has(s.key)).length
+    const full=count===visSkins.length,walk=visSkins.some(hasResonance),multi=visSkins.some(hasMulti)
     if((historyFilter==='met'&&!count)||(historyFilter==='new'&&count)||
       (historyFilter==='full'&&!full)||(historyFilter==='walk'&&!walk)||
       (historyFilter==='multi'&&!multi))continue
-    total+=o.skins.length
+    total+=visSkins.length
     const remembered=lastVariant.get(o.id)
     const preferred=s=>historyFilter==='walk'?hasResonance(s):historyFilter==='multi'?hasMulti(s):seen.has(s.key)
     const v=(q&&options.find(s=>s.title.toLowerCase().includes(q)||skinLabel(s).toLowerCase().includes(q)))||
@@ -658,11 +675,11 @@ function list(){
       options.find(preferred)||options[0]
     const state=full?'full':count?'met':'new'
     const label=full?T('archive.filterFull'):count?T('archive.filterMet'):T('archive.filterNew')
-    const oName=opLabel(o)
+    const oName=opLabel(o),sc=I18n.nameScale(oName)
     cards.push(`<button class="archiveCard" data-state="${state}" data-details="${v.key}" title="${esc(T('archive.cardTitle',{name:oName}))}">
       <span class="portrait"><img loading="lazy" decoding="async" src="${o.hasFace?face(o):emblem(v)}" alt="">${walk?`<span class="resonance">${esc(T('archive.filterWalk'))}</span>`:''}${multi?`<span class="multiBadge">${esc(T('archive.badgeMulti'))}</span>`:''}</span>
-      <span class="cardName"><b>${esc(oName)}</b><small>${esc(jobLabel(v.job))}</small></span>
-      <span class="cardStatus"><span>${esc(label)}</span><b aria-label="${esc(T('archive.cardAria',{count,total:o.skins.length}))}">${count} / ${o.skins.length}</b></span>${mini(v.p)}
+      <span class="cardName"><b class="${sc}">${I18n.nameHtml(oName,esc)}</b><small>${esc(jobLabel(v.job))}</small></span>
+      <span class="cardStatus"><span>${esc(label)}</span><b aria-label="${esc(T('archive.cardAria',{count,total:visSkins.length}))}">${count} / ${visSkins.length}</b></span>${mini(v.p)}
     </button>`)
   }
   $('archiveCount').textContent=T('archive.countLine',{edition:editionLabel(),ops:cards.length,skins:total})
@@ -691,8 +708,13 @@ $('encounterFilters').onclick=e=>{
 }
 $('clearFilters').onclick=resetArchive
 $('search').oninput=list
+function detailSkinsOf(v){
+  const vis=activeSkinsOf(v.owner)
+  if(!vis.length)return [v]
+  return vis.includes(v)?vis:vis.concat(v)
+}
 function refreshDetail(v){
-  const skins=v.owner.skins
+  const skins=detailSkinsOf(v)
   $('skinTotal').textContent=T('detail.skinTotal',{count:skins.filter(s=>seen.has(s.key)).length,total:skins.length})
   for(const b of $('versions').querySelectorAll('[data-skin]')){
     const r=seen.get(b.dataset.skin)
@@ -735,18 +757,18 @@ function colorWeight(t){
   return `<span>${label}${pct}%</span>`
 }
 function drawDetail(v){
-  const o=v.owner,oName=opLabel(o),sub=opSubLabel(o),st=skinLabel(v)
+  const o=v.owner,oName=opLabel(o),sub=opSubLabel(o),st=skinLabel(v),skins=detailSkinsOf(v)
   activeVariant=v;lastVariant.set(o.id,v);hasRendered=false
   const previous=$('versions')?.scrollLeft||0
   const expanded=$('versions')?.classList.contains('expanded') && $('versions')?.dataset.owner===o.id
   const fromName=({single:T('nav.one'),walk:T('nav.many'),archive:T('nav.library')})[detailFrom]
   $('detail').innerHTML=`<div class="detailHead"><button id="return" class="soft">${icon('close')}${esc(T('detail.returnTo',{page:fromName}))}</button><span>OPERATOR FILE　/　${esc(o.no)}</span></div>
     <div class="fileGrid">
-      <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${o.skins.indexOf(v)+1} / ${o.skins.length}</span></div>
+      <div class="artBoard" style="--glow:${v.tint}"><div class="typeBg" aria-hidden="true">${esc(o.no)}</div>${artButton(v)}<span class="artIndex">${skins.indexOf(v)+1} / ${skins.length}</span></div>
       <div class="sheet">
-        <div>${idTag(v)}<h1>${esc(oName)}</h1><div class="eng">${esc(sub)}</div></div>
-        <div class="versionBlock"><div class="row"><h3>${esc(T('single.switchOutfit'))}<small id="skinTotal"></small></h3>${o.skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+esc((expanded?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:o.skins.length}))+'</button>':''}</div>
-          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${o.skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(skinLabel(s))}"><img src="${artUrl(s)}" alt=""><span>${esc(skinLabel(s))}</span><small></small></button>`).join('')}</div>
+        <div>${idTag(v)}<h1 class="${I18n.nameScale(oName)}">${I18n.nameHtml(oName,esc)}</h1>${sub?`<div class="eng">${esc(sub)}</div>`:''}</div>
+        <div class="versionBlock"><div class="row"><h3>${esc(T('single.switchOutfit'))}<small id="skinTotal"></small></h3>${skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+esc((expanded?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:skins.length}))+'</button>':''}</div>
+          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(skinLabel(s))}"><img src="${artUrl(s)}" alt=""><span>${esc(skinLabel(s))}</span><small></small></button>`).join('')}</div>
         </div>
         <div><h2>${esc(st)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sourcesBtn()}</p><div id="versionRecord"></div><div id="multiHistory" hidden></div></div>
         <div class="colorsBlock"><div class="row"><h3>${esc(T('detail.paletteTitle'))}</h3><small>${esc(T('detail.clickCopyHex'))}</small></div>
@@ -760,7 +782,7 @@ function drawDetail(v){
   if($('expandList'))$('expandList').onclick=()=>{
     const open=box.classList.toggle('expanded')
     $('expandList').setAttribute('aria-expanded',open)
-    $('expandList').textContent=(open?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:o.skins.length})
+    $('expandList').textContent=(open?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:skins.length})
     if(!open)box.scrollLeft=focus.offsetLeft-box.clientWidth/2+focus.clientWidth/2
   }
   if(expanded)box.scrollTop=Math.max(0,focus.offsetTop+focus.offsetHeight-box.clientHeight+5)
@@ -955,9 +977,10 @@ function buildSourceInfo(){
 <a href="${collectionURL}/issues" target="_blank" rel="noopener noreferrer">${esc(T('sources.linkIssues'))}</a></p></div>`
 }
 function archiveInfo(){
-  const missing=data.filter(o=>!o.hasFace).length+variants.filter(v=>!v.hasArt).length
+  const ops=activeOps(),vars=activeVariants()
+  const missing=ops.filter(o=>!o.hasFace).length+vars.filter(v=>!v.hasArt).length
   const status=!drawsArt?T('about.statusDemo'):missing?T('about.statusMissing',{n:missing}):T('about.statusOk')
-  const info=[[T('about.ops'),data.length.toLocaleString('en-US')],[T('about.skins'),variants.length.toLocaleString('en-US')],
+  const info=[[T('about.ops'),ops.length.toLocaleString('en-US')],[T('about.skins'),vars.length.toLocaleString('en-US')],
     [T('about.status'),status],[T('about.version'),ARCHIVE_INFO.version||T('about.unrecorded')],[T('about.updated'),ARCHIVE_INFO.updatedAt||T('about.unrecorded')]]
   return `<h3>DATA ARCHIVE</h3><dl class="archiveInfo">${info.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
 }
@@ -979,7 +1002,7 @@ ${archiveInfo()}
 ${drawsArt?`<p>${esc(T('about.algo2'))}</p>`:''}
 <p>${esc(T('about.algo3'))}</p>
 <p>${esc(T('about.algo4'))}</p>
-<p>${esc(T('about.algo5',{edition:editionLabel(),ops:data.length,skins:variants.length,tail:bundledArt?T('about.algoTailGallery'):LOCAL_MODE?T('about.algoTailLocal'):T('about.algoTailDemo')}))}</p>
+<p>${esc(T('about.algo5',{edition:editionLabel(),ops:activeOps().length,skins:activeVariants().length,tail:bundledArt?T('about.algoTailGallery'):LOCAL_MODE?T('about.algoTailLocal'):T('about.algoTailDemo')}))}</p>
 <h3>${esc(T('about.privacyTitle'))}</h3>
 <p>${esc(T('about.privacyBody'))}</p>
 ${buildSourceInfo()}`)
@@ -1023,11 +1046,30 @@ I18n.onChange(()=>{
   renderThumbs()
   renderJobFilters()
   if(!albumTitle&&$('albumName'))$('albumName').textContent=T('caption.addTitle')
-  if(current){syncPhotoLabels();display()}
+  if(goal&&I18n.isSkinHidden(goal)){
+    const vis=activeSkinsOf(goal.owner)
+    goal=vis[0]||activeVariants()[0]||goal
+  }
+  if(current){
+    const prevKey=results[selected]?.op?.key||''
+    const prevSaved=outcome?.saved
+    computeMatch(current,prevKey)
+    if(outcome&&prevSaved!==undefined)outcome.saved=prevSaved
+    syncPhotoLabels();display()
+  }
   placePicker()
   if(page==='archive')setJob(job)
-  else if(page==='detail'&&activeVariant)drawDetail(activeVariant)
-  else if(hunt)drawHunt()
+  else if(page==='detail'&&activeVariant){
+    if(I18n.isSkinHidden(activeVariant)){
+      const vis=activeSkinsOf(activeVariant.owner)
+      if(vis.length){
+        activeVariant=vis[0]
+        history.replaceState(history.state,'','#op/'+activeVariant.key)
+        routedHash=location.hash
+      }
+    }
+    drawDetail(activeVariant)
+  }else if(hunt)drawHunt()
   if(typeof Profile!=='undefined'&&Profile.refreshLang)Profile.refreshLang()
 })
 

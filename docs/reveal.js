@@ -120,12 +120,15 @@ const Reveal=(()=>{
     $('arrivalTitle')?.focus({preventScroll:true})
     box.scrollTop=0
   }
-  function show(v,method){
+  function show(v,method,isFirst=true){
     const multi=method==='walk'
     const {c,color}=signalColor(v)
     const grade=multi?T('walk.statusResonant'):method==='high'?T('single.labelHigh'):T('single.labelMet')
     const nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
-    const long=I18n.lang==='en'?nm.length>11:nm.length>5
+    const sizeClass=I18n.nameScale(nm)
+    const callsign=sub&&sub!==v.no?`${esc(sub)}<span>/</span>${esc(v.no)}`:esc(v.no)
+    const kicker=isFirst?T('reveal.firstKicker'):T('reveal.updatedKicker')
+    const kickerEn=isFirst?'FIRST CONTACT':'RECORD UPDATED'
     const art=v.hasArt?`<img class="arrival-art" alt="${esc(nm+' · '+st)}" src="${artUrl(v)}">`:crane(c)
     box.classList.remove('multi')
     box.style.setProperty('--signal',color)
@@ -137,9 +140,9 @@ const Reveal=(()=>{
         <div class="arrival-credit">${credit(v)}</div>
       </div>
       <div class="arrival-sheet">
-        <div class="arrival-kicker"><i></i>${esc(T('reveal.firstKicker'))}${I18n.lang==='en'?'':'<span lang="en">FIRST CONTACT</span>'}</div>
-        <h2 id="arrivalTitle" tabindex="-1" autofocus class="${long?'long':''}"><b>${esc(nm)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
-        <div class="arrival-callsign">${esc(sub)}<span>/</span>${esc(v.no)}</div>
+        <div class="arrival-kicker"><i></i>${esc(kicker)}${I18n.lang==='en'?'':`<span lang="en">${kickerEn}</span>`}</div>
+        <h2 id="arrivalTitle" tabindex="-1" autofocus class="${sizeClass}"><b>${I18n.nameHtml(nm,esc)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
+        <div class="arrival-callsign">${callsign}</div>
         <div class="arrival-meta" id="arrivalMeta">
           <strong>${esc(jobLabel(v.job))}<i>/</i>${esc(st)}</strong>
           <span>${esc(grade)}</span>
@@ -192,7 +195,8 @@ const Reveal=(()=>{
     }).join('')
     const singleSlides=members.map((m,i)=>{
       const v=m.r.op,sc=signalColor(v),nm=opLabel(v),sub=opSubLabel(v),st=skinLabel(v)
-      const long=I18n.lang==='en'?nm.length>11:nm.length>5
+      const sizeClass=I18n.nameScale(nm)
+      const callsign=sub&&sub!==v.no?`${esc(sub)}<span>/</span>${esc(v.no)}`:esc(v.no)
       const grade=m.grade==='high'?T('single.labelHigh'):T('single.labelMet')
       const kicker=fresh[i]?T('reveal.firstKicker'):T('reveal.updatedKicker')
       const kickerEn=fresh[i]?'FIRST CONTACT':'RECORD UPDATED'
@@ -207,8 +211,8 @@ const Reveal=(()=>{
           </div>
           <div class="arrival-sheet">
             <div class="arrival-kicker"><i></i>${esc(kicker)}${I18n.lang==='en'?'':`<span lang="en">${kickerEn}</span>`}</div>
-            <h2 class="slide-title${long?' long':''}"><b>${esc(nm)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
-            <div class="arrival-callsign">${esc(sub)}<span>/</span>${esc(v.no)}</div>
+            <h2 class="slide-title${sizeClass?' '+sizeClass:''}"><b>${I18n.nameHtml(nm,esc)}</b> <span>${esc(T('reveal.responded'))}</span></h2>
+            <div class="arrival-callsign">${callsign}</div>
             <div class="arrival-meta">
               <strong>${esc(jobLabel(v.job))}<i>/</i>${esc(st)}</strong>
               <span>${esc(grade)}</span>
@@ -331,8 +335,10 @@ const Reveal=(()=>{
     const fresh=Profile.record(v,method,owner)
     if(fresh==null)return false // A profile switch or failed write already has its own notice.
     const multi=method==='walk'
-    if(fresh&&Profile.effects&&page===(multi?'walk':'single')&&!$('dialog').open&&!$('profilePanel').open){
-      try{show(v,method);return true}catch{clear()}
+    const mode=Profile.revealMode||(Profile.effects?'first':'off')
+    const shouldShow=mode==='always'||(mode==='first'&&fresh)
+    if(shouldShow&&page===(multi?'walk':'single')&&!$('dialog').open&&!$('profilePanel').open){
+      try{show(v,method,fresh);return true}catch{clear()}
     }
     say(multi?T('reveal.toastWalk'):fresh?T('reveal.toastNew'):T('reveal.toastUpdated'))
     return true
@@ -345,7 +351,9 @@ const Reveal=(()=>{
     if(fresh==null)return false
     const tier=Encounter.tier(members.length)
     const hasNew=fresh.some(Boolean)
-    if(hasNew&&Profile.effects&&page==='single'&&!$('dialog').open&&!$('profilePanel').open){
+    const mode=Profile.revealMode||(Profile.effects?'first':'off')
+    const shouldShow=mode==='always'||(mode==='first'&&hasNew)
+    if(shouldShow&&page==='single'&&!$('dialog').open&&!$('profilePanel').open){
       try{showMulti(members,fresh,tier);return true}catch{clear()}
     }
     say(hasNew?T('reveal.toastMultiNew',{tier:tier.title}):T('reveal.toastMultiUpdated',{tier:tier.title}))

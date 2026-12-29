@@ -10,14 +10,34 @@ const Profile=(()=>{
   let retry=0,retryTimer,email='',cooldown=0,restoring=false,checking=false
   const local=Progress.open(library,store,renderStatus)
   const tr=(k,v)=>I18n.t(k,v)
+  const REVEAL_MODE_KEY='terra.reveal.mode.v1'
   const edName=()=>typeof editionLabel==='function'?editionLabel():edition
   const opOf=v=>typeof opLabel==='function'?opLabel(v):v.n
   const skOf=v=>typeof skinLabel==='function'?skinLabel(v):v.title
+  const visOps=()=>typeof activeOps==='function'?activeOps():data
+  const visVars=()=>typeof activeVariants==='function'?activeVariants():variants
+  const isHidden=v=>typeof I18n.isSkinHidden==='function'&&I18n.isSkinHidden(v)
+  const getRevealMode=()=>{
+    if(!local.book.settings.effects)return 'off'
+    try{return store?.getItem(REVEAL_MODE_KEY)==='always'?'always':'first'}catch{return 'first'}
+  }
+  function setRevealMode(next){
+    if(!['off','first','always'].includes(next))return
+    if(next==='off'){
+      if(local.book.settings.effects)change(()=>local.apply([],{effects:false}))
+      else renderStatus()
+      return
+    }
+    try{store?.setItem(REVEAL_MODE_KEY,next)}catch{}
+    if(!local.book.settings.effects)change(()=>local.apply([],{effects:true}))
+    else renderStatus()
+  }
   const btn=(id,text,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'light')+'" id="'+id+'">'+text+'</button>'
   const dangerBtn=(id,text,disabled=false)=>'<button type="button" class="btn danger" id="'+id+'"'+(disabled?' disabled':'')+'>'+text+'</button>'
   const choice=(id,text)=>'<label><input type="checkbox" id="'+id+'">'+text+'</label>'
   const stamp=t=>I18n.date(t)
-  const find=r=>{const v=byKey.get(r[1]);return v?.owner.id===r[0]?v:null}
+  const find=r=>{const v=byKey.get(r[1]);return v?.owner.id===r[0]&&!isHidden(v)?v:null}
+  const findAny=r=>{const v=byKey.get(r[1]);return v?.owner.id===r[0]?v:null}
   const alive=()=>!!account&&account.uid===local.uid
   function tell(text){
     $('profileMessage').textContent=text
@@ -38,17 +58,21 @@ const Profile=(()=>{
     $('settings').title=warning||tr('acct.title')
     if(!panel.open)return
     const current=local.book.records.filter(find),s=Progress.stats(current)
+    const totalOps=visOps().length,totalVars=visVars().length
     $('libraryLabel').textContent=edName()+({cloud:tr('acct.modeCloud'),unconfigured:tr('acct.modeUnconf'),on:tr('acct.modeLocal')}[mode]||'')
     $('profileName').textContent=alive()?account.name:tr('acct.guestName')
-    $('stats').innerHTML=[[tr('archive.statOps'),s.people,data.length],[tr('archive.statSkins'),s.versions,variants.length],[tr('archive.statWalk'),s.walk,variants.length]]
+    $('stats').innerHTML=[[tr('archive.statOps'),s.people,totalOps],[tr('archive.statSkins'),s.versions,totalVars],[tr('archive.statWalk'),s.walk,totalVars]]
       .map(([title,n,total])=>'<span><strong>'+n+'<small> / '+total+'</small></strong>'+esc(title)+'</span>').join('')
-    $('progressTrack').innerHTML='<span style="width:'+(100*s.versions/variants.length)+'%"></span>'
+    $('progressTrack').innerHTML='<span style="width:'+(100*s.versions/Math.max(totalVars,1))+'%"></span>'
     const guest=enabled?tr('acct.statusGuest'):tr('acct.statusNoService')
     const user=syncing?tr('acct.statusSyncing'):local.pending?tr('acct.statusPending'):(cloud?tr('acct.statusCloudOk'):tr('acct.statusLocalOk'))+lastSync
     $('accountStatus').textContent=warning||(alive()?user:checking?tr('acct.statusChecking'):guest)
     if(phase==='home'){
       if($('retrySession'))$('retrySession').hidden=!restoring||checking
-      for(const k of ['effects','pins'])$('pref-'+k)?.setAttribute('aria-checked',String(local.book.settings[k]))
+      $('pref-pins')?.setAttribute('aria-checked',String(local.book.settings.pins))
+      $('pref-show-all')?.setAttribute('aria-checked',String(I18n.showAllContent))
+      const rMode=getRevealMode()
+      for(const b of view.querySelectorAll?.('[data-reveal-mode]')||[])b.setAttribute('aria-pressed',String(b.dataset.revealMode===rMode))
       const node=$('recentEncounters')
       if(node)node.innerHTML=current.sort((a,b)=>b[3]-a[3]).slice(0,3).map(r=>{
         const v=find(r),labels=[r[4]&2?tr('single.labelHigh'):'',r[4]&4?tr('archive.filterWalk'):'',r[4]&8?tr('archive.filterMulti'):''].filter(Boolean)
@@ -56,8 +80,16 @@ const Profile=(()=>{
       }).join('')||'<p>'+esc(tr('acct.recentEmpty'))+'</p>'
     }
   }
-  function preference(key,label,help){
-    return '<div class="prefRow"><span>'+esc(label)+'<small>'+esc(help)+'</small></span><button type="button" id="pref-'+key+'" role="switch" aria-label="'+esc(label)+'" aria-checked="'+local.book.settings[key]+'"></button></div>'
+  function preference(key,label,help,checked=local.book.settings[key]){
+    return '<div class="prefRow"><span>'+esc(label)+'<small>'+esc(help)+'</small></span><button type="button" id="pref-'+key+'" role="switch" aria-label="'+esc(label)+'" aria-checked="'+checked+'"></button></div>'
+  }
+  function revealSelector(){
+    const cur=getRevealMode()
+    const opts=[['off',tr('acct.revealOff')],['first',tr('acct.revealFirst')],['always',tr('acct.revealAlways')]]
+    return '<div class="prefRow"><span>'+esc(tr('acct.prefEffects'))+'<small>'+esc(tr('acct.prefEffectsHelp'))+'</small></span>'+
+      '<div class="seg3" id="revealMode" role="group" aria-label="'+esc(tr('acct.prefEffects'))+'">'+
+      opts.map(([val,label])=>'<button type="button" data-reveal-mode="'+val+'" aria-pressed="'+(cur===val)+'">'+esc(label)+'</button>').join('')+
+      '</div></div>'
   }
   function langPicker(){
     return '<h3>'+esc(tr('acct.langHeading'))+'</h3><div class="langGrid" role="group" aria-label="'+esc(tr('nav.langMenuAria'))+'">'+
@@ -79,7 +111,8 @@ const Profile=(()=>{
         (canMerge?'<button class="textLink" id="mergeGuest">'+esc(tr('acct.mergeGuest'))+'</button>':'')+
         langPicker()+
         '<h3>'+esc(tr('acct.prefHeading'))+'</h3>'+preference('pins',tr('acct.prefPins'),tr('acct.prefPinsHelp'))+
-        preference('effects',tr('acct.prefEffects'),tr('acct.prefEffectsHelp'))+
+        revealSelector()+
+        (I18n.hasServerFilter?.()?preference('show-all',tr('acct.prefShowAll'),tr('acct.prefShowAllHelp'),I18n.showAllContent):'')+
         '<h3>'+esc(tr('acct.backupHeading'))+'</h3><p>'+esc(tr('acct.backupDesc'))+'</p>'+
         '<div class="profileButtons">'+btn('exportProgress',esc(tr('acct.exportBackup')))+btn('importProgress',esc(tr('acct.importBackup')))+'</div>'+
         '<input id="jsonFile" type="file" accept=".json,application/json" aria-label="'+esc(tr('acct.pickBackupAria'))+'" hidden>'+
@@ -121,7 +154,7 @@ const Profile=(()=>{
       input.focus?.()
     }else if(next==='import'){
       const count=Progress.stats(draft.records),n=Progress.union(local.book.records,draft.records).length-local.book.records.length
-      const unavailable=draft.records.filter(r=>!find(r)).length
+      const unavailable=draft.records.filter(r=>!findAny(r)).length
       view.innerHTML='<h3>'+esc(alive()?tr('acct.importHeadingAcct',{name:account.name}):tr('acct.importHeadingGuest'))+'</h3><p>'+esc(tr('acct.importSummary',{ops:count.people,skins:count.versions,added:n}))+'</p>'+
         (unavailable?'<p>'+esc(tr('acct.importUnavailable',{n:unavailable}))+'</p>':'')+
         (alive()?'<p>'+esc(tr('acct.importCloudNote'))+'</p>':'')+
@@ -371,6 +404,7 @@ const Profile=(()=>{
     const target=e.target.closest('button')
     if(!target||waiting&&target.id!=='exportProgress')return
     if(target.dataset?.setLang){I18n.setLang(target.dataset.setLang);return}
+    if(target.dataset?.revealMode){setRevealMode(target.dataset.revealMode);return}
     try{switch(target.id){
       case 'retrySession':restoreSession();break
       case 'login':case 'register':page(target.id);break
@@ -391,6 +425,7 @@ const Profile=(()=>{
       case 'exportProgress':exportBook();break
       case 'pref-effects':toggle('effects');break
       case 'pref-pins':toggle('pins');break
+      case 'pref-show-all':I18n.setShowAllContent(!I18n.showAllContent);break
     }}catch(error){tell(error.message)}
   })
   $('settings').onclick=()=>open()
@@ -432,6 +467,9 @@ const Profile=(()=>{
     window.addEventListener('focus',resume)
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()})
   }
-  function refreshLang(){if(panel.open)page(phase);else renderStatus()}
-  return {toggle,record,recordBatch,refreshLang,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
+  function refreshLang(){
+    if(panel.open){const y=panel.scrollTop;page(phase);panel.scrollTop=y}
+    else renderStatus()
+  }
+  return {toggle,record,recordBatch,refreshLang,setRevealMode,get revealMode(){return getRevealMode()},get effects(){return local.book.settings.effects},get owner(){return local.uid}}
 })()

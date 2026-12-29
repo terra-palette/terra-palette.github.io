@@ -10,7 +10,7 @@ const status=(p,text)=>p.waitForFunction(t=>document.getElementById('accountStat
 const confirmed=p=>status(p,'云端已确认')
 const counts=(p,expected)=>p.waitForFunction(x=>[...document.querySelectorAll('#stats strong')]
   .map(n=>n.firstChild.nodeValue).join()===x,expected)
-const effects=(p,on)=>p.waitForFunction(x=>document.querySelector('#pref-effects')?.getAttribute('aria-checked')===String(x),on)
+const effects=(p,on)=>p.waitForFunction(x=>document.querySelector(x?'[data-reveal-mode="first"]':'[data-reveal-mode="off"]')?.getAttribute('aria-pressed')==='true',on)
 const open=async p=>{await click(p,'settings');await visible(p,'pref-pins')}
 const close=p=>click(p,'profileClose')
 async function layout(p){
@@ -144,7 +144,7 @@ async function round(browsers,origin,token,width){
   await code(p);await click(p,'authSubmit');await confirmed(p);a.delay=false
   await counts(p,'0,0,0')
   console.log(width,'相遇、偏好、登录恢复')
-  await close(p);await photo(p,1);await open(p);await click(p,'pref-effects');await confirmed(p)
+  await close(p);await photo(p,1);await open(p);await p.click('[data-reveal-mode="off"]');await confirmed(p)
   await counts(p,'1,1,0')
   await close(p);await walk(p);await open(p);await counts(p,'1,1,1');await confirmed(p)
   await close(q);await photo(q,0);await open(q);await counts(q,'1,1,0')
@@ -170,7 +170,7 @@ async function round(browsers,origin,token,width){
   await click(p,'pref-pins');await close(p);await photo(p,1,false)
   await p.waitForFunction(()=>document.getElementById('toast').textContent.includes('记录已更新'))
   await open(p);await status(p,'待同步')
-  await click(q,'pref-effects');await close(q);await photo(q,0);await open(q);await confirmed(q)
+  await q.click('[data-reveal-mode="first"]');await close(q);await photo(q,0);await open(q);await confirmed(q)
   await counts(q,'1,2,1')
   a.fail=1
   await p.context().setOffline(false)
@@ -203,7 +203,7 @@ async function round(browsers,origin,token,width){
   a.down=true;await p.reload();await visible(p,'save');await photo(p,1)
   await open(p);await counts(p,'1,1,0');await archiveCounts(p,'1,1,0')
   await visible(p,'retrySession')
-  await click(p,'pref-effects');await effects(p,false)
+  await p.click('[data-reveal-mode="off"]');await effects(p,false)
   await close(p);await click(p,'save');await p.waitForFunction(()=>document.querySelector('#poster')?.naturalWidth===1200)
   assert.equal(a.errors+b.errors,0)
   console.log(width,'双浏览器通过')

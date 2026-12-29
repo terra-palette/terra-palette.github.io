@@ -8,7 +8,7 @@
 
 Which palette matches a coastal train at sunset? Or start with five colours you like and see if you can find each one on a walk.
 
-Terra Palette matches your photos to Arknights colour palettes and makes postcards in your browser. This edition covers **441 operators, 1,392 illustrations and 441 avatars**. The web app supports **Simplified Chinese, Traditional Chinese, English, and Japanese** (auto-detected on first visit and switchable anytime from the top bar or Settings; EN / JA / zh-TW operator and outfit names load on demand, while outfits not yet released on a server gracefully fall back to their original names). Detailed repository guides remain in Simplified Chinese.
+Terra Palette matches your photos to Arknights colour palettes and makes postcards in your browser. This edition covers **441 operators, 1,392 illustrations and 441 avatars**. The web app supports **Simplified Chinese, Traditional Chinese, English, and Japanese** (auto-detected on first visit and switchable anytime from the top bar or Settings; EN / JA / zh-TW language packs load on demand and follow each server's live roster by default, with an optional Settings toggle to include unreleased CN operators and outfits). Detailed repository guides remain in Simplified Chinese.
 
 > Unofficial, non-commercial fan project. Arknights artwork © Hypergryph and the respective rights holders. [Sources and rights](gallery/README.md) · [Artist credits](gallery/ILLUSTRATORS.md)
 
@@ -34,7 +34,7 @@ Terra Palette matches your photos to Arknights colour palettes and makes postcar
 Choose an outfit in the [operator archive](https://terra-palette.pages.dev/#archive) and tap the magnifier. The online viewer shows the preview first and then requests that outfit’s PNG. Once **HD** and its pixel dimensions appear, select **2×** or **3×** and drag to pan. Select **Fit** to reset.
 
 - A single PNG can be several MB. If your browser reports Data Saver, tap **Load HD** to request it. If loading fails, the preview stays visible and **Retry** retries the request.
-- Try Kichisei · Fantastical Reverie (`吉星 · 幻梦奇境`) to compare the 622 × 720 preview with the 1845 × 2135 image. Dimensions vary by outfit.
+- Try Kichisei · Fantastical Reverie to compare the 622 × 720 preview with the 1845 × 2135 image. Dimensions vary by outfit.
 - HD affects viewing only. Palettes, encounters and postcards use the existing data and assets. The local preview can zoom without fetching external art.
 
 ## How matching works
@@ -43,26 +43,26 @@ Colour encounter extracts up to five colours in OKLab from a thumbnail. It filte
 
 **Colour encounter** evaluates the automatic top result for a photo you choose. The overall cost must be at most 10.8, factoring in chroma and hue consistency so colourful photos favour genuinely same-hue palettes instead of neutral greyscale ramps (monochrome photos remain unaffected). At least three distinct colours must each cover 3% or more of the photo and be within 12 units of their respective targets, and colourful photos (at least two chromatic swatches) require at least one chromatic match in the same hue family. Qualifying matches with a cost of 7.4 or less receive the highest grade. Any other operator whose best illustration also passes all colour gates within `0.10` of the top result joins a shared encounter (Double / Triple / Multiple Encounters, unlimited simultaneous operators, deterministic in the same browser and catalog). Old `#single` bookmarks now open `#encounter`.
 
-**Five-colour resonance** (五色共鸣) requires five different photos, one for each target. Each photo needs at least two distinct colours. The matching colour must cover at least 4% of that photo and be within 8 units of its target. The app maximises the number of qualifying slots before comparing area-adjusted distances. Switching targets previews the pairing. At least one newly added photo must be selected to earn resonance for a new target.
+**Five-colour resonance** requires five different photos, one for each target. Each photo needs at least two distinct colours. The matching colour must cover at least 4% of that photo and be within 8 units of its target. The app maximises the number of qualifying slots before comparing area-adjusted distances. Switching targets previews the pairing. At least one newly added photo must be selected to earn resonance for a new target.
 
 Both modes check the spatial support of small accents. Each qualifying swatch needs at least four pixels in the analysis thumbnail. Distinct colours must be at least five units apart. Built-in samples and manual comparisons do not trigger encounters. You can still export a single or complete five-photo card with any result. Refreshing clears photos.
 
-**First encounters** show the artwork and five colours in a centred dialog. Shared encounters open a swipeable carousel starting with a group overview (Double / Triple / Multiple Encounters) followed by individual cards; create a multi-operator (up to 6 operators, 3 layouts) or single postcard there, or return to the scrollable result lineup. Repeat matches only show a brief notification. Turning off 相遇演出 in Settings keeps the brief notification and saves progress without opening the dialog, even on your first encounter.
+**Encounter Reveal** can be set in Settings to **Off / First / Always** (defaults to **First**). On your first encounter, the app displays the artwork and five colours in a centred dialog — or a swipeable carousel starting with a group overview (Double / Triple / Multiple Encounters) followed by individual cards — where you can create a multi-operator (up to 6 operators, 3 layouts) or single postcard. In **First** mode, repeat matches only show a brief notification; **Always** opens the encounter card on every qualifying match (labelled **Record Updated** on repeats); **Off** keeps only the brief notification while still saving progress.
 
-**Operator archive** tracks encounters per outfit. Operators with at least one recorded outfit appear under 已相遇. Those with every outfit recorded also appear under 已集齐. 五色共鸣 and 多重相遇 filter for resonance and multi-encounter records. Combine these filters with class and search. The totals always cover the entire library. Open an outfit to see its first and latest encounter dates, high matches, resonance, and multi-encounter companion logs.
+**Operator archive** tracks encounters per outfit. Operators with at least one recorded outfit appear under **Met**. Those with every outfit recorded also appear under **Complete**. **Resonant** and **Multi** filter for five-colour resonance and multi-encounter records. Combine these filters with class and search. The totals always cover the entire library. Open an outfit to see its first and latest encounter dates, high matches, resonance, and multi-encounter companion logs.
 
 ## Save progress and switch devices
 
 | Goal | Steps |
 | --- | --- |
 | Try it immediately | Pick a sample or a photo on your device. Guest progress and preferences stay in this browser. Clearing site data or closing a private session can remove them. |
-| Continue on another device | In Settings (设置与账号), register and verify your email or sign in. Choose **合并本机游客进度** to merge guest progress if desired. Sign in with the same account on the other device. |
-| Make a backup | Select Export (导出备份) to save JSON. Choose Import (导入备份) in the same catalog. Check the account, catalog and new records before merging. You can opt into restoring preferences separately. |
+| Continue on another device | In **Settings & Account**, register and verify your email or sign in. Choose **Merge local guest progress** to merge guest progress if desired. Sign in with the same account on the other device. |
+| Make a backup | Select **Export Backup** to save JSON. Choose **Import Backup** in the same catalog. Check the account, catalog and new records before merging. You can opt into restoring preferences separately. |
 | Delete account | While signed in, open **Settings → Account Management → Delete Account**, confirm twice and enter your password to permanently erase cloud progress and your account immediately. Local guest saves and downloaded postcards stay intact. |
 
 Old GitHub Pages bookmarks open the same app and retain supported modes and illustration links. Guest saves from the old origin stay there. Existing JSON backups can still be imported. Synced email accounts keep their progress.
 
-If you see **本机已保存 · 等待同步** (saved locally, waiting to sync), keep your browser data. Reconnect and select **立即同步** (Sync now). Wait for **云端已确认** (Cloud confirmed) before switching devices. Guest mode is available once the app loads. Network conditions vary. Keep a JSON copy of important progress.
+If you see **Saved locally · Pending sync**, keep your browser data. Reconnect and select **Sync Now**. Wait for **Cloud synced** before switching devices. Guest mode is available once the app loads. Network conditions vary. Keep a JSON copy of important progress.
 
 [Windows preview](guide/WINDOWS.md) · [Local accounts](guide/ACCOUNTS.md) · [Site builds](guide/PAGES.md) · [Local Node preview](guide/CLOUD.md)
 
