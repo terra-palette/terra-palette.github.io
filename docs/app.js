@@ -67,7 +67,7 @@ function modal(title,content){
   if(!$('dialog').open)$('dialog').showModal()
   $('dialog').scrollTop=0;$('dialog').append($('toast'))
 }
-$('close').onclick=()=>$('dialog').close()
+$('close').onclick=()=>{closeFinder();$('dialog').close()}
 let posterUrl,stopFinder=null
 function closeFinder(){stopFinder?.();stopFinder=null}
 $('dialog').onclose=()=>{
@@ -77,7 +77,7 @@ $('dialog').onclose=()=>{
   highlightPair()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
-$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)e.target.close()}}
+$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom){closeFinder();e.target.close()}}}
 async function copy(hex){
   try{await navigator.clipboard.writeText(hex);say(T('photo.copied',{hex}))}
   catch{let e=document.createElement('input');e.value=hex;($('dialog').open?$('dialog'):document.body).append(e);e.select();let ok=false;try{ok=document.execCommand('copy')}catch{}e.remove();if(ok)say(T('photo.copied',{hex}));else window.prompt(T('photo.copyPrompt'),hex)}
@@ -551,7 +551,7 @@ function chooseOutfit(v){
   $('useWalk').onclick=()=>{$('dialog').close();goal=v;go('walk')}
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-back]'))$('dialog').close()
+  if(e.target.closest('[data-back]')){closeFinder();$('dialog').close()}
   if(e.target.closest('[data-sources]'))modal(T('modal.sourcesTitle'),buildSourceInfo())
   const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]'),s=e.target.closest('[data-outfit]')
   if(s)chooseOutfit(byKey.get(s.dataset.outfit))
@@ -650,7 +650,7 @@ function editTitle(multi){
   $('captionForm').onsubmit=e=>{
     e.preventDefault()
     const text=$('entry').value.trim()
-    if(multi){albumTitle=text;persistWalkDraft()}
+    if(multi){albumTitle=text;persistWalkDraft(true)}
     else current={...current,title:text,customTitle:Boolean(text)} // never edit a shared, cached example
     if(!multi&&!current.userPhoto)$('sampleTitle').textContent=text||T('caption.addTitle')
     $(multi?'albumName':'cap').textContent=text||(multi?T('caption.addTitle'):T('photo.myPhoto'))
@@ -1103,7 +1103,7 @@ function openColorFinder(){
   })
 }
 if($('walkCamera'))$('walkCamera').onclick=()=>{if(!busy)openColorFinder()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stopFinder)$('dialog').close()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stopFinder){closeFinder();$('dialog').close()}})
 window.addEventListener('pagehide',()=>closeFinder())
 if($('cameraFile'))$('cameraFile').onchange=async e=>{
   const files=[...e.target.files];e.target.value=''

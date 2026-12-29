@@ -55,10 +55,21 @@ try{
           if(window.__camMode==='deny')throw Object.assign(new Error('Permission denied'),{name:'NotAllowedError'})
           const c=document.createElement('canvas');c.width=320;c.height=240
           const g=c.getContext('2d')
-          g.fillStyle=targetHex;g.fillRect(0,0,260,240)
-          g.fillStyle='#EAE6DF';g.fillRect(260,0,60,240)
+          const paint=()=>{
+            g.fillStyle=targetHex;g.fillRect(0,0,260,240)
+            g.fillStyle='#EAE6DF';g.fillRect(260,0,60,240)
+          }
+          paint()
           const stream=c.captureStream(10)
-          window.__camTracks=stream.getTracks()
+          const tracks=stream.getTracks()
+          window.__camTracks=tracks
+          const iv=setInterval(()=>{
+            if(tracks.every(t=>t.readyState==='ended')){clearInterval(iv);return}
+            paint()
+            for(const t of tracks)t.requestFrame?.()
+          },80)
+          paint()
+          for(const t of tracks)t.requestFrame?.()
           return stream
         }
       }
@@ -80,11 +91,17 @@ try{
     await p.setInputFiles('#file',[f1,f2])
     await p.waitForFunction(()=>document.querySelectorAll('#roll button').length===2)
     await p.waitForFunction(()=>!document.getElementById('draftStatus')?.hidden && document.getElementById('draftStatus')?.textContent.includes('2'))
-    // Edit walk album caption and ensure persisted
+    // Edit walk album caption and ensure persisted to IndexedDB before reload
     await p.click('#huntCaption')
     await p.fill('#entry','午后寻色')
     await p.click('#captionForm button')
-    await p.waitForTimeout(350)
+    await p.waitForFunction(async()=>{
+      const db=await new Promise(res=>{const r=indexedDB.open('terra-palette-drafts-v1',1);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})
+      if(!db)return false
+      const val=await new Promise(res=>{const tx=db.transaction('walk','readonly');const q=tx.objectStore('walk').get('demo::guest');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})
+      db.close()
+      return val&&val.title==='午后寻色'&&val.photos?.length===2
+    })
     await fit('walk 2 photos')
 
     // Full page reload -> MUST restore 2 photos and caption automatically without triggering reveal!
@@ -115,7 +132,7 @@ try{
     assert.equal(pngArt.readUInt32BE(20),1920)
 
     await p.click('[data-pstyle="minimal"]')
-    await p.waitForSelector('#download[href]')
+    await p.waitForFunction(()=>document.getElementById('download')?.hasAttribute('href') && document.getElementById('postNote')?.textContent.includes('极简'))
     assert.equal(await p.locator('#poster').evaluate(img=>img.naturalWidth),1080,'pocket minimal width 1080')
     assert.equal(await p.locator('#poster').evaluate(img=>img.naturalHeight),1920,'pocket minimal height 1920')
     await fit('pocket card minimal')
@@ -149,21 +166,25 @@ try{
     await p.waitForFunction(()=>document.querySelectorAll('#roll button').length===3)
     await p.click('#finderDone')
     await p.locator('#dialog[open]').waitFor({state:'detached'})
-    const tracksEnded=await p.evaluate(()=>window.__camTracks.length>0 && window.__camTracks.every(t=>t.readyState==='ended'))
-    assert.equal(tracksEnded,true,'camera tracks cleanly stopped on close')
+    await p.waitForFunction(()=>window.__camTracks.length>0 && window.__camTracks.every(t=>t.readyState==='ended'))
 
     // Denied camera fallback: opens gracefully with system camera button, zero errors
     await p.evaluate(()=>{window.__camMode='deny'})
     await p.click('#walkCamera')
-    await p.waitForSelector('#finderMsg:not([hidden])')
-    assert.match(await p.innerText('#finderMsg'),/未获得摄像头权限/)
+    await p.waitForFunction(()=>document.getElementById('finderMsg')?.textContent?.includes('未获得摄像头权限'))
     assert.equal(await p.locator('#finderSysCam').isVisible(),true)
     await p.click('#close')
 
     // Clear walk photos -> clears IndexedDB draft completely across reload
     await p.click('#clear')
     await p.waitForFunction(()=>document.querySelectorAll('#roll button').length===0)
-    await p.waitForTimeout(150)
+    await p.waitForFunction(async()=>{
+      const db=await new Promise(res=>{const r=indexedDB.open('terra-palette-drafts-v1',1);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})
+      if(!db)return true
+      const val=await new Promise(res=>{const tx=db.transaction('walk','readonly');const q=tx.objectStore('walk').get('demo::guest');q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})
+      db.close()
+      return !val
+    })
     await p.reload()
     await p.waitForSelector('#tiles .tile')
     await p.waitForTimeout(250)
