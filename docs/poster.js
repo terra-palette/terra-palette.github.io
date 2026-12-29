@@ -2,6 +2,7 @@
 // Photos are never cropped. "slot" is the target index even when a different
 // image leads the composition. The colour strip travels with that exact image.
 const layouts={auto:'自适应拼图',hero:'突出主图',long:'大图长卡'}
+const multiLayouts={row:'并列',hero:'主次',grid:'群像'}
 function photoLayout(images,mode,hero=0){
   const width=1104,gap=10,strip=images.length>1?14:0
   const items=images.map((img,slot)=>({slot,aspect:img.w/img.h}))
@@ -44,25 +45,80 @@ function photoLayout(images,mode,hero=0){
   return {boxes,bottom:Math.ceil(y-gap),strip}
 }
 
-async function poster(multi){
+// Pure layout for 2–6 operator cards on a 1200px multi-encounter postcard.
+function multiArtLayout(count,mode='row',hero=0,top=0){
+  const left=48,width=1104,gap=14
+  const boxes=[]
+  const lead=Math.max(0,Math.min(count-1,hero))
+  let y=top
+  if(mode==='hero'){
+    const leadH=430
+    boxes.push({slot:lead,x:left,y,w:width,h:leadH,lead:true})
+    y+=leadH+gap
+    const rest=Array.from({length:count},(_,i)=>i).filter(i=>i!==lead)
+    const subH=rest.length<=3?296:266
+    const w=(width-gap*(rest.length-1))/rest.length
+    rest.forEach((slot,i)=>boxes.push({slot,x:left+i*(w+gap),y,w,h:subH,lead:false}))
+    y+=subH
+  }else if(mode==='grid'){
+    const cols=count===2||count===4?2:3
+    const rows=[]
+    for(let i=0;i<count;i+=cols)rows.push(Array.from({length:Math.min(cols,count-i)},(_,j)=>i+j))
+    const cardH=cols===2?420:356
+    rows.forEach((row,ri)=>{
+      const w=(width-gap*(cols-1))/cols
+      const rowW=row.length*w+gap*(row.length-1)
+      const startX=left+(width-rowW)/2
+      row.forEach((slot,ci)=>boxes.push({slot,x:startX+ci*(w+gap),y,w,h:cardH,lead:false}))
+      y+=cardH+(ri<rows.length-1?gap:0)
+    })
+  }else{
+    // 'row': all selected operators side-by-side in one band.
+    const h=count<=3?460:370
+    const w=(width-gap*(count-1))/count
+    for(let i=0;i<count;i++)boxes.push({slot:i,x:left+i*(w+gap),y,w,h,lead:false})
+    y+=h
+  }
+  return {boxes,bottom:Math.ceil(y)}
+}
+
+async function poster(multi,opts={}){
   const r=results[selected],op=multi?goal:r.op
   const photo=current,collage=pairs.slice(),status=walkStatus
   const photos=multi?collage.map(c=>c.img):[photo]
   const caption=multi?(albumTitle||'五色合辑'):(photo.title||'我的照片')
   const count=collage.filter(p=>p&&!p.reason).length
+  const coMembers=!multi&&outcome?.earned&&outcome.members.length>=2?outcome.members.slice():[]
+  const canGroup=coMembers.length>=2
+  let cardScope=canGroup&&opts.multi?'multi':'single'
+  let pickedIdx=coMembers.slice(0,6).map((_,i)=>i)
+  let groupMode=pickedIdx.length<=3?'row':'grid'
+  let groupHero=0
   const rank=tops.indexOf(r)
-  const label=multi?'五色寻访　/　'+status:rank<0?'指定时装':rank?'相近干员 · 第 '+(rank+1)+' 位':'最佳匹配'
-  let mode='auto',generation=0,layout
+  const label=multi?'五色寻访　/　'+status:canGroup?outcome.tier.title+' · 共 '+coMembers.length+' 位':
+    rank<0?'指定时装':rank?'相近干员 · 第 '+(rank+1)+' 位':'最佳匹配'
+  let mode='auto',generation=0,layout,artLayout
   let hero=photos.reduce((best,p,i)=>p.w/p.h>photos[best].w/photos[best].h?i:best,0)
-  modal('保存明信片',`<div class="row postHeading"><span>${label}</span>${multi?'<button id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+'排版 ›</button>':''}</div>
+  const showLayoutToggle=multi||canGroup
+  modal('保存明信片',`<div class="row postHeading"><span id="postHeadingLabel">${label}</span>${showLayoutToggle?'<button id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+'排版 ›</button>':''}</div>
+    ${canGroup?`<div id="postScope" class="postScope" role="group" aria-label="明信片模式">
+      <button type="button" data-scope="single" aria-pressed="${cardScope==='single'}">单人明信片</button>
+      <button type="button" data-scope="multi" aria-pressed="${cardScope==='multi'}">多人明信片（最多 6 位）</button>
+    </div>
+    <div id="memberPicker" ${cardScope==='multi'?'':'hidden'}>
+      <div class="memberHint" id="memberHint">已选 ${pickedIdx.length} / ${Math.min(6,coMembers.length)} 位（至少 2 位，最多 6 位）</div>
+      <div class="memberList" id="memberList">${coMembers.map((m,i)=>`<button type="button" data-member="${i}" aria-pressed="${pickedIdx.includes(i)}">${esc(m.r.op.n)}</button>`).join('')}</div>
+    </div>`:''}
     ${multi?`<div id="layoutList" hidden><div id="modes">${Object.entries(layouts).map(([key,title])=>`<button data-layout="${key}">${title}</button>`).join('')}</div>
       <div id="heroList" hidden>${photos.map((p,i)=>`<button data-hero="${i}" style="--bar:${op.p[i].hex}" aria-label="将第 ${i+1} 张设为主图"><img alt="" src="${p.url}"></button>`).join('')}</div></div>`:''}
+    ${canGroup?`<div id="layoutList" hidden><div id="modes">${Object.entries(multiLayouts).map(([key,title])=>`<button data-layout="${key}">${title}</button>`).join('')}</div>
+      <div id="heroList" hidden></div></div>`:''}
     <div id="loading" role="status">正在合成配色和照片…</div>
     <div id="postFrame" hidden><img class="post" id="poster" alt="生成的配色明信片" tabindex="0" role="button" aria-label="放大明信片"></div>
     <div id="postControls" hidden>
-      <div class="row"><b>${esc(op.n)} · ${esc(op.title)}</b><button id="zoomCard">放大查看</button></div>
+      <div class="row"><b id="postTitle">${esc(op.n)} · ${esc(op.title)}</b><button id="zoomCard">放大查看</button></div>
       <p id="postNote"></p>
-      ${drawsArt&&op.hasArt?`<p class="postRights">《明日方舟》 · ${esc(attribution(op))}<br>游戏美术 © 上海鹰角网络科技有限公司及相关权利人。仅供个人非商业交流，分享前请确认使用权限。</p>`:''}
+      <p class="postRights" id="postRights" hidden></p>
       <div class="actions"><a class="btn primary" id="download">下载 PNG</a><button class="btn light" id="share" hidden>分享图片</button></div>
       <button class="full soft" data-back>返回${multi?'寻访':'匹配结果'}</button>
     </div>`)
@@ -81,13 +137,17 @@ async function poster(multi){
     const rect=preview.getBoundingClientRect()
     const x=(e.clientX-rect.left)*preview.naturalWidth/rect.width
     const y=(e.clientY-rect.top)*preview.naturalHeight/rect.height
-    if(mode==='hero'&&!frame.classList.contains('zoomed')){
+    if(multi&&mode==='hero'&&!frame.classList.contains('zoomed')){
       const hit=layout.boxes.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)
       if(hit&&hero!==hit.slot){hero=hit.slot;render();return}
     }
+    if(cardScope==='multi'&&groupMode==='hero'&&artLayout&&!frame.classList.contains('zoomed')){
+      const hit=artLayout.boxes.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)
+      if(hit&&groupHero!==hit.slot){groupHero=hit.slot;render();return}
+    }
     $('zoomCard').click()
   }
-  if(multi){
+  if(showLayoutToggle){
     $('layoutToggle').onclick=()=>{
       const list=$('layoutList')
       list.hidden=!list.hidden
@@ -96,23 +156,77 @@ async function poster(multi){
     }
     $('modes').onclick=e=>{
       const b=e.target.closest('[data-layout]')
-      if(b&&mode!==b.dataset.layout){mode=b.dataset.layout;render()}
+      if(!b)return
+      if(multi&&mode!==b.dataset.layout){mode=b.dataset.layout;render()}
+      else if(cardScope==='multi'&&groupMode!==b.dataset.layout){groupMode=b.dataset.layout;render()}
     }
     $('heroList').onclick=e=>{
       const b=e.target.closest('[data-hero]')
-      if(b&&hero!==+b.dataset.hero){hero=+b.dataset.hero;render()}
+      if(!b)return
+      if(multi&&hero!==+b.dataset.hero){hero=+b.dataset.hero;render()}
+      else if(cardScope==='multi'&&groupHero!==+b.dataset.hero){groupHero=+b.dataset.hero;render()}
     }
+  }
+  if(canGroup){
+    $('postScope').onclick=e=>{
+      const b=e.target.closest('[data-scope]')
+      if(!b||cardScope===b.dataset.scope)return
+      cardScope=b.dataset.scope
+      for(const btn of $('postScope').children)btn.setAttribute('aria-pressed',String(btn.dataset.scope===cardScope))
+      $('memberPicker').hidden=cardScope!=='multi'
+      if(cardScope==='single'){$('layoutList').hidden=true;$('layoutToggle').setAttribute('aria-expanded','false')}
+      $('layoutToggle').hidden=cardScope!=='multi'
+      render()
+    }
+    $('memberList').onclick=e=>{
+      const b=e.target.closest('[data-member]')
+      if(!b)return
+      const idx=+b.dataset.member
+      if(pickedIdx.includes(idx)){
+        if(pickedIdx.length<=2){say('多人明信片至少选择 2 位干员');return}
+        pickedIdx=pickedIdx.filter(i=>i!==idx)
+      }else{
+        if(pickedIdx.length>=6){say('多人明信片最多选择 6 位干员');return}
+        pickedIdx=pickedIdx.concat(idx).sort((a,b)=>a-b)
+      }
+      if(groupHero>=pickedIdx.length)groupHero=0
+      for(const btn of $('memberList').children)btn.setAttribute('aria-pressed',String(pickedIdx.includes(+btn.dataset.member)))
+      $('memberHint').textContent=`已选 ${pickedIdx.length} / ${Math.min(6,coMembers.length)} 位（至少 2 位，最多 6 位）`
+      render()
+    }
+  }
+  function updateRights(opsList){
+    const illustratedOps=opsList.filter(o=>drawsArt&&o.hasArt)
+    const el=$('postRights')
+    if(!illustratedOps.length){el.hidden=true;el.textContent='';return}
+    const credits=[...new Set(illustratedOps.map(o=>o.by?.trim()||'画师未标注'))]
+    el.hidden=false
+    el.innerHTML=`《明日方舟》 · ${esc('ILLUST.  '+credits.join(' / '))}<br>游戏美术 © 上海鹰角网络科技有限公司及相关权利人。仅供个人非商业交流，分享前请确认使用权限。`
   }
   // A closed dialog or a newer layout must win over any pending decode or PNG.
   async function render(){
     const id=++generation
     const active=()=>$('dialog').open&&$('poster')===preview&&id===generation
-    const name='TerraPalette-'+op.n+'-'+op.title+(multi?'-五色寻访-'+layouts[mode]+(mode==='hero'?'-'+(hero+1):''):'')+'.png'
+    const isGroup=!multi&&cardScope==='multi'
+    const picked=isGroup?pickedIdx.map(i=>coMembers[i].r):[]
+    const pickedOps=isGroup?picked.map(x=>x.op):[op]
+    const tier=isGroup?Encounter.tier(coMembers.length):null
+    const name=isGroup
+      ?'TerraPalette-'+tier.title+'-'+pickedOps.map(o=>o.n).join('-')+'-'+multiLayouts[groupMode]+'.png'
+      :'TerraPalette-'+op.n+'-'+op.title+(multi?'-五色寻访-'+layouts[mode]+(mode==='hero'?'-'+(hero+1):''):'')+'.png'
+    if(canGroup)$('layoutToggle').hidden=!isGroup
     if(multi){
       $('postFrame').classList.toggle('hero',mode==='hero')
       for(const b of $('modes').children)b.setAttribute('aria-pressed',String(mode===b.dataset.layout))
       $('heroList').hidden=mode!=='hero'
       for(const b of $('heroList').children)b.setAttribute('aria-pressed',String(hero===+b.dataset.hero))
+    }else if(isGroup){
+      $('postFrame').classList.toggle('hero',groupMode==='hero')
+      for(const b of $('modes').children)b.setAttribute('aria-pressed',String(groupMode===b.dataset.layout))
+      $('heroList').hidden=groupMode!=='hero'
+      if(groupMode==='hero'){
+        $('heroList').innerHTML=pickedOps.map((o,i)=>`<button data-hero="${i}" style="--bar:${o.tint}" aria-pressed="${groupHero===i}" aria-label="将${esc(o.n)}设为主位">${esc(o.n)}</button>`).join('')
+      }
     }
     zoom(false)
     if(posterUrl){URL.revokeObjectURL(posterUrl);posterUrl=null}
@@ -123,19 +237,31 @@ async function poster(multi){
     $('loading').hidden=false
     $('loading').textContent='正在合成配色和照片…'
     try{
-      const signature=attribution(op),illustrated=drawsArt&&op.hasArt
-      const [art,mark]=await Promise.all([imageFrom(artUrl(op)),imageFrom('logo.svg')])
-      if(!active())return
-      layout=photoLayout(photos,mode,hero)
-      const blob=await paint(art,mark,signature,illustrated)
+      const mark=await imageFrom('logo.svg')
+      let blob
+      if(isGroup){
+        const arts=await Promise.all(pickedOps.map(o=>imageFrom(artUrl(o))))
+        if(!active())return
+        layout=photoLayout([photo],'auto',0)
+        blob=await paintMulti(pickedOps,arts,mark,tier)
+      }else{
+        const signature=attribution(op),illustrated=drawsArt&&op.hasArt
+        const art=await imageFrom(artUrl(op))
+        if(!active())return
+        layout=photoLayout(photos,mode,hero)
+        blob=await paint(art,mark,signature,illustrated)
+      }
       if(!active())return
       if(!blob)throw Error('PNG')
       posterUrl=URL.createObjectURL(blob);preview.src=posterUrl
       await preview.decode()
       if(!active())return
       $('download').href=posterUrl;$('download').download=name
+      $('postTitle').textContent=isGroup?tier.title+' · '+pickedOps.map(o=>o.n).join(' / '):op.n+' · '+op.title
+      updateRights(pickedOps)
       $('loading').hidden=true;frame.hidden=$('postControls').hidden=false
-      $('postNote').textContent=!multi?'上排是照片色，下排是目标色。长按可保存。':
+      $('postNote').textContent=isGroup?(groupMode==='hero'?'点选干员设为主位，长按可保存。':'共收录 '+pickedOps.length+' 位干员，轻点放大。'):
+        !multi?'上排是照片色，下排是目标色。长按可保存。':
         mode==='hero'?'点选照片设为主图，色条随照片移动。':mode==='long'?'轻点放大，滑动查看长卡。':'五张完整显示，轻点放大。'
       if(navigator.canShare&&navigator.share){
         try{
@@ -153,17 +279,100 @@ async function poster(multi){
     }
   }
   await render()
+  function wrapLines(textStr,maxWidth,font){
+    const m=canvas(1,1),out=[]
+    m.font=font
+    let cur=''
+    for(const ch of textStr){
+      if(cur&&m.measureText(cur+ch).width>maxWidth){out.push(cur);cur=''}
+      cur+=ch
+    }
+    if(cur)out.push(cur)
+    return out
+  }
+  async function paintMulti(opsList,arts,mark,tier){
+    const W=1200,margin=48,iw=W-2*margin
+    const sans='Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+    const illustrated=opsList.some(o=>drawsArt&&o.hasArt)
+    const credits=[...new Set(opsList.map(o=>drawsArt&&o.hasArt?(o.by?.trim()||'画师未标注'):'五色纸鹤 · Terra Palette'))]
+    const creditLine=(illustrated?'ILLUST.  ':'')+credits.join(' / ')
+    const creditLines=wrapLines(creditLine,iw,'500 21px '+sans)
+    const bottom=layout.bottom
+    const swatchY=bottom+8
+    const artTop=swatchY+74
+    artLayout=multiArtLayout(opsList.length,groupMode,groupHero,artTop)
+    const footTop=artLayout.bottom+24
+    const creditH=creditLines.length*28
+    const H=footTop+creditH+112
+    const ctx=canvas(W,H)
+    ctx.imageSmoothingQuality='high'
+    const block=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+    const ink='#10161d',white='#f1f7fb',blue='#5bd7ff',muted='#afbfca'
+    function text(s,x,y,size,weight=500,color=white,max=1100,align='left',mono=false){
+      ctx.fillStyle=color;ctx.textAlign=align
+      ctx.font=(Math.round(weight/100)*100)+' '+size+'px '+(mono?'Consolas, "DejaVu Sans Mono", monospace':sans)
+      ctx.fillText(s,x,y,max)
+    }
+    function draw(pic,x,y,w,h){
+      const k=Math.min(w/pic.naturalWidth,h/pic.naturalHeight),dw=pic.naturalWidth*k,dh=pic.naturalHeight*k
+      ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip()
+      ctx.drawImage(pic,x+(w-dw)/2,y+(h-dh)/2,dw,dh)
+      ctx.restore()
+    }
+    block(ink,0,0,W,H)
+    ctx.drawImage(mark,margin,28,62,62)
+    text('Terra Palette',126,75,41,750)
+    text(tier.title+'    /    '+tier.en,1152,72,24,650,blue,615,'right')
+    for(const {slot,x,y,w,h} of layout.boxes)draw(photos[slot].pic,x,y,w,h)
+    // Photo extracted swatches bar
+    const swW=(iw+4)/Math.max(1,photo.p.length)
+    photo.p.forEach((t,j)=>{
+      const x=margin+swW*j
+      block(t.hex,x,swatchY,swW-4,50)
+      text(t.hex,x+(swW-4)/2,swatchY+33,22,650,P.ink(t.hex),180,'center',true)
+    })
+    // Operator cards
+    for(const box of artLayout.boxes){
+      const o=opsList[box.slot],art=arts[box.slot]
+      const g=ctx.createLinearGradient(box.x,box.y,box.x+box.w,box.y+box.h)
+      g.addColorStop(0,'#17212b');g.addColorStop(1,o.tint+'38')
+      block(g,box.x,box.y,box.w,box.h)
+      ctx.strokeStyle='#ffffff26';ctx.lineWidth=1;ctx.strokeRect(box.x+.5,box.y+.5,box.w-1,box.h-1)
+      if(box.lead){
+        block(blue,box.x,box.y+34,6,26)
+        text(o.job+'  /  '+o.no,box.x+24,box.y+56,22,650,blue,420)
+        text(o.n,box.x+22,box.y+146,66,800,white,440)
+        text(o.en,box.x+24,box.y+186,24,500,muted,430,'left',true)
+        text(o.title,box.x+24,box.y+250,32,700,white,440)
+        const bw=78
+        o.p.forEach((t,j)=>block(t.hex,box.x+24+j*bw,box.y+308,bw,28))
+        draw(art,box.x+500,box.y+12,box.w-518,box.h-24)
+      }else{
+        const pad=12,barH=18,infoH=76
+        const artH=Math.max(100,box.h-infoH-barH-pad*2)
+        draw(art,box.x+pad,box.y+pad,box.w-pad*2,artH)
+        const baseY=box.y+pad+artH+28
+        text(o.n,box.x+pad,baseY,box.w<230?24:30,750,white,box.w-pad*2)
+        text(o.title,box.x+pad,baseY+28,box.w<230?17:20,500,muted,box.w-pad*2)
+        const sw=(box.w-pad*2)/5
+        o.p.forEach((t,j)=>block(t.hex,box.x+pad+j*sw,box.y+box.h-pad-barH,sw,barH))
+      }
+    }
+    creditLines.forEach((s,i)=>text(s,margin,footTop+22+i*28,21,500,muted,iw))
+    text(caption+'  ·  共 '+coMembers.length+' 位干员回应',margin,H-64,26,600,white,710)
+    text(illustrated?'非官方同人作品  /  非商业':'演示图形  /  非官方同人作品',1152,H-64,22,450,muted,380,'right')
+    text(illustrated?'明日方舟  /  ARKNIGHTS':'原创图形  /  TERRA PALETTE',margin,H-26,22,600,blue,388)
+    text(illustrated?'游戏美术 © 上海鹰角网络科技有限公司':'五色纸鹤由 Terra Palette 绘制',1152,H-26,22,500,muted,690,'right')
+    try{
+      return await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
+    }finally{
+      ctx.canvas.width=ctx.canvas.height=1
+    }
+  }
   async function paint(art,mark,signature,illustrated){
     const W=1200,margin=48,iw=W-2*margin
     const sans='Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
-    const measure=canvas(1,1),lines=[]
-    measure.font='500 22px '+sans
-    let line=''
-    for(const char of signature){
-      if(line&&measure.measureText(line+char).width>460){lines.push(line);line=''}
-      line+=char
-    }
-    lines.push(line)
+    const lines=wrapLines(signature,460,'500 22px '+sans)
     const extra=(lines.length-1)*32,bottom=layout.bottom+(multi?82:0),band=bottom+116,H=band+620+extra
     const ctx=canvas(W,H)
     ctx.imageSmoothingQuality='high'

@@ -520,3 +520,33 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
 .artView.magnified{touch-action:none;cursor:grab}
 .artView.magnified:active{cursor:grabbing}
 @media(max-width:390px){.artTools{padding:4px;gap:4px}.artTools span{font-size:.75rem}.artTools button{min-width:38px}}
+
+/* Multi-encounter: swipeable lineup, archive badge, L2 detail log, multi-operator postcard controls */
+.rankHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:.8125rem;color:var(--cyan)}
+.rankArrows{display:flex;gap:4px}
+.rankArrows button{width:30px;min-height:28px;background:#1e2934;border:1px solid var(--line);color:#dce8f0;font-size:1rem}
+.ranks.scrollable{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:#4d687a #14202b}
+.ranks.scrollable .rank{flex:0 0 clamp(128px,31%,168px);scroll-snap-align:start}
+.rank.coMatch .rankName small{color:var(--cyan)}
+.portrait .multiBadge{top:0;right:0;bottom:auto;left:auto;color:#081c26;background:#78dcff;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%);padding:4px 7px 4px 12px;font-weight:700}
+#multiHistory{margin-top:12px;padding:12px 14px;background:var(--layer);border-left:2px solid var(--cyan);display:grid;gap:8px}
+.multiLogHead{font-size:.82rem;font-weight:650;color:var(--cyan)}
+.multiLogRow{display:grid;gap:4px;font-size:.8125rem;padding-top:6px;border-top:1px solid #ffffff14}
+.multiLogRow:first-of-type{border-top:0;padding-top:0}
+.multiLogMeta{color:#cddae4}.multiLogMeta b{color:#78dcff}
+.multiLogPeers{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--mute)}
+.companionLink{background:#182b37;border:1px solid #355466;padding:3px 8px;min-height:28px;font-size:.78rem;color:#d6f1ff}
+.companionLink:hover{border-color:var(--cyan);color:var(--cyan)}
+.postScope{display:flex;gap:6px;margin:4px 0 10px}
+.postScope button{flex:1;min-height:38px;background:#24303d;font-size:.86rem;border:1px solid var(--line)}
+.postScope button[aria-pressed=true]{background:var(--cyan);color:#0b1a23;border-color:var(--cyan)}
+#memberPicker{margin:0 0 10px}
+.memberHint{font-size:.78rem;color:var(--mute);margin-bottom:6px}
+.memberList{display:flex;flex-wrap:wrap;gap:6px}
+.memberList button{min-height:32px;padding:0 10px;font-size:.82rem;background:#222e3b;border:1px solid var(--line);color:#cad8e3}
+.memberList button[aria-pressed=true]{background:#183645;border-color:var(--cyan);color:#fff}
+@media(max-width:560px){
+ .portrait .multiBadge{font-size:.69rem;padding:3px 5px 3px 10px}
+ .rankArrows{display:none}
+ .ranks.scrollable .rank{flex:0 0 36vw}
+}

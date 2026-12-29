@@ -26,6 +26,7 @@ CORE = {
     "cloud/pages/worker.mjs",
     "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs", "cloud/pages/test-reveal.mjs",
     "cloud/pages/test-archive.mjs", "cloud/pages/test-erase.mjs", "cloud/pages/test-quota.mjs",
+    "cloud/pages/test-multi.mjs",
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
     "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
     "cloud/test.js", "cloud/browser.js",

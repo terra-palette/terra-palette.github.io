@@ -64,7 +64,35 @@ module.exports=ops=>{
     pool.push({...trap[i%5],id:i})
   }
   assert.equal(last,5)
-  console.log('Encounter gates, samples, thresholds, deduplication, alternative swatches and assignments OK')
+  // Multi-encounter tier naming, deduplication, margin boundary and unlimited count.
+  assert.equal(E.tier(1),null)
+  assert.deepEqual(E.tier(2),{title:'双重相遇',en:'DOUBLE ENCOUNTER'})
+  assert.deepEqual(E.tier(3),{title:'三重相遇',en:'TRIPLE ENCOUNTER'})
+  assert.deepEqual(E.tier(4),{title:'多重相遇',en:'MULTIPLE ENCOUNTERS'})
+  assert.deepEqual(E.tier(9),{title:'多重相遇',en:'MULTIPLE ENCOUNTERS'})
+  const basePhoto=shot('m',three)
+  const cand=(id,key,cost,colors=three)=>({op:{owner:{id},key},cost,colors,rank:0})
+  // #1 fails gate -> empty multi members even if #2 passes.
+  assert.equal(E.multi(basePhoto,[cand('o1','k1',10.5),cand('o2','k2',5)]).earned,false)
+  // Same operator deduplicated, margin boundary (<= 0.1 + 1e-6), failed color gate excluded.
+  const mix=[
+    cand('o1','k1_a',6.0),
+    cand('o1','k1_b',6.01), // duplicate operator -> skipped
+    cand('o2','k2_a',6.05), // within 0.1 -> included
+    cand('o3','k3_a',6.08,[color(99),color(98),color(97)]), // fails color gate -> skipped
+    cand('o4','k4_a',6.1000005), // within eps -> included
+    cand('o5','k5_a',6.10002) // outside margin -> stops
+  ]
+  const mres=E.multi(basePhoto,mix)
+  assert.equal(mres.earned,true)
+  assert.deepEqual(mres.members.map(m=>m.r.op.key),['k1_a','k2_a','k4_a'])
+  assert.equal(mres.tier.title,'三重相遇')
+  // Unlimited simultaneous operators (e.g. 7).
+  const seven=Array.from({length:7},(_,i)=>cand('op'+i,'sk'+i,8+i*.01))
+  const m7=E.multi(basePhoto,seven)
+  assert.equal(m7.members.length,7)
+  assert.equal(m7.tier.title,'多重相遇')
+  console.log('Encounter gates, multi-encounter rules/tiers, samples, thresholds, deduplication, alternative swatches and assignments OK')
   routeTests()
 }
 
@@ -125,7 +153,7 @@ function routeTests(){
 
 // The same layout function drives canvas rendering and the hero hit test.
 function postcardTests(){
-  const layout=vm.runInNewContext(fs.readFileSync('docs/poster.js','utf8')+'\nphotoLayout')
+  const {photoLayout:layout,multiArtLayout}=vm.runInNewContext(fs.readFileSync('docs/poster.js','utf8')+'\n({photoLayout,multiArtLayout})')
   const sizes=[[16,9],[4,3],[1,1],[3,4],[9,16]].map(([w,h])=>({w,h}))
   let count=0
   function check(images,mode,hero=0){
@@ -152,6 +180,22 @@ function postcardTests(){
   for(const s of sizes)check([s],'auto')
   check(Array(5).fill({w:1,h:100}),'long')
   check(Array(5).fill({w:100,h:1}),'auto')
-  console.log('Full frames, aspect ratios, margins, target order and non-overlap OK:',count)
+  let multiCount=0
+  for(let n=2;n<=6;n++){
+    for(const mode of ['row','hero','grid']){
+      for(let h=0;h<(mode==='hero'?n:1);h++){
+        const res=multiArtLayout(n,mode,h,200)
+        assert.equal(res.boxes.length,n)
+        assert.equal(new Set(res.boxes.map(b=>b.slot)).size,n)
+        if(mode==='hero')assert.equal(res.boxes[0].slot,h)
+        res.boxes.forEach((b,i)=>{
+          assert(b.w>0&&b.h>0&&b.x>=48-1e-6&&b.x+b.w<=1152+1e-6&&b.y>=200&&b.y+b.h<=res.bottom+1e-6)
+          for(const o of res.boxes.slice(0,i))assert(o.x+o.w<=b.x+1e-6||o.y+o.h<=b.y+1e-6)
+        })
+        multiCount++
+      }
+    }
+  }
+  console.log('Full frames, aspect ratios, margins, target order, multi-art layouts and non-overlap OK:',count,multiCount)
 }
 postcardTests()

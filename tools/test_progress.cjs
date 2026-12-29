@@ -90,4 +90,20 @@ for(const badMulti of ['no',[[0,2,['a','b']]],[[10,1,['a','b']]],[[10,2,['a']]],
 for(const badFlag of [0,2,6,8,10,12,14,16]){
   assert.throws(()=>P.validate({...P.empty('demo'),records:[['a','b',1,2,badFlag]]},'demo'))
 }
-console.log('Progress, backup validation, forward-compatible flags/multi, account/library isolation, stale replies, pending edits and quota failure OK')
+// Atomic recordBatch for multi-encounter (fresh tracking + bitmask + L2 multi event).
+const batchStore=P.open('demo',memory())
+batchStore.record(v('v1','a'),'single',10)
+const f1=batchStore.recordBatch(
+  [{v:v('v1','a'),method:'highMulti'},{v:v('v2','b'),method:'multi'},{v:v('v3','c'),method:'multi'}],
+  [500,3,['v1','v2','v3']],500)
+assert.deepEqual(f1,[false,true,true])
+assert.equal(batchStore.book.records.find(r=>r[1]==='v1')[4],11)
+assert.equal(batchStore.book.records.find(r=>r[1]==='v2')[4],9)
+assert.deepEqual(batchStore.book.multi,[[500,3,['v1','v2','v3']]])
+const f2=batchStore.recordBatch(
+  [{v:v('v1','a'),method:'multi'},{v:v('v2','b'),method:'multi'}],
+  [600,2,['v1','v2']],600)
+assert.deepEqual(f2,[false,false])
+assert.equal(batchStore.book.multi.length,2)
+assert.equal(batchStore.book.multi[0][0],600)
+console.log('Progress, backup validation, forward-compatible flags/multi, recordBatch, account/library isolation, stale replies, pending edits and quota failure OK')

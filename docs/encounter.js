@@ -4,6 +4,7 @@ const Encounter=(()=>{
   const rules=Object.freeze({
     area:.03,support:.5,pixels:4,separation:5,
     singleDistance:12,need:3,limit:10,high:7,
+    multiMargin:.1,multiEps:1e-6,
     walkArea:.04,walkSupport:.75,walkDistance:8
   })
   const r=rules
@@ -27,6 +28,28 @@ const Encounter=(()=>{
       :distinct(visible)<r.need?'sparse':count<r.need?'few':'far'
     return {earned,grade,count}
   }
+  function tier(n){
+    if(n<=1)return null
+    if(n===2)return {title:'双重相遇',en:'DOUBLE ENCOUNTER'}
+    if(n===3)return {title:'三重相遇',en:'TRIPLE ENCOUNTER'}
+    return {title:'多重相遇',en:'MULTIPLE ENCOUNTERS'}
+  }
+  // Keep #1 gate intact; also admit other operators whose best skin meets all color gates
+  // within margin of #1. Unlimited simultaneous operators; at most one skin per operator.
+  function multi(img,results,margin=r.multiMargin){
+    const head=single(img,results?.[0])
+    if(!head.earned)return {earned:false,grade:head.grade,count:head.count,members:[],tier:null}
+    const best=results[0].cost,owners=new Set(),members=[]
+    for(const item of results){
+      if(item.cost-best>margin+r.multiEps)break
+      const ownerId=item.op?.owner?.id??item.op?.ownerId??item.op?.id
+      if(ownerId!=null&&owners.has(ownerId))continue
+      if(ownerId!=null)owners.add(ownerId)
+      const g=item===results[0]?head:single(img,{...item,rank:0})
+      if(g.earned)members.push({r:item,grade:g.grade,count:g.count})
+    }
+    return {earned:true,grade:head.grade,count:head.count,members,tier:tier(members.length)}
+  }
   function walk(photos,op){
     const seen=new Set()
     const unique=photos.filter(img=>{
@@ -46,6 +69,6 @@ const Encounter=(()=>{
     const count=pairs.filter(p=>p&&!p.reason).length
     return {pairs,count,earned:count===5}
   }
-  return {rules,single,walk}
+  return {rules,single,multi,tier,walk}
 })()
 if(typeof module==='object')module.exports=Encounter
