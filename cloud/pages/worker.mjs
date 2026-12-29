@@ -69,8 +69,10 @@ const legacy = {
 // SERVICE, parseBody, apiHeaders and the legacy handler are taken from Fix1.
 const AUTH = 'https://identity.example.invalid/neondb/auth'
 // Do not send the browser Cookie to the database. Only a short-lived verified token
-// is forwarded to the single fixed RPC on the same branch as AUTH.
+// is forwarded to the fixed RPCs on the same branch as AUTH.
 const BOOK_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp19_book'
+const ERASE_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp25_erase'
+const MGMT_BASE = 'https://console.neon.tech/api/v2/projects/'
 const HOST = 'https://terra-palette.pages.dev'
 const COOKIE = '__Host-tp2'
 const NEON = '__Secure-neon-auth.session_token'
@@ -106,7 +108,7 @@ function authCookie(headers) {
 function mask(mail){
   return typeof mail==='string'&&mail.includes('@') ? mail.slice(0,1)+'***@'+mail.split('@').pop().slice(0,100) : '已登录'
 }
-const ops=['login','register','verify','resend','forgot','reset','logout','session','sync']
+const ops=['login','register','verify','resend','forgot','reset','logout','session','sync','erase']
 function form(path,b) {
   const {email,password,otp}=b
   if(!email||typeof email!=='string'||email.length>254||!/^[^@\s]+@[^@\s]+$/.test(email))raise(400,'input')
@@ -122,7 +124,7 @@ function form(path,b) {
     reset:['email-otp/reset-password',{email,otp,password}]
   }[path]
 }
-async function access(req,url,origin) {
+async function access(req,url,origin,env) {
   const t0=Date.now(),op=url.pathname.slice('/tp/v2/'.length)
   const headers=new Headers(apiHeaders)
   headers.set('X-Terra-Build','19G.1')
@@ -139,14 +141,14 @@ async function access(req,url,origin) {
   }
   const clear=()=>setCookie({val:'',life:0})
   const abort=new AbortController()
-  const timeout=setTimeout(()=>abort.abort(),op==='session'||op==='sync'?8500:10300)
+  const timeout=setTimeout(()=>abort.abort(),op==='erase'?18000:op==='session'||op==='sync'?8500:10300)
   let count=0
   async function upstream(endpoint,body,kind,authz=''){
     marker=kind
     diagnostic=kind==='progress'?'DB-NET':'AUTH-NET'
     const h={'Accept':'application/json'}
     if(kind==='progress'){
-      if(endpoint!==BOOK_RPC||!signed(authz))raise(503,'progress')
+      if((endpoint!==BOOK_RPC&&endpoint!==ERASE_RPC)||!signed(authz))raise(503,'progress')
       h.Authorization='Bearer '+authz
     }else{
       h.Origin=origin;h['X-Neon-Auth-Middleware']='true'
@@ -176,7 +178,7 @@ async function access(req,url,origin) {
       if(op==='forgot'&&r.status===404&&data?.code==='USER_NOT_FOUND')return {data:null}
       if(data?.code==='EMAIL_NOT_VERIFIED')raise(403,'verify')
       if(['verify','reset'].includes(op)&&[400,401].includes(r.status))raise(400,'otp')
-      if(op==='login'&&[400,401].includes(r.status))raise(401,'login')
+      if((op==='login'||(op==='erase'&&path==='sign-in/email'))&&[400,401].includes(r.status))raise(401,'login')
       if([401,403].includes(r.status)&&['get-session','token','sign-out'].includes(path)){
         if(r.status===403)raise(503,'auth')
         clear();raise(401,'expired')
@@ -195,8 +197,79 @@ async function access(req,url,origin) {
       if(token)await auth('sign-out',{})
       clear();return reply({ok:true})
     }
+    if(op==='erase'){
+      if(Object.keys(b).join()!=='password'||typeof b.password!=='string'||!b.password||b.password.length>256)raise(400,'input')
+      if(!token)return reply({error:'expired'},401)
+      const cur=await auth('get-session')
+      if(!cur.data?.session||!cur.data?.user?.emailVerified||
+        typeof cur.data?.user?.email!=='string'||typeof cur.data?.user?.id!=='string'){clear();raise(401,'expired')}
+      const userEmail=cur.data.user.email, userId=cur.data.user.id
+      // Re-verify password BEFORE deleting any progress row; keep the existing cookie if password is wrong.
+      const prevToken=token; token=''
+      let fresh
+      try{ fresh=await auth('sign-in/email',{email:userEmail,password:b.password}) }
+      catch(e){ token=prevToken; throw e }
+      if(!token)raise(502,'cookie')
+      if(fresh.data?.user?.id&&fresh.data.user.id!==userId)raise(503,'auth')
+      ticket=fresh.jwt
+      if(!signed(ticket)) ticket=(await auth('token')).data?.token
+      if(!signed(ticket))raise(503,'auth')
+      const erased=await upstream(ERASE_RPC,{},'progress',ticket)
+      const ed=Array.isArray(erased.data)&&erased.data.length===1?erased.data[0]:erased.data
+      if(!erased.r.ok||ed?.failure||typeof ed?.uid!=='string'||!/^[0-9a-f]{64}$/.test(ed.uid)){
+        if(erased.r.status===429)raise(429,'busy')
+        if(['PGRST202','PGRST301','42501','42883','PGRST303'].includes(ed?.code))diagnostic='DB-'+ed.code
+        raise(503,'progress')
+      }
+      // Path A: zero-secret Better Auth self-deletion endpoint.
+      let deleted=false
+      try{
+        const del=await upstream(AUTH+'/delete-user',{password:b.password},'auth')
+        if(del.r.ok&&del.data?.success===true&&del.data?.message==='User deleted'){
+          deleted=true
+        }else if(del.r.status===400&&del.data?.code==='INVALID_PASSWORD'){
+          raise(401,'login')
+        }else if(del.r.status!==404&&!(del.r.ok&&del.data?.message==='Verification email sent')){
+          if(del.r.status===429)raise(429,'busy')
+          raise(503,'erase-partial')
+        }
+      }catch(e){
+        if(['login','busy','erase-partial'].includes(e.reason))throw e
+        raise(503,'erase-partial')
+      }
+      // Path B fallback: Neon Management API if Path A is disabled on the hosted branch.
+      if(!deleted){
+        const key=env?.NEON_API_KEY,proj=env?.NEON_PROJECT_ID,branch=env?.NEON_BRANCH_ID
+        if(!key||!proj||!branch||!/^[a-z0-9-]{4,64}$/.test(proj)||
+          !/^br-[a-z0-9-]{4,64}$/.test(branch)||!/^[A-Za-z0-9_-]{8,128}$/.test(userId)){
+          diagnostic='AUTH-DELOFF';raise(503,'erase-partial')
+        }
+        let sub=''
+        try{
+          const seg=ticket.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
+          sub=JSON.parse(atob(seg.padEnd(seg.length+(4-seg.length%4)%4,'='))).sub||''
+        }catch{}
+        if(sub!==userId){diagnostic='AUTH-SUB';raise(503,'erase-partial')}
+        marker='auth';diagnostic='MGMT-NET'
+        const start=Date.now()
+        const mr=await fetch(MGMT_BASE+proj+'/branches/'+branch+'/auth/users/'+encodeURIComponent(userId),{
+          method:'DELETE',headers:{'Authorization':'Bearer '+key,'Accept':'application/json'},
+          redirect:'manual',signal:abort.signal
+        })
+        headers.append('Server-Timing','mgmt;dur='+Math.max(0,Date.now()-start))
+        diagnostic='MGMT-'+mr.status
+        if(mr.status===429)raise(429,'busy')
+        if(![200,204,404].includes(mr.status))raise(503,'erase-partial')
+      }
+      // Best-effort second erase to clean up any concurrent sync from another tab.
+      try{ await upstream(ERASE_RPC,{},'progress',ticket) }catch{}
+      clear()
+      headers.append('Server-Timing','total;dur='+(Date.now()-t0))
+      return reply({ok:true})
+    }
     if(op==='session'||op==='sync'){
-      if(op==='sync'&&(Object.keys(b).sort().join()!=='library,records,rev,settings,uid'||b.library!=='demo'))raise(400,'input')
+      const sk=Object.keys(b).sort().join()
+      if(op==='sync'&&((sk!=='library,records,rev,settings,uid'&&sk!=='library,multi,records,rev,settings,uid')||b.library!=='demo'))raise(400,'input')
       if(op==='session'&&Object.keys(b).length)raise(400,'input')
       if(!token)return op==='session'?reply({uid:null}):reply({error:'expired'},401)
       if(op==='session'){
@@ -235,7 +308,8 @@ async function access(req,url,origin) {
       raise(503,'progress')
     }
     if(data?.book?.format!=='terra-progress-1'||data.book.library!=='demo'||
-      !Array.isArray(data.book.records)||typeof data.book.settings?.effects!=='boolean'||
+      !Array.isArray(data.book.records)||(data.book.multi!==undefined&&!Array.isArray(data.book.multi))||
+      typeof data.book.settings?.effects!=='boolean'||
       typeof data.book.settings?.pins!=='boolean'||typeof data.uid!=='string'||
       !(/^[0-9a-f]{64}$/).test(data.uid)||!Number.isSafeInteger(data.rev)||data.rev<0||
       (op==='sync'&&data.uid!==b.uid))raise(502,'progress')
@@ -302,7 +376,7 @@ export default {
    if(url.pathname==='/tp/ready'&&req.method==='GET'&&!url.search)
      return new Response('19G.1',{headers:{'Content-Type':'text/plain','Cache-Control':'no-store',
        'Access-Control-Allow-Origin':'https://terra-palette.github.io','X-Robots-Tag':'noindex'}})
-   if(url.pathname.startsWith('/tp/v2/'))return access(req,url,HOST)
+   if(url.pathname.startsWith('/tp/v2/'))return access(req,url,HOST,env)
    return legacy.fetch(req,env)
  }
 }

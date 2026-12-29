@@ -58,6 +58,7 @@ Both modes check the spatial support of small accents. Each qualifying swatch ne
 | Try it immediately | Pick a sample or a photo on your device. Guest progress and preferences stay in this browser. Clearing site data or closing a private session can remove them. |
 | Continue on another device | In Settings (设置与账号), register and verify your email or sign in. Choose **合并本机游客进度** to merge guest progress if desired. Sign in with the same account on the other device. |
 | Make a backup | Select Export (导出备份) to save JSON. Choose Import (导入备份) in the same catalog. Check the account, catalog and new records before merging. You can opt into restoring preferences separately. |
+| Delete account | While signed in, open **Settings → Account Management → Delete Account**, confirm twice and enter your password to permanently erase cloud progress and your account immediately. Local guest saves and downloaded postcards stay intact. |
 
 Old GitHub Pages bookmarks open the same app and retain supported modes and illustration links. Guest saves from the old origin stay there. Existing JSON backups can still be imported. Synced email accounts keep their progress.
 

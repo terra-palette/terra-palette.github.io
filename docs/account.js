@@ -10,6 +10,7 @@ const Profile=(()=>{
   let retry=0,retryTimer,email='',cooldown=0,restoring=false,checking=false
   const local=Progress.open(library,store,renderStatus)
   const btn=(id,text,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'light')+'" id="'+id+'">'+text+'</button>'
+  const dangerBtn=(id,text,disabled=false)=>'<button type="button" class="btn danger" id="'+id+'"'+(disabled?' disabled':'')+'>'+text+'</button>'
   const choice=(id,text)=>'<label><input type="checkbox" id="'+id+'">'+text+'</label>'
   const stamp=t=>new Date(t).toLocaleDateString('zh-CN')
   const find=r=>{const v=byKey.get(r[1]);return v?.owner.id===r[0]?v:null}
@@ -58,6 +59,7 @@ const Profile=(()=>{
     phase=next;tell(text)
     if(next!=='import')draft=null
     $('profileTitle').textContent=({home:'设置与账号',login:'登录',register:'注册',import:'确认合并',logout:'退出登录',
+      erase:'注销账号（1 / 2）',eraseConfirm:'确认注销（2 / 2）',
       forgot:'忘记密码',reset:'重置密码',verify:'验证邮箱'})[next]
     const actions=$('identityActions')
     actions.innerHTML=next!=='home'||!enabled?'':alive()?
@@ -71,7 +73,9 @@ const Profile=(()=>{
         '<h3>进度备份</h3><p>保存当前色库的相遇记录和设置。备份不含照片、标题或登录信息，请妥善保管。</p>'+
         '<div class="profileButtons">'+btn('exportProgress','导出备份')+btn('importProgress','导入备份')+'</div>'+
         '<input id="jsonFile" type="file" accept=".json,application/json" aria-label="选择进度备份" hidden>'+
-        '<h3>最近相遇</h3><div id="recentEncounters"></div>'
+        '<h3>最近相遇</h3><div id="recentEncounters"></div>'+
+        (alive()&&!cloud?'<h3>账号管理</h3><p>如需停用此本机账号，可永久删除本机账号与进度。本机游客存档不受影响。</p>'+
+          '<button type="button" class="textLink dangerLink" id="startErase">注销账号</button>':'')
     }else if(cloud&&['login','register','verify','forgot','reset'].includes(next)){
       cloudForm(next)
     }else if(next==='login'||next==='register'){
@@ -88,6 +92,23 @@ const Profile=(()=>{
       view.innerHTML='<h3>退出当前账号？</h3><p>退出会清空当前页面的照片并返回独立的游客档案。请先保存明信片。</p>'+
         (local.pending?'<p>还有进度未同步。建议返回同步或导出备份后再退出。</p>':'')+
         '<div class="profileButtons">'+btn('cancel','取消')+btn('confirmExit','确认退出',true)+'</div>'
+    }else if(next==='erase'){
+      view.innerHTML='<div class="eraseWarn"><b>此操作立即生效且无法恢复</b>'+
+        '<p>将永久删除：本机账号 '+esc(account.name)+' 及其全部同步进度、多重相遇记录和偏好设置。</p>'+
+        '<p>不受影响：本机游客存档，以及已下载保存的明信片 PNG。</p></div>'+
+        (local.pending?'<p class="eraseNote">检测到还有未同步的改动，注销后这些记录将一并清除。建议先导出备份。</p>':'')+
+        '<p>如需保留记录，请先导出 JSON 备份。此步骤仅作确认，尚未删除任何内容。</p>'+
+        '<div class="profileButtons">'+btn('exportProgress','导出备份')+'</div>'+
+        '<div class="profileButtons">'+btn('cancel','取消')+dangerBtn('continueErase','继续注销')+'</div>'
+    }else if(next==='eraseConfirm'){
+      view.innerHTML='<form id="eraseForm" method="post">'+
+        '<div class="eraseWarn"><b>最后一步确认</b><p>请输入当前密码以永久注销账号 '+esc(account.name)+'。</p></div>'+
+        '<label>当前密码<input id="erasePass" type="password" required maxlength="256" autocomplete="current-password" placeholder="输入账号密码以确认"></label>'+
+        '<div class="profileButtons">'+btn('backErase','返回上一步')+'<button class="btn danger" id="confirmErase" disabled>永久注销</button></div></form>'
+      const input=$('erasePass'),submit=$('confirmErase')
+      input.oninput=()=>{submit.disabled=!input.value}
+      $('eraseForm').onsubmit=e=>{e.preventDefault();return eraseAccount()}
+      input.focus?.()
     }else if(next==='import'){
       const count=Progress.stats(draft.records),n=Progress.union(local.book.records,draft.records).length-local.book.records.length
       const unavailable=draft.records.filter(r=>!find(r)).length
@@ -297,6 +318,21 @@ const Profile=(()=>{
     }catch(e){tell('尚未退出。'+e.message)}
     finally{waiting=false}
   }
+  async function eraseAccount(){
+    if(!alive()||waiting||cloud||phase!=='eraseConfirm')return
+    const password=$('erasePass')?.value
+    if(!password){tell('请输入当前密码。');return}
+    waiting=true
+    try{
+      await api('erase',{uid:account.uid,password})
+      try{store?.removeItem(local.storageKey)}catch{}
+      try{window.sessionStorage?.setItem('terra.erased','1')}catch{}
+      resetIdentity('');signal();location.reload()
+    }catch(e){
+      if(e.status===409){resetIdentity('登录状态已改变，请重新登录。');return}
+      tell(e.message)
+    }finally{waiting=false}
+  }
   function exportBook(){
     local.absorb()
     const data=JSON.stringify(local.book)
@@ -326,6 +362,9 @@ const Profile=(()=>{
       case 'syncNow':sync();break
       case 'signOut':page('logout');break
       case 'confirmExit':logout();break
+      case 'startErase':if(alive()&&!cloud)page('erase');break
+      case 'continueErase':if(alive()&&!cloud)page('eraseConfirm');break
+      case 'backErase':if(alive()&&!cloud)page('erase');break
       case 'cancel':email='';page();break
       case 'mergeGuest':preview(local.guest());break
       case 'confirmImport':
@@ -365,6 +404,12 @@ const Profile=(()=>{
     }finally{checking=false;renderStatus()}
   }
   if(enabled){
+    try{
+      if(window.sessionStorage?.getItem('terra.erased')==='1'){
+        window.sessionStorage.removeItem('terra.erased')
+        say('账号已注销，当前为本机游客模式')
+      }
+    }catch{}
     restoreSession()
     window.addEventListener('online',resume)
     window.addEventListener('focus',resume)

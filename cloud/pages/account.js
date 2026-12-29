@@ -7,10 +7,12 @@ const Profile=(()=>{
   const library=LOCAL_MODE?'local':'demo',panel=$('profilePanel'),view=$('profileView')
   const store=(()=>{try{return window.localStorage}catch{return null}})()
   let lastRead=0,account=null,phase='home',note='',lastSync='',syncing=false,waiting=false
-  let draft=null,version=0,syncTimer,hintTimer
+  let draft=null,version=0,syncTimer,hintTimer,passiveTimer
   let retry=0,retryTimer,email='',cooldown=0,restoring=false,checking=false
+  const PASSIVE=5*60*1000
   const local=Progress.open(library,store,renderStatus)
   const btn=(id,text,primary=false)=>'<button type="button" class="btn '+(primary?'primary':'light')+'" id="'+id+'">'+text+'</button>'
+  const dangerBtn=(id,text,disabled=false)=>'<button type="button" class="btn danger" id="'+id+'"'+(disabled?' disabled':'')+'>'+text+'</button>'
   const choice=(id,text)=>'<label><input type="checkbox" id="'+id+'">'+text+'</label>'
   const stamp=t=>new Date(t).toLocaleDateString('zh-CN')
   const find=r=>{const v=byKey.get(r[1]);return v?.owner.id===r[0]?v:null}
@@ -61,6 +63,7 @@ const Profile=(()=>{
     phase=next;tell(text)
     if(next!=='import')draft=null
     $('profileTitle').textContent=({home:inspect?'云端检查 · 19G.1':'设置与账号',login:'登录',register:'注册',import:'确认合并',logout:'退出登录',
+      erase:'注销账号（1 / 2）',eraseConfirm:'确认注销（2 / 2）',
       forgot:'忘记密码',reset:'重置密码',verify:'验证邮箱'})[next]
     const actions=$('identityActions')
     actions.innerHTML=next!=='home'||!enabled?'':alive()?
@@ -74,7 +77,9 @@ const Profile=(()=>{
         '<h3>进度备份</h3><p>保存当前色库的相遇记录和设置。备份不含照片、标题或登录信息，请妥善保管。</p>'+
         '<div class="profileButtons">'+btn('exportProgress','导出备份')+btn('importProgress','导入备份')+'</div>'+
         '<input id="jsonFile" type="file" accept=".json,application/json" aria-label="选择进度备份" hidden>'+
-        '<h3>最近相遇</h3><div id="recentEncounters"></div>'
+        '<h3>最近相遇</h3><div id="recentEncounters"></div>'+
+        (alive()?'<h3>账号管理</h3><p>如需停用此账号，可永久删除云端进度与登录账号。本机游客存档不受影响。</p>'+
+          '<button type="button" class="textLink dangerLink" id="startErase">注销账号</button>':'')
     }else if(cloud&&['login','register','verify','forgot','reset'].includes(next)){
       cloudForm(next)
 
@@ -82,6 +87,23 @@ const Profile=(()=>{
       view.innerHTML='<h3>退出当前账号？</h3><p>退出会清空当前页面的照片并返回独立的游客档案。请先保存明信片。</p>'+
         (local.pending?'<p>还有进度未同步。建议返回同步或导出备份后再退出。</p>':'')+
         '<div class="profileButtons">'+btn('cancel','取消')+btn('confirmExit','确认退出',true)+'</div>'
+    }else if(next==='erase'){
+      view.innerHTML='<div class="eraseWarn"><b>此操作立即生效且无法恢复</b>'+
+        '<p>将永久删除：云端相遇进度、多重相遇记录、偏好设置以及账号 '+esc(account.name)+'。</p>'+
+        '<p>不受影响：本机游客存档，以及已下载保存的明信片 PNG。</p></div>'+
+        (local.pending?'<p class="eraseNote">检测到还有未同步的改动，注销后这些记录将一并清除。建议先导出备份。</p>':'')+
+        '<p>如需保留记录，请先导出 JSON 备份。此步骤仅作确认，尚未删除任何内容。</p>'+
+        '<div class="profileButtons">'+btn('exportProgress','导出备份')+'</div>'+
+        '<div class="profileButtons">'+btn('cancel','取消')+dangerBtn('continueErase','继续注销')+'</div>'
+    }else if(next==='eraseConfirm'){
+      view.innerHTML='<form id="eraseForm" method="post">'+
+        '<div class="eraseWarn"><b>最后一步确认</b><p>请输入当前账号密码以永久注销账号 '+esc(account.name)+'。忘记密码时，请先退出并重置密码后再注销。</p></div>'+
+        '<label>当前密码<input id="erasePass" type="password" required maxlength="256" autocomplete="current-password" placeholder="输入账号密码以确认"></label>'+
+        '<div class="profileButtons">'+btn('backErase','返回上一步')+'<button class="btn danger" id="confirmErase" disabled>永久注销</button></div></form>'
+      const input=$('erasePass'),submit=$('confirmErase')
+      input.oninput=()=>{submit.disabled=!input.value}
+      $('eraseForm').onsubmit=e=>{e.preventDefault();return eraseAccount()}
+      input.focus()
     }else if(next==='import'){
       const count=Progress.stats(draft.records),n=Progress.union(local.book.records,draft.records).length-local.book.records.length
       const unavailable=draft.records.filter(r=>!find(r)).length
@@ -169,11 +191,12 @@ const Profile=(()=>{
   function needsCheck(){try{return !store||store.getItem(hintKey)==='1'}catch{return true}}
   async function api(path,body={}){
     const ctr=new AbortController()
-    const timed=setTimeout(()=>ctr.abort(),path==='session'||path==='sync'?10000:12000)
+    const timed=setTimeout(()=>ctr.abort(),path==='erase'?20000:path==='session'||path==='sync'?10000:12000)
     const events={input:'请检查输入内容，稍后重试。',otp:'验证码错误或已失效，请使用最新验证码。',verify:'邮箱还未验证，请使用验证码。',
       login:'邮箱或密码错误。',expired:'会话已失效，请重新登录。',busy:'操作过于频繁，请稍后再试。',cookie:'未能建立会话，请稍后再试。',
       auth:'暂时无法连接账号服务，请稍后重试。',progress:'暂时无法读取云端存档，请稍后重试。',large:'存档过大，请先导出备份。',
-      conflict:'存档信息发生变化，请刷新后重新登录。'}
+      conflict:'存档信息发生变化，请刷新后重新登录。',
+      'erase-partial':'云端进度已删除，但账号注销未完成，请直接点击「永久注销」重试。'}
     try{
       const r=await fetch('/tp/v2/'+path,{method:'POST',credentials:'same-origin',signal:ctr.signal,cache:'no-store',
         headers:{'Content-Type':'application/json'},redirect:'error',body:JSON.stringify(body)})
@@ -181,10 +204,10 @@ const Profile=(()=>{
       const data=await r.json()
       if(!r.ok){
         if(data.pending)markActive(true)
-        const label=/^(?:DB|AUTH)-[A-Z0-9]{1,10}$/.test(data.code||'')?'（'+data.code+'）':''
-        throw Object.assign(Error((events[data.error]||'连接未完成，请稍后再试。')+label),{status:r.status,pending:!!data.pending})
+        const label=/^(?:DB|AUTH|MGMT)-[A-Z0-9]{1,10}$/.test(data.code||'')?'（'+data.code+'）':''
+        throw Object.assign(Error((events[data.error]||'连接未完成，请稍后再试。')+label),{status:r.status,pending:!!data.pending,reason:data.error})
       }
-      if(path==='logout'||path==='session'&&!data.uid)markActive(false)
+      if(path==='logout'||path==='erase'||path==='session'&&!data.uid)markActive(false)
       if(data.uid)markActive(true)
       return data
     }catch(e){
@@ -221,10 +244,18 @@ const Profile=(()=>{
     clearTimeout(retryTimer)
     if(retry<6)retryTimer=setTimeout(resume,Math.min(60000,2000*2**retry++))
   }
-  function resume(){
+  function resume(passive=false){
     if(restoring)return restoreSession()
-    if(!local.pending && Date.now()-lastRead<1800)return
+    if(passive){
+      if(document.hidden)return
+      if(!local.pending&&Date.now()-lastRead<PASSIVE)return
+    }
     return sync()
+  }
+  function passiveResume(){
+    if(document.hidden)return
+    clearTimeout(passiveTimer)
+    passiveTimer=setTimeout(()=>resume(true),300)
   }
   async function sync(){
     if(!alive()||syncing||waiting)return
@@ -278,6 +309,31 @@ const Profile=(()=>{
     }catch(e){tell('尚未退出。'+e.message)}
     finally{waiting=false}
   }
+  async function eraseAccount(){
+    if(!alive()||waiting||phase!=='eraseConfirm')return
+    const input=$('erasePass'),form=$('eraseForm'),password=input?.value
+    if(!password){tell('请输入当前账号密码。');return}
+    waiting=true
+    for(const b of form.querySelectorAll('button'))b.disabled=true
+    tell('正在核验密码并注销账号，最多等待 20 秒…')
+    try{
+      await api('erase',{password})
+      try{store?.removeItem(local.storageKey)}catch{}
+      markActive(false)
+      try{window.sessionStorage?.setItem('terra.erased','1')}catch{}
+      resetIdentity('');signal();location.reload()
+    }catch(e){
+      if(e.status===401&&e.reason==='expired'){
+        markActive(false);resetIdentity('会话已失效，请重新登录。');return
+      }
+      tell(e.status===401&&e.reason==='login'?'密码错误，账号与进度均未变动，请重新输入。':e.message)
+    }finally{
+      waiting=false
+      if($('eraseForm')){
+        for(const b of $('eraseForm').querySelectorAll('button'))b.disabled=b.id==='confirmErase'&&!$('erasePass')?.value
+      }
+    }
+  }
   function exportBook(){
     local.absorb()
     const data=JSON.stringify(local.book)
@@ -307,6 +363,9 @@ const Profile=(()=>{
       case 'syncNow':sync();break
       case 'signOut':page('logout');break
       case 'confirmExit':logout();break
+      case 'startErase':if(alive())page('erase');break
+      case 'continueErase':if(alive())page('eraseConfirm');break
+      case 'backErase':if(alive())page('erase');break
       case 'cancel':email='';page();break
       case 'mergeGuest':preview(local.guest());break
       case 'confirmImport':
@@ -347,11 +406,17 @@ const Profile=(()=>{
     }finally{checking=false;renderStatus()}
   }
   if(enabled){
+    try{
+      if(window.sessionStorage?.getItem('terra.erased')==='1'){
+        window.sessionStorage.removeItem('terra.erased')
+        say('账号已注销，当前为本机游客模式')
+      }
+    }catch{}
     if(inspect)open()
     if(inspect||needsCheck())restoreSession();else hint()
-    window.addEventListener('online',resume)
-    window.addEventListener('focus',resume)
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()})
+    window.addEventListener('online',()=>resume(false))
+    window.addEventListener('focus',passiveResume)
+    document.addEventListener('visibilitychange',passiveResume)
   }
   return {toggle,record,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
 })()

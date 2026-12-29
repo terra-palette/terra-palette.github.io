@@ -64,6 +64,10 @@ def digest(password, salt):
         HASH_SLOTS.release()
 
 
+VALID_FLAGS = frozenset((1, 3, 4, 5, 7, 9, 11, 13, 15))
+MAX_TS = 4102444800000
+
+
 def valid_rows(rows):
     check(type(rows) is list and len(rows) <= 4096)
     used = set()
@@ -73,16 +77,47 @@ def valid_rows(rows):
         check(all(type(s) is str and ID.fullmatch(s) for s in (name, skin)))
         check((name, skin) not in used)
         used.add((name, skin))
-        check(type(first) is type(last) is int and 0 < first <= last <= 4102444800000)
-        check(type(flags) is int and flags in (1, 3, 4, 5, 7))
+        check(type(first) is type(last) is int and 0 < first <= last <= MAX_TS)
+        check(type(flags) is int and flags in VALID_FLAGS)
+
+
+def valid_multi(events):
+    check(type(events) is list and len(events) <= 64)
+    for e in events:
+        check(type(e) is list and len(e) == 3)
+        at, total, keys = e
+        check(type(at) is int and 0 < at <= MAX_TS)
+        check(type(total) is int and 2 <= total <= 4096)
+        check(type(keys) is list and 2 <= len(keys) <= 12 and len(keys) <= total)
+        seen = set()
+        for k in keys:
+            check(type(k) is str and ID.fullmatch(k) and k not in seen)
+            seen.add(k)
+
+
+def merge_multi(a, b):
+    items = {}
+    for e in (*(a or []), *(b or [])):
+        sig = ",".join(e[2])
+        key = (e[0], sig)
+        old = items.get(key)
+        if not old or e[1] > old[1]:
+            items[key] = [e[0], e[1], list(e[2])]
+    ordered = sorted(items.values(), key=lambda x: (-x[0], ",".join(x[2])))
+    return ordered[:64]
 
 
 def merge(book, payload):
-    check(set(payload) == {"uid", "library", "rev", "records", "settings"})
+    keys = set(payload)
+    check(keys in ({"uid", "library", "rev", "records", "settings"},
+                   {"uid", "library", "rev", "records", "settings", "multi"}))
     check(type(payload["rev"]) is int and payload["rev"] >= 0)
     delta = payload["settings"]
     check(type(delta) is dict and delta.keys() <= SETTINGS and all(type(v) is bool for v in delta.values()))
     valid_rows(payload["records"])
+    incoming_multi = payload.get("multi", [])
+    if "multi" in payload:
+        valid_multi(incoming_multi)
     rows = {tuple(r[:2]): r for r in book["records"]}
     for r in payload["records"]:
         key = tuple(r[:2])
@@ -90,6 +125,12 @@ def merge(book, payload):
         rows[key] = [*key, min(old[2], r[2]), max(old[3], r[3]), old[4] | r[4]]
     check(len(rows) <= 4096, "记录过多，请导出本机备份")
     book["records"] = [rows[k] for k in sorted(rows)]
+    if book.get("multi") or incoming_multi:
+        merged_events = merge_multi(book.get("multi"), incoming_multi)
+        if merged_events:
+            book["multi"] = merged_events
+        else:
+            book.pop("multi", None)
     # Only explicitly changed fields are sent. Last accepted edit wins per field.
     book["settings"].update(delta)
 
@@ -181,7 +222,31 @@ class AccountService:
                            (hashlib.sha256(fresh.encode()).hexdigest(), uid, now+LIFETIME))
                 headers.append(self.set_cookie(fresh))
             else:
-                check(path in ("logout", "session", "sync"), "找不到接口", 404)
+                check(path in ("logout", "session", "sync", "erase"), "找不到接口", 404)
+                if path == "erase":
+                    check(set(payload) == {"uid", "password"})
+                    password = payload["password"]
+                    check(type(password) is str and 1 <= len(password) <= 256, "请输入密码")
+                    row = db.execute("SELECT s.uid,a.name,a.salt,a.digest FROM sessions s "
+                                     "JOIN accounts a ON a.uid=s.uid WHERE token=? AND expiry>?",
+                                     (token, now)).fetchone()
+                    check(row, "登录已失效，请重新登录", 401)
+                    uid, name, salt, saved_digest = row
+                    check(payload.get("uid") == uid, "账号已切换，请刷新页面", 409)
+                    peer = env.get("REMOTE_ADDR") or "loopback"
+                    throttle(db, "erase:" + peer, 12, now)
+                    throttle(db, "name:" + name, 12, now)
+                    # Verify password outside the write transaction before deleting anything.
+                    hashed = digest(password, salt)
+                    check(hmac.compare_digest(hashed, saved_digest), "密码不正确", 401)
+                    db.execute("BEGIN IMMEDIATE")
+                    still = db.execute("SELECT 1 FROM sessions WHERE token=? AND expiry>?",
+                                       (token, now)).fetchone()
+                    check(still, "登录已失效，请重新登录", 401)
+                    db.execute("DELETE FROM accounts WHERE uid=?", (uid,))
+                    db.commit()
+                    headers.append(self.set_cookie(""))
+                    return {"ok": True}
                 db.execute("BEGIN IMMEDIATE")
                 row = db.execute("SELECT s.uid,a.name FROM sessions s JOIN accounts a ON a.uid=s.uid "
                                  "WHERE token=? AND expiry>?", (token, now)).fetchone()

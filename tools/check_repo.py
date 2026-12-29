@@ -22,8 +22,10 @@ CORE = {
     "cloud/pages/release.mjs", "cloud/pages/test-release.mjs",
     "cloud/pages/test-site.mjs", "cloud/pages/test-entry.mjs",
     "PRIVACY.md", "SECURITY.md",
-    "cloud/pages/exchange.sql", "cloud/pages/worker.mjs",
-    "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs", "cloud/pages/test-reveal.mjs", "cloud/pages/test-archive.mjs",
+    "cloud/pages/exchange.sql", "cloud/pages/migrate-25.sql", "cloud/maintenance/orphans.sql",
+    "cloud/pages/worker.mjs",
+    "cloud/pages/test-db.mjs", "cloud/pages/test-guest.mjs", "cloud/pages/test-reveal.mjs",
+    "cloud/pages/test-archive.mjs", "cloud/pages/test-erase.mjs", "cloud/pages/test-quota.mjs",
     "Start-Cloud.cmd", "guide/CLOUD.md", "cloud/package.json", "cloud/pnpm-lock.yaml",
     "cloud/books.js", "cloud/server.js", "cloud/client.js", "cloud/migrate.sql",
     "cloud/test.js", "cloud/browser.js",
@@ -39,6 +41,7 @@ CORE = {
     "tools/test_sync.cjs", "guide/ACCOUNTS.md",
     "docs/catalog.js", "docs/app.js", "docs/emblems.js", "docs/poster.js",
     "tools/check_repo.py", "tools/check.cjs", "tools/test_photo.cjs", "tools/preview.py", "tools/test_preview.py",
+    "tools/corpus_fetch.py", "tools/simulate_encounters.mjs",
     "guide/banner.svg", "guide/ASSETS.md", "guide/WINDOWS.md", "guide/LICENSE.md", "guide/ATTRIBUTION.md",
     *{"docs/examples/" + name + ".svg" for name in ("bay", "bloom", "dusk", "forest", "metro")}
 }

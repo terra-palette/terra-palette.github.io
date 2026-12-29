@@ -55,6 +55,12 @@ async function regression(){
   assert.equal((await exchange(db,owner,'local')).book.records.length,0)
   await exchange(db,owner,'local',{...put({},[row]),library:'local'})
   assert.deepEqual(await read(),{uid:owner,book:stale.book,rev:3})
+  const multiEv=[[500,3,['demo_01_0','demo_01_1','demo_02_0']]]
+  const withMulti=await send({...put({},[['demo_01','demo_01_0',50,300,9]],3),multi:multiEv})
+  assert.equal(withMulti.rev,4)
+  assert.deepEqual(withMulti.book.multi,multiEv)
+  assert.equal(withMulti.book.records[0][4],13)
+  await assert.rejects(send({...put({},[],4),multi:[[0,2,['a','b']]]}))
   await assert.rejects(db.query('DELETE FROM tp_progress.books WHERE false'))
   console.log('通过 · 迁移、最小权限、身份、校验、账号与色库隔离、并发合并、重复提交、旧快照')
 }

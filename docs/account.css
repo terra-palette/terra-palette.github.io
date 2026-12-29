@@ -42,6 +42,15 @@
 #profilePanel input{margin:6px 0;padding:11px;font-size:16px}
 #profilePanel input[type=checkbox]{width:17px;height:17px;margin:0 7px 0 0;vertical-align:middle;accent-color:var(--cyan)}
 #profilePanel .textLink{min-height:40px;font-size:.86rem;text-decoration:underline;text-underline-offset:4px}
+#profilePanel .dangerLink{color:#ff9e9e}
+#profilePanel .dangerLink:hover{color:#ffc2c2}
+#profilePanel .btn.danger{background:#a9343b;color:#fff}
+#profilePanel .btn.danger:hover:not(:disabled){background:#c23f47}
+#profilePanel .btn.danger:disabled{opacity:.48;cursor:not-allowed}
+#profilePanel .eraseWarn{background:#341f24;border-left:3px solid #eb6b72;padding:12px 14px;margin:10px 0}
+#profilePanel .eraseWarn b{display:block;color:#ffb4b8;margin-bottom:6px;font-size:.9rem}
+#profilePanel .eraseWarn p{margin:5px 0;color:#e4d6d9}
+#profilePanel .eraseNote{color:#ffd6a2;background:#413327;padding:8px 12px}
 @media(min-width:826px) and (max-width:1160px){.navright{gap:6px}.navright button span{display:none}#about,#settings{width:38px}.brand{font-size:1.12rem}.brand img{width:34px}.brand small{font-size:.69rem}nav{gap:4px}nav button{padding:0 11px}}
 @media(max-width:825px){
  .navright{position:static}

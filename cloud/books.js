@@ -32,15 +32,19 @@ export function identity(issuer,keys){
 const fields=['pins','effects']
 function validate(body,uid,library){
   requireThat(body&&typeof body==='object'&&!Array.isArray(body))
-  requireThat(Object.keys(body).sort().join() === 'library,records,rev,settings,uid')
+  const keys=Object.keys(body).sort().join()
+  requireThat(keys==='library,records,rev,settings,uid'||keys==='library,multi,records,rev,settings,uid')
   // This is a stale-session guard. The database key comes only from identity().
   requireThat(body.uid===uid,409)
   requireThat(body.library===library&&Number.isSafeInteger(body.rev)&&body.rev>=0)
   const delta=body.settings
   requireThat(delta&&typeof delta==='object'&&!Array.isArray(delta)&&
     Object.keys(delta).every(k=>fields.includes(k)&&typeof delta[k]==='boolean'))
-  try{Progress.validate({...Progress.empty(library),records:body.records},library)}
-  catch{throw new Failure(400)}
+  try{
+    const sample={...Progress.empty(library),records:body.records}
+    if('multi' in body)sample.multi=body.multi
+    Progress.validate(sample,library)
+  }catch{throw new Failure(400)}
 }
 
 // One conditional write commits the book and field revisions together.
@@ -59,6 +63,11 @@ export async function exchange(db,uid,library,body=null){
     const next={...book,settings:{...book.settings}}
     try{next.records=Progress.union(book.records,body.records)}
     catch{throw new Failure(413)}
+    if(book.multi?.length||body.multi?.length){
+      const events=Progress.mergeMulti(book.multi,body.multi)
+      if(events.length)next.multi=events
+      else delete next.multi
+    }
     const clocks=fields.map(k=>row[k+'_rev'])
     const conflicts=[]
     for(const [i,k] of fields.entries()){
@@ -67,7 +76,8 @@ export async function exchange(db,uid,library,body=null){
       next.settings[k]=body.settings[k]
       clocks[i]=rev+1
     }
-    if(clocks.every(c=>c<=rev)&&JSON.stringify(book.records)===JSON.stringify(next.records))
+    if(clocks.every(c=>c<=rev)&&JSON.stringify(book.records)===JSON.stringify(next.records)&&
+       JSON.stringify(book.multi||[])===JSON.stringify(next.multi||[]))
       return {uid,book,rev,conflicts}
     const result=await db.query(rows.length?
       `UPDATE tp_progress.books SET book=$3, pins_rev=$4, effects_rev=$5, rev=rev+1
