@@ -126,12 +126,25 @@ const Progress=(()=>{
       state.pending=uid!=='guest'
       save()
     }
+    const bits={single:1,high:3,walk:4,multi:9,highMulti:11}
     function record(v,method,at=Date.now()){
       absorb()
       const fresh=!state.book.records.some(r=>r[0]===v.owner.id&&r[1]===v.key)
-      const bit={single:1,high:3,walk:4}[method]
+      const bit=bits[method]
       if(!bit)throw Error('未知相遇类型')
       apply([[v.owner.id,v.key,at,at,bit]])
+      return fresh
+    }
+    function recordBatch(items,multiEvent=null,at=Date.now()){
+      absorb()
+      const fresh=items.map(({v})=>!state.book.records.some(r=>r[0]===v.owner.id&&r[1]===v.key))
+      const rows=items.map(({v,method})=>{
+        const bit=bits[method]
+        if(!bit)throw Error('未知相遇类型')
+        return [v.owner.id,v.key,at,at,bit]
+      })
+      const events=multiEvent?validateMulti([multiEvent]):[]
+      apply(rows,{},events)
       return fresh
     }
     function pack(){
@@ -162,7 +175,7 @@ const Progress=(()=>{
       apply(book.records,settings?book.settings:{},book.multi||[])
     }
     switchTo(uid)
-    return {switchTo,apply,record,pack,accept,restore,absorb,guest:()=>read('guest').book,
+    return {switchTo,apply,record,recordBatch,pack,accept,restore,absorb,guest:()=>read('guest').book,
       get uid(){return uid},get book(){return state.book},get pending(){return state.pending},
       get error(){return fault},get storageKey(){return prefix+uid}}
   }

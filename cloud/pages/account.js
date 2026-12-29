@@ -30,7 +30,7 @@ const Profile=(()=>{
   }
   function explicitRetryText(){return checking?'正在读取…':'重新检查登录状态'}
   function renderStatus(){
-    updateArchive(local.book.records,local.uid)
+    updateArchive(local.book.records,local.uid,local.book.multi||[])
     pins()
     const warning=local.error||(checking?'':note)
     $('syncDot').hidden=!warning&&!local.pending
@@ -51,7 +51,7 @@ const Profile=(()=>{
       for(const k of ['effects','pins'])$('pref-'+k)?.setAttribute('aria-checked',String(local.book.settings[k]))
       const node=$('recentEncounters')
       if(node)node.innerHTML=current.sort((a,b)=>b[3]-a[3]).slice(0,3).map(r=>{
-        const v=find(r),labels=[r[4]&2?'高度契合':'',r[4]&4?'五色共鸣':''].filter(Boolean)
+        const v=find(r),labels=[r[4]&2?'高度契合':'',r[4]&4?'五色共鸣':'',r[4]&8?'多重相遇':''].filter(Boolean)
         return '<div class="recentRow"><span>'+esc(v.n)+' · '+esc(v.title)+'<small>首次 '+stamp(r[2])+' · 最近 '+stamp(r[3])+'</small></span><b>'+ (labels.join('<br>')||'已相遇')+'</b></div>'
       }).join('')||'<p>用自己的照片完成一次相遇，这里就会留下记录。</p>'
     }
@@ -230,6 +230,12 @@ const Profile=(()=>{
     if(startedAs!==local.uid){say('账号已更换，请重新选图');return null}
     let fresh=false
     if(!change(()=>{fresh=local.record(v,method)})||local.error)return null
+    return fresh
+  }
+  function recordBatch(items,multiEvent=null,startedAs=local.uid){
+    if(startedAs!==local.uid){say('账号已更换，请重新选图');return null}
+    let fresh=null
+    if(!change(()=>{fresh=local.recordBatch(items,multiEvent)})||local.error)return null
     return fresh
   }
   function resetIdentity(info){
@@ -418,5 +424,5 @@ const Profile=(()=>{
     window.addEventListener('focus',passiveResume)
     document.addEventListener('visibilitychange',passiveResume)
   }
-  return {toggle,record,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
+  return {toggle,record,recordBatch,get effects(){return local.book.settings.effects},get owner(){return local.uid}}
 })()

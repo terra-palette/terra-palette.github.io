@@ -63,6 +63,7 @@ jobs:
           node cloud/pages/test-gallery.mjs
           node cloud/pages/test-erase.mjs
           node cloud/pages/test-quota.mjs
+          node cloud/pages/test-multi.mjs
           node tools/simulate_encounters.mjs --smoke
 
   publish:
