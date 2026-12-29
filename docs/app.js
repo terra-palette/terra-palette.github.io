@@ -256,6 +256,114 @@ const artUrl=v=>v.hasArt?'art/'+v.key+'.webp':emblem(v)
 const face=o=>o.hasFace?'faces/'+o.id+'.webp':emblem(o.skins[0])
 const byKey=new Map(variants.map(v=>[v.key,v]))
 const byId=new Map(data.map(o=>[o.id,o]))
+// Compute upper-body visual center (fx, fy) on a tiny 64px canvas (cached per skin key).
+// Works automatically on official gallery art and user-supplied local art with zero catalog changes.
+const PortraitFocus=(()=>{
+  const cache=new Map()
+  function measure(img,isInit,key){
+    const nw=img?.naturalWidth||0,nh=img?.naturalHeight||0
+    if(key&&cache.has(key))return cache.get(key)
+    const fallback={fx:.5,fy:isInit?.16:.30,nw:nw||1,nh:nh||1}
+    if(!nw||!nh||typeof document.createElement!=='function')return fallback
+    try{
+      const sc=Math.min(1,64/Math.max(nw,nh))
+      const w=Math.max(4,Math.round(nw*sc)),h=Math.max(4,Math.round(nh*sc))
+      const c=document.createElement('canvas');c.width=w;c.height=h
+      const g=c.getContext('2d',{willReadFrequently:true})
+      if(!g)return fallback
+      g.drawImage(img,0,0,w,h)
+      const d=g.getImageData(0,0,w,h).data
+      const y0=Math.floor(h*(isInit?.04:.10)),y1=Math.max(y0+1,Math.floor(h*(isInit?.52:.62)))
+      const colA=new Float32Array(w),colE=new Float32Array(w),rowE=new Float32Array(h)
+      const lum=i=>(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255
+      for(let y=y0;y<y1;y++){
+        for(let x=0;x<w;x++){
+          const i=(y*w+x)*4
+          if(d[i+3]<140)continue
+          const l=lum(i)
+          const lx=x+1<w&&d[i+7]>=140?Math.abs(l-lum(i+4)):0
+          const ly=y+1<h&&d[i+w*4+3]>=140?Math.abs(l-lum(i+w*4)):0
+          const edge=Math.min(1,(lx+ly)*2.4)
+          const ew=.2+(.35+.65*l)*(.3+1.4*edge)
+          colA[x]+=1;colE[x]+=ew;rowE[y]+=ew
+        }
+      }
+      const cxOf=arr=>{
+        let num=0,den=0
+        for(let x=0;x<w;x++){const v=arr[x]*arr[x];num+=((x+.5)/w)*v;den+=v}
+        return den?num/den:.5
+      }
+      let fx=isInit?(.7*cxOf(colA)+.3*cxOf(colE)):(.45*cxOf(colA)+.55*cxOf(colE))
+      fx=isInit?Math.max(.24,Math.min(.76,fx)):Math.max(.42,Math.min(.62,fx))
+      let fy=isInit?.16:.30
+      if(!isInit){
+        const rw=Math.max(2,Math.round(h*.24))
+        let by=.30,bv=-1
+        for(let ry=y0;ry<=y1-rw;ry++){
+          let s=0;for(let k=0;k<rw;k++)s+=rowE[ry+k]
+          if(s>bv){bv=s;by=(ry+rw*.42)/h}
+        }
+        fy=Math.max(.16,Math.min(.42,by))
+      }
+      const res={fx,fy,nw,nh}
+      if(key)cache.set(key,res)
+      return res
+    }catch{return fallback}
+  }
+  function centerSingle(img,v,onBox){
+    if(!img||!v?.hasArt)return
+    const isInit=v.type==='初始'
+    if(isInit)img.classList.add('is-init')
+    const apply=()=>{
+      if(!img.isConnected||!img.naturalWidth)return
+      const f=measure(img,isInit,v.key)
+      const bw=onBox?onBox.clientWidth:img.clientWidth,bh=onBox?onBox.clientHeight:img.clientHeight
+      if(!bw||!bh)return
+      const k=Math.min(bw/f.nw,bh/f.nh),dw=f.nw*k
+      const slack=Math.max(0,(bw-dw)/2)
+      const shift=Math.max(-slack,Math.min(slack,(.5-f.fx)*dw))
+      img.style.setProperty('--fx-shift',Math.round(shift)+'px')
+    }
+    if(img.complete&&img.naturalWidth)apply()
+    else img.addEventListener('load',apply,{once:true})
+  }
+  function layoutCell(cell,img,v,isStrip){
+    if(!cell||!img||!v?.hasArt)return
+    const isInit=v.type==='初始'
+    const art=img.parentElement
+    const apply=()=>{
+      if(!img.isConnected||!img.naturalWidth||!art)return
+      const cw=art.clientWidth,ch=art.clientHeight
+      if(!cw||!ch)return
+      const f=measure(img,isInit,v.key)
+      const ar=f.nw/f.nh
+      const bleed=isStrip?Math.ceil(ch*.09):0
+      const base=Math.max((cw+bleed*2)/f.nw,ch/f.nh)
+      const zoom=isInit?1:(isStrip?(ar>=1.1?1.06:1.03):(ar>=1.1?1.26:ar>=.92?1.18:1.08))
+      let dw=f.nw*base*zoom,dh=f.nh*base*zoom,left,top
+      if(isInit&&ar<(cw/ch)*.82){
+        dh=ch*1.15;dw=dh*ar
+        left=cw*.5-f.fx*dw;top=-ch*.01
+      }else if(isInit&&isStrip){
+        dh=ch*.78;dw=dh*ar
+        left=cw*.5-f.fx*dw;top=ch*.08
+      }else{
+        const targetY=isInit?.20:.36
+        left=cw*.5-f.fx*dw;top=ch*targetY-f.fy*dh
+        left=Math.max(cw-dw-cw*.08,Math.min(cw*.08,left))
+        top=Math.max(ch-dh,Math.min(ch*.04,top))
+      }
+      img.style.width=Math.round(dw)+'px'
+      img.style.height=Math.round(dh)+'px'
+      img.style.left=Math.round(left)+'px'
+      img.style.top=Math.round(top)+'px'
+    }
+    if(img.complete&&img.naturalWidth)apply()
+    else img.addEventListener('load',apply,{once:true})
+    return apply
+  }
+  return {measure,centerSingle,layoutCell}
+})()
 function attribution(v){
   if(!drawsArt||!v.hasArt)return '五色纸鹤 · Terra Palette'
   return 'ILLUST.  '+(v.by?.trim()||'画师未标注')
@@ -354,7 +462,7 @@ function display(){
   const matched=outcome?.earned?outcome.members.find(m=>m.r===r):null
   const met=Boolean(matched),isMulti=outcome?.earned&&outcome.members.length>=2
   const label=!met&&!best?'仅对比':!current.userPhoto?'示例匹配':met?(matched.grade==='high'?'高度契合':'配色契合'):'尚未相遇'
-  const tips={sparse:'试试拍进三种清晰可辨的主色。',few:'有 '+outcome.count+' 种主色接近，再换个角度试试。',far:'综合差值 '+metric(r.cost,rules.limit,2)+'，需不超过 '+rules.limit+'。'}
+  const tips={sparse:'试试拍进三种清晰可辨的主色。',few:'有 '+outcome.count+' 种主色接近，再换个角度试试。',hue:'主要颜色的色系未对应，再换个角度试试。',far:'综合差值 '+metric(r.cost,rules.limit,2)+'，需不超过 '+rules.limit+'。'}
   $('response').hidden=false
   $('response').classList.toggle('met',met)
   const metTitle=isMulti?`${outcome.tier.title}已记录（共 ${outcome.members.length} 位）`:'相遇已记录'
@@ -362,6 +470,7 @@ function display(){
     !best?'仅供对比，可保存这套时装的明信片。':current.userPhoto?'<strong>尚未相遇</strong>'+tips[outcome.grade]:'示例仅供体验，可生成明信片。'
   $('result').innerHTML=plate(v,label)+
     `<div class="colors" aria-label="干员特征色">${pairedTargets(r).map(pairButton).join('')}</div>`
+  PortraitFocus.centerSingle($('result').querySelector('.artOpen img'),v)
   $('sampleResult').textContent='示例匹配　'+tops[0].op.n+' · '+tops[0].op.title
   const scroll=lineup.length>3
   $('ranking').innerHTML=(scroll?`<div class="rankHead"><span>${outcome.tier.title} · 共 ${outcome.members.length} 位回应</span><div class="rankArrows"><button type="button" id="rankPrev" aria-label="向左滚动干员">‹</button><button type="button" id="rankNext" aria-label="向右滚动干员">›</button></div></div>`:'')+
@@ -615,6 +724,7 @@ function drawDetail(v){
       </div>
     </div>`
   refreshDetail(v)
+  PortraitFocus.centerSingle($('detail').querySelector('.artBoard .artOpen img'),v)
   const box=$('versions'),focus=box.querySelector('[aria-pressed=true]')
   if($('expandList'))$('expandList').onclick=()=>{
     const open=box.classList.toggle('expanded')
@@ -721,6 +831,7 @@ function drawHunt(added=[],startedAs){
   const n=pairs.filter(Boolean).length
   walkStatus=isDemo?'示例预览':resonant?'五色共鸣':'寻访记录'
   $('target').innerHTML=plate(goal,resonant?'五色共鸣':'目标时装')
+  PortraitFocus.centerSingle($('target').querySelector('.artOpen img'),goal)
   $('tiles').innerHTML=pairs.map((p,i)=>{
     const t=goal.p[i]
     const tag=changed(i)?'已更新':isDemo?'示例':p?.reason?'待补':'✓'
@@ -818,7 +929,7 @@ function archiveInfo(){
   return `<h3>DATA ARCHIVE</h3><dl class="archiveInfo">${info.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
 }
 function singleRule(){
-  return `相遇需要自动匹配的第一名满足这些条件：综合差值不超过 ${rules.limit}，至少 ${rules.need} 种明显不同的主色各占 ${rules.area*100}% 以上，且与对应目标色的色差不超过 ${rules.singleDistance}。综合差值不超过 ${rules.high} 时显示「高度契合」。若其他干员的最优立绘也满足上述全部颜色条件，且与第一名的综合差值相差不超过 ${rules.multiMargin}，将触发共同相遇（2 人双重相遇、3 人三重相遇、4 人及以上多重相遇，不限人数，同一浏览器与色库版本下可稳定复现）。`
+  return `相遇需要自动匹配的第一名满足这些条件：综合差值不超过 ${rules.limit}，至少 ${rules.need} 种明显不同的主色各占 ${rules.area*100}% 以上且与目标色差不超过 ${rules.singleDistance}；若照片包含明显彩色（至少 ${rules.hueMinColors} 种彩色主色），还需至少有 ${rules.hueNeed} 种彩色主色与干员特征色属于同一色系。综合差值不超过 ${rules.high} 时显示「高度契合」。若其他干员的最优立绘也满足上述全部颜色条件，且与第一名的综合差值相差不超过 ${rules.multiMargin}，将触发共同相遇（2 人双重相遇、3 人三重相遇、4 人及以上多重相遇，不限人数，同一浏览器与色库版本下可稳定复现）。`
 }
 $('about').onclick=$('method').onclick=()=>modal('关于泰拉拾色',`
 ${archiveInfo()}
@@ -834,7 +945,7 @@ ${archiveInfo()}
 <p>将照片缩小，在 OKLab 色彩空间用 K-means 聚类提取至多五种主色。圆点标记缩小后的取样位置，边缘圆点会稍向画面内侧移动。</p>
 ${drawsArt?'<p>新版立绘色卡固定五格。根据色块的连片程度、鲜明程度和色差，保留零到两种点缀色，其余留给主色。百分比是各色组在有效取样中的近似占比。旧本地色卡重新取色后可查看标记。</p>':''}
 <p>照片面积按相近颜色在缩略图中占的比例计算。忽略不足 0.5% 的色组。0.5% 到 5% 之间会参考相邻像素，连续的点缀色比零散杂点更容易保留。达到 5% 后按正常权重计算。</p>
-<p>单张照片综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
+<p>单张照片综合考虑色差、面积、鲜艳程度、色系一致性（彩色照片对纯黑白灰或跨色系配对会有额外扣分）和五种目标色的覆盖情况。五色寻访会比较不同照片组合，每张照片最多使用一次。</p>
 <p>结果只看色彩。光线和构图都会影响排名。当前使用${edition}，共 ${data.length} 位干员、${variants.length} 套配色。${bundledArt?'色值取自对应版本的立绘。':LOCAL_MODE?'颜色来自本地文件。未提供原图的条目显示五色图形。':'演示条目采用虚构代号、手工设定的颜色和权重。'}</p>
 <h3>隐私与来源</h3>
 <p>选择的照片只在当前页面内处理，不上传，也不会在刷新后保留。请及时保存明信片。登录后只同步相遇的干员与时装编号、时间、达标记录和偏好。</p>

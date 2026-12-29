@@ -11,6 +11,23 @@ const Palette = (() => {
   const fromHex = hex=>lab(...hex.slice(1).match(/../g).map(i=>parseInt(i,16)))
   const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2
   const distance=(a,b)=>100*Math.hypot(.78*(a[0]-b[0]),1.55*(a[1]-b[1]),1.55*(a[2]-b[2]))
+  function hueAngle(a,b){
+    const ca=Math.hypot(a[1],a[2]),cb=Math.hypot(b[1],b[2])
+    if(ca<1e-6||cb<1e-6)return 0
+    return Math.acos(Math.max(-1,Math.min(1,(a[1]*b[1]+a[2]*b[2])/(ca*cb))))*180/Math.PI
+  }
+  function matchDistance(v,t){
+    let d=distance(v.l,t.l)
+    const cv=Math.hypot(v.l[1],v.l[2]),ct=Math.hypot(t.l[1],t.l[2])
+    // Penalize chromatic photo swatches collapsing onto near-neutral grey targets.
+    if(cv>=.025&&ct<.02)d+=120*(cv-ct)*((.02-ct)/.02)
+    // Penalize cross-hue mismatch when both swatches are visibly chromatic.
+    if(cv>=.022&&ct>=.018){
+      const hd=hueAngle(v.l,t.l)
+      if(hd>26)d+=140*Math.sqrt(cv*ct)*Math.sin(hd*Math.PI/360)*(.5+(hd-26)/154)
+    }
+    return d
+  }
   const artMetric=(a,b)=>.6*(a[0]-b[0])**2+2.9*((a[1]-b[1])**2+(a[2]-b[2])**2)
   function ink(hex){ return fromHex(hex)[0]>.62?'#151519':'#fff' }
   function extract(rgba,w,h,art=false){
@@ -307,7 +324,7 @@ const Palette = (() => {
     if(!sum)return {op,cost:Infinity,colors:[]}
     let coverage=0
     const costs=op.p.map(t=>{
-      const distances=p.map(v=>distance(t.l,v.l))
+      const distances=p.map(v=>matchDistance(v,t))
       // Every target colour contributes, even with five photo swatches.
       // A very small accent must not explain a broad region all by itself.
       const average=distances.reduce((s,d,i)=>s+d*p[i].w,0)
@@ -345,6 +362,6 @@ const Palette = (() => {
     const a=assign(pairs.map(row=>row.map(x=>x.cost+(x.reason?penalty:0))))
     return a.picks.map((r,j)=>r===-1?null:pairs[r][j])
   }
-  return {lab,fromHex,ink,distance,extract,portrait,assign,match,collect}
+  return {lab,fromHex,ink,distance,hueAngle,matchDistance,extract,portrait,assign,match,collect}
 })()
 if(typeof module==='object')module.exports=Palette

@@ -11,8 +11,10 @@ const folder='dist/pages/offline-gallery'
 const html=await readFile(new URL('../../'+folder+'/index.html',import.meta.url))
 const catalog=JSON.parse(await readFile(new URL('../../gallery/catalog.json',import.meta.url),'utf8'))
 const authors=new Map(catalog.operators.flatMap(o=>o.skins.map(s=>[s.key,s.by])))
-// Reference 5-color swatch from 算法优化.md -> triggers 4-operator 多重相遇 under <= 0.10.
-const MULTI_HEX=['#102B1B','#435D53','#7B825E','#A7909C','#D0D2E9']
+// Warm sunset 5-color swatch -> triggers 4-operator 多重相遇 under Option 2B (<= 0.10 + hue consistency).
+const MULTI_HEX=['#302532','#665654','#C36941','#C2AC9E','#F1E9D7']
+// Green+lavender swatch that previously allowed warm-brown/grey Lunacub & pure-grey Lappland to sneak in.
+const HUE_GUARD_HEX=['#102B1B','#435D53','#7B825E','#A7909C','#D0D2E9']
 const site='https://example.invalid/'
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
 
@@ -61,15 +63,16 @@ try{
     assert.match(await p.innerText('#arrivalTitle'),/共 4 位/)
     assert.match(await p.innerText('#arrivalMeta'),/不止一位干员回应了你的色彩/)
     assert.equal(await p.locator('.multi-chip.is-new').count(),4)
+    assert.equal(await p.locator('.sa-cell').count(),4)
     assert.equal(await p.innerText('#revealPage'),'1 / 5')
     await fit()
     if(reduced)assert.equal(await p.locator('#reveal').evaluate(e=>e.getAnimations({subtree:true}).length),0)
 
-    // Swipe / arrow navigation to individual slides and back.
-    await p.click('#revealNext')
-    await p.waitForFunction(()=>document.getElementById('revealPage')?.textContent==='2 / 5')
-    await p.keyboard.press('ArrowRight')
+    // Click portrait tile directly to jump to individual card, then arrow navigate and return.
+    await p.locator('.sa-cell').nth(1).click()
     await p.waitForFunction(()=>document.getElementById('revealPage')?.textContent==='3 / 5')
+    await p.keyboard.press('ArrowLeft')
+    await p.waitForFunction(()=>document.getElementById('revealPage')?.textContent==='2 / 5')
     await p.click('[data-slide-dot="0"]')
     await p.waitForFunction(()=>document.getElementById('revealPage')?.textContent==='1 / 5')
 
@@ -154,8 +157,23 @@ try{
     assert.equal(new URL(p.url()).hash,'#op/'+peerKey)
     assert.match(await p.innerText('#multiHistory'),/多重相遇（共 4 位）/)
 
+    // 6. Hue-consistency guard regression: green+lavender photo must never co-match off-hue Lunacub or greyscale Lappland.
+    await p.click('#one')
+    const guardB64=await p.evaluate(hexes=>{
+      const c=document.createElement('canvas');c.width=800;c.height=420
+      const g=c.getContext('2d'),sw=c.width/hexes.length
+      hexes.forEach((hex,i)=>{g.fillStyle=hex;g.fillRect(i*sw,0,sw,c.height)})
+      return c.toDataURL().split(',')[1]
+    },HUE_GUARD_HEX)
+    await p.setInputFiles('#file',{name:'hueguard.png',mimeType:'image/png',buffer:Buffer.from(guardB64,'base64')})
+    await p.waitForFunction(()=>document.getElementById('reading').hidden===true)
+    if(await p.locator('#reveal[open]').count())await p.keyboard.press('Escape')
+    const recordedKeys=await p.evaluate(()=>JSON.parse(localStorage.getItem('terra.v1.demo.guest')).book.records.map(r=>r[1]))
+    assert(!recordedKeys.includes('char_4014_lunacu_1'),'Lunacub E0 must not pass hue gate')
+    assert(!recordedKeys.includes('char_140_whitew_2'),'Greyscale Lappland E2 must not pass hue gate')
+
     assert.deepEqual(errors,[])
     await ctx.close()
-    console.log('PASS multi-encounter E2E',width,height,'4-op reveal carousel, 3 postcard layouts, scrollable lineup, repeat toast, badge/filter & L2 companion log')
+    console.log('PASS multi-encounter E2E',width,height,'4-op centered grid carousel, hue guard, 3 postcard layouts, scrollable lineup, repeat toast, badge/filter & L2 companion log')
   }
 }finally{await browser.close()}
