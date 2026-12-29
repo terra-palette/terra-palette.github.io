@@ -5,7 +5,7 @@ const {join} = require('node:path')
 const {createHash} = require('node:crypto')
 const assert = require('node:assert/strict')
 const source = join(__dirname, '../../gallery')
-const manifestSHA = 'ad191b6679319fac0b48c193f0647618e53843b14c3dd08c960b530065672cb0'
+const manifestSHA = 'a6ee35f36bd8de06fd29e81675ddc07cf1eef3e7fcdbd743398de36e108eb7f4'
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const invalid = name => 'Unexpected or changed gallery file: ' + name
 function bytes(root, name) {
