@@ -37,7 +37,7 @@ class PreviewTests(unittest.TestCase):
             self.assertEqual(html, fetch("index.html").decode())
             self.assertIn('<script defer src="catalog.js">', html)
             self.assertNotIn('data-build=', html)
-            for name in ("i18n.js", "app.js", "progress.js", "account.js", "account.css", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
+            for name in ("i18n.js", "drafts.js", "camera.js", "app.js", "progress.js", "account.js", "account.css", "style.css", "poster.js", "colors.js", "encounter.js", "catalog.js", "emblems.js", "logo.svg"):
                 self.assertIn(name, html)
                 self.assertTrue(fetch(name))
             self.assertNotIn('data-accounts="on"', html)

@@ -281,10 +281,11 @@ const Profile=(()=>{
     return fresh
   }
   function resetIdentity(info){
+    const prevUid=local.uid
     version++;clearTimeout(syncTimer);account=null;syncing=false
     clearTimeout(retryTimer);retry=0;email='';restoring=false
-    resetProfileMedia()
     local.switchTo('guest');note=info;lastSync=''
+    resetProfileMedia({clearOwner:prevUid!=='guest'?prevUid:null})
     if(panel.open)page()
     renderStatus()
   }
@@ -326,9 +327,9 @@ const Profile=(()=>{
     if(!res.uid)return
     Progress.validate(res.book,library)
     version++;retry=0;clearTimeout(retryTimer);restoring=false;email=''
-    resetProfileMedia()
     account={uid:res.uid,name:res.name}
     local.switchTo(res.uid)
+    resetProfileMedia({clearOwner:null})
     // A pending edit must retain its original revision until the server resolves it.
     const accepted=cloud&&local.pending?false:local.accept({uid:res.uid,settings:{}},res)
     lastSync=accepted?I18n.time(Date.now()):''

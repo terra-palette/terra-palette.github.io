@@ -1,6 +1,7 @@
 'use strict'
 // Photos are never cropped. "slot" is the target index even when a different
 // image leads the composition. The colour strip travels with that exact image.
+const logoUrl='logo.svg'
 const layoutNames=()=>({auto:T('poster.layoutAuto'),hero:T('poster.layoutHero'),long:T('poster.layoutLong')})
 const multiLayoutNames=()=>({row:T('poster.multiRow'),hero:T('poster.multiHero'),grid:T('poster.multiGrid')})
 function photoLayout(images,mode,hero=0){
@@ -240,7 +241,7 @@ async function poster(multi,opts={}){
     $('loading').hidden=false
     $('loading').textContent=T('poster.loading')
     try{
-      const mark=await imageFrom('logo.svg')
+      const mark=await imageFrom(logoUrl)
       let blob
       if(isGroup){
         const arts=await Promise.all(pickedOps.map(o=>imageFrom(artUrl(o))))
@@ -445,4 +446,205 @@ async function poster(multi,opts={}){
       ctx.canvas.width=ctx.canvas.height=1
     }
   }
+}
+
+// Pure layout for 9:16 (1080x1920) portable pocket swatch cards with top lock-screen clock clearance.
+function pocketCardLayout(style='art'){
+  const W=1080,H=1920,margin=56,iw=W-margin*2
+  if(style==='minimal'){
+    const top=240,foot=168,bandH=Math.floor((H-top-foot)/5)
+    const bands=Array.from({length:5},(_,i)=>({slot:i,x:0,y:top+i*bandH,w:W,h:i===4?H-foot-(top+i*bandH):bandH}))
+    return {W,H,margin,iw,top,footY:H-foot,bands,artBox:null}
+  }
+  const headY=150,artTop=244,artH=640,bandTop=924,gap=16,cardH=144
+  const bands=Array.from({length:5},(_,i)=>({slot:i,x:margin,y:bandTop+i*(cardH+gap),w:iw,h:cardH}))
+  return {W,H,margin,iw,headY,artBox:{x:margin,y:artTop,w:iw,h:artH},bands,footY:bandTop+5*(cardH+gap)+28}
+}
+
+async function pocketCard(op){
+  if(!op)return
+  let style='art',generation=0
+  modal(T('pocket.modalTitle'),`
+    <div id="pocketStyle" class="postScope" role="group" aria-label="${esc(T('pocket.styleAria'))}">
+      <button type="button" data-pstyle="art" aria-pressed="true">${esc(T('pocket.styleArt'))}</button>
+      <button type="button" data-pstyle="minimal" aria-pressed="false">${esc(T('pocket.styleMinimal'))}</button>
+    </div>
+    <div id="loading" role="status">${esc(T('poster.loading'))}</div>
+    <div id="postFrame" hidden><img class="post pocketPost" id="poster" alt="${esc(T('pocket.modalTitle'))}" tabindex="0" role="button" aria-label="${esc(T('poster.zoomInAria'))}"></div>
+    <div id="postControls" hidden>
+      <div class="row"><b id="postTitle">${esc(opLabel(op))} · ${esc(skinLabel(op))}</b><button id="zoomCard">${esc(T('poster.zoomIn'))}</button></div>
+      <p id="postNote"></p>
+      <p class="postRights" id="postRights" hidden></p>
+      <div class="actions"><a class="btn primary" id="download">${esc(T('pocket.download'))}</a><button class="btn light" id="share" hidden>${esc(T('poster.share'))}</button></div>
+      <button class="full soft" data-back>${esc(T('pocket.back'))}</button>
+    </div>`)
+  $('dialog').classList.add('postcard')
+  const preview=$('poster'),frame=$('postFrame')
+  function zoom(on){
+    frame.classList.toggle('zoomed',on)
+    $('zoomCard').textContent=on?T('poster.zoomOut'):T('poster.zoomIn')
+    preview.setAttribute('aria-label',on?T('poster.zoomOut'):T('poster.zoomInAria'))
+    frame.scrollTop=0;frame.scrollLeft=0
+  }
+  $('zoomCard').onclick=()=>zoom(!frame.classList.contains('zoomed'))
+  preview.onclick=()=>$('zoomCard').click()
+  preview.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('zoomCard').click()}}
+  $('pocketStyle').onclick=e=>{
+    const b=e.target.closest('[data-pstyle]')
+    if(!b||style===b.dataset.pstyle)return
+    style=b.dataset.pstyle
+    for(const btn of $('pocketStyle').children)btn.setAttribute('aria-pressed',String(btn.dataset.pstyle===style))
+    render()
+  }
+  const safeFile=s=>s.replace(/[\\/:*?"<>|]/g,'_')
+  async function paintPocket(art,mark,illustrated){
+    const lay=pocketCardLayout(style)
+    const {W,H,margin,iw}=lay
+    const ctx=canvas(W,H)
+    ctx.imageSmoothingQuality='high'
+    const sans=I18n.fontSans()
+    const mono='Consolas, "DejaVu Sans Mono", monospace'
+    const block=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+    const text=(s,x,y,size,weight=500,color='#f1f7fb',max=960,align='left',isMono=false)=>{
+      ctx.fillStyle=color;ctx.textAlign=align
+      ctx.font=(Math.round(weight/100)*100)+' '+size+'px '+(isMono?mono:sans)
+      ctx.fillText(s,x,y,max)
+    }
+    const oName=opLabel(op),oSub=opSubLabel(op)||op.no,oTitle=skinLabel(op)
+    const sig=attribution(op)
+    const pctText=t=>(t.w<.02?(t.w*100).toFixed(1):Math.round(t.w*100))+'%'
+
+    block('#0e141b',0,0,W,H)
+    if(style==='minimal'){
+      // Minimalist 5-band full-bleed phone wallpaper with top clock safe zone
+      ctx.drawImage(mark,margin,88,52,52)
+      text('Terra Palette',margin+68,124,32,750,'#eaf3fa',480)
+      text(T('pocket.canvasHead'),W-margin,122,22,600,'#7dd7fa',460,'right')
+      text(oName+' · '+oTitle,margin,196,34,750,'#ffffff',iw)
+      for(const b of lay.bands){
+        const t=op.p[b.slot],ink=P.ink(t.hex),hint=hintFor(t)
+        const softInk=/^#[def]/i.test(ink)?'#ffffffd8':'#11161dc8'
+        block(t.hex,b.x,b.y,b.w,b.h)
+        text(t.hex,margin,b.y+96,52,750,ink,340,'left',true)
+        const tag=t.accent?T('detail.accent'):T('detail.main')
+        text(tag+'  ·  '+pctText(t),margin,b.y+148,26,600,softInk,340)
+        text(hint.name,W-margin,b.y+96,42,750,ink,520,'right')
+        text(T('pocket.canvasCue',{subject:hint.subject}),W-margin,b.y+148,25,500,softInk,560,'right')
+      }
+      text(oName+'  ·  '+oTitle+'  /  '+jobLabel(op.job)+'  ·  '+op.no,margin,lay.footY+62,25,650,'#e5eff7',iw)
+      text(illustrated?T('poster.canvasGame')+'  ·  '+T('poster.canvasFan'):T('poster.canvasOrig'),margin,lay.footY+108,21,550,'#7dd7fa',iw)
+      text(illustrated?T('poster.canvasCopy'):T('poster.canvasCrane'),margin,lay.footY+142,19,450,'#9ab0c0',iw)
+    }else{
+      // Illustrated 9:16 pocket palette card
+      const bg=ctx.createLinearGradient(0,0,W,H)
+      bg.addColorStop(0,'#0e151e');bg.addColorStop(.45,'#15202c');bg.addColorStop(1,'#0d131a')
+      block(bg,0,0,W,H)
+      // Top header below lock-screen clock safe area
+      ctx.drawImage(mark,margin,lay.headY-12,56,56)
+      text('Terra Palette',margin+74,lay.headY+28,36,750,'#f2f8fc',460)
+      text(T('pocket.canvasHead'),W-margin,lay.headY+26,23,650,'#5bd7ff',480,'right')
+
+      // Operator art hero stage
+      const box=lay.artBox
+      const [night,,sky,horizon]=op.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
+      const sg=ctx.createLinearGradient(box.x,box.y,box.x+box.w,box.y+box.h)
+      sg.addColorStop(0,'#131c26');sg.addColorStop(.55,sky+'55');sg.addColorStop(1,horizon+'40')
+      block(sg,box.x,box.y,box.w,box.h)
+      const fade=ctx.createLinearGradient(box.x,box.y,box.x+box.w*.62,box.y)
+      fade.addColorStop(0,'#0f161fe8');fade.addColorStop(.72,'#0f161f99');fade.addColorStop(1,'#0f161f00')
+      block(fade,box.x,box.y,box.w,box.h)
+      // Draw artwork cleanly on right side
+      const aw=box.w*.60,ah=box.h-24,ax=box.x+box.w-aw-12,ay=box.y+12
+      const k=Math.min(aw/art.naturalWidth,ah/art.naturalHeight),dw=art.naturalWidth*k,dh=art.naturalHeight*k
+      ctx.save();ctx.beginPath();ctx.rect(box.x,box.y,box.w,box.h);ctx.clip()
+      ctx.drawImage(art,ax+(aw-dw)/2,ay+(ah-dh)/2,dw,dh)
+      ctx.restore()
+      ctx.strokeStyle='#ffffff24';ctx.lineWidth=2;ctx.strokeRect(box.x+1,box.y+1,box.w-2,box.h-2)
+      // Left-side operator identity plate
+      block('#5bd7ff',box.x+28,box.y+46,7,32)
+      text(jobLabel(op.job)+'  /  '+op.no,box.x+50,box.y+72,25,650,'#7dd7fa',380)
+      text(oName,box.x+28,box.y+210,oName.length>10?54:72,800,'#ffffff',440)
+      text(oSub,box.x+30,box.y+258,25,500,'#b5c8d8',430,'left',true)
+      text(oTitle,box.x+28,box.y+342,36,700,'#f0f6fb',430)
+      text(lineLabel(op),box.x+28,box.y+388,24,500,'#9bb0c2',430)
+      // Mini 5-color strip inside card
+      const mw=64
+      op.p.forEach((t,j)=>block(t.hex,box.x+28+j*mw,box.y+444,mw-4,22))
+      text(sig,box.x+28,box.y+box.h-34,21,500,'#9ab0c0',440)
+
+      // 5 generous horizontal outdoor swatch cue cards
+      for(const b of lay.bands){
+        const t=op.p[b.slot],ink=P.ink(t.hex),hint=hintFor(t)
+        block('#16202b',b.x,b.y,b.w,b.h)
+        ctx.strokeStyle='#ffffff1c';ctx.lineWidth=1.5;ctx.strokeRect(b.x+.75,b.y+.75,b.w-1.5,b.h-1.5)
+        const swW=296
+        block(t.hex,b.x,b.y,swW,b.h)
+        text(t.hex,b.x+swW/2,b.y+82,36,750,ink,swW-24,'center',true)
+        const tag=t.accent?T('detail.accent'):T('detail.main')
+        const subInk=/^#[def]/i.test(ink)?'#ffffffd8':'#11161dc8'
+        text(tag+' · '+pctText(t),b.x+swW/2,b.y+120,22,600,subInk,swW-24,'center')
+        // Right side outdoor shooting cue
+        const rx=b.x+swW+32,rmax=b.w-swW-56
+        text(hint.name,rx,b.y+64,34,750,'#f2f8fc',rmax)
+        text(T('pocket.canvasCue',{subject:hint.subject}),rx,b.y+112,25,500,'#b6c8d7',rmax)
+        text('0'+(b.slot+1),b.x+b.w-26,b.y+54,24,700,'#5bd7ff66',60,'right',true)
+      }
+
+      // Clean bottom copyright footer
+      text(illustrated?T('poster.canvasGame')+'  ·  '+T('poster.canvasFan'):T('poster.canvasOrig'),margin,lay.footY+44,22,600,'#5bd7ff',iw)
+      text(illustrated?T('poster.canvasCopy'):T('poster.canvasCrane'),margin,lay.footY+84,20,450,'#9ab0c0',iw)
+    }
+    try{
+      return await new Promise(resolve=>ctx.canvas.toBlob(resolve,'image/png'))
+    }finally{
+      ctx.canvas.width=ctx.canvas.height=1
+    }
+  }
+  async function render(){
+    const id=++generation
+    const active=()=>$('dialog').open&&$('poster')===preview&&id===generation
+    const styleLabel=style==='minimal'?T('pocket.styleMinimal'):T('pocket.styleArt')
+    const name=safeFile('TerraPalette-'+T('pocket.fileTag')+'-'+opLabel(op)+'-'+skinLabel(op)+'-'+styleLabel+'.png')
+    zoom(false)
+    if(posterUrl){URL.revokeObjectURL(posterUrl);posterUrl=null}
+    preview.removeAttribute('src')
+    $('download').removeAttribute('href')
+    $('share').onclick=null
+    $('share').hidden=frame.hidden=$('postControls').hidden=true
+    $('loading').hidden=false
+    $('loading').textContent=T('poster.loading')
+    try{
+      const illustrated=drawsArt&&op.hasArt
+      const [mark,art]=await Promise.all([imageFrom(logoUrl),style==='art'?imageFrom(artUrl(op)):Promise.resolve(null)])
+      if(!active())return
+      const blob=await paintPocket(art,mark,illustrated)
+      if(!active())return
+      if(!blob)throw Error('PNG')
+      posterUrl=URL.createObjectURL(blob);preview.src=posterUrl
+      await preview.decode()
+      if(!active())return
+      $('download').href=posterUrl;$('download').download=name
+      $('postNote').textContent=style==='minimal'?T('pocket.noteMinimal'):T('pocket.noteArt')
+      const el=$('postRights')
+      if(illustrated&&style==='art'){
+        el.hidden=false
+        el.innerHTML=T('poster.rightsHtml',{credits:esc('ILLUST.  '+(op.by?.trim()||T('art.artistUnknown')))})
+      }else{el.hidden=true;el.textContent=''}
+      $('loading').hidden=true;frame.hidden=$('postControls').hidden=false
+      if(navigator.canShare&&navigator.share){
+        try{
+          const files=[new File([blob],name,{type:'image/png'})]
+          if(navigator.canShare({files})){
+            $('share').hidden=false
+            $('share').onclick=async()=>{try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say(T('poster.shareFallback'))}}
+          }
+        }catch{}
+      }
+    }catch{
+      if(!active())return
+      $('loading').innerHTML=`${esc(T('poster.fail'))}<button id="retry" class="btn light">${esc(T('poster.retry'))}</button>`
+      $('retry').onclick=render
+    }
+  }
+  await render()
 }

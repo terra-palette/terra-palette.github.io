@@ -66,6 +66,7 @@ jobs:
           node cloud/pages/test-quota.mjs
           node cloud/pages/test-multi.mjs
           node cloud/pages/test-i18n.mjs
+          node cloud/pages/test-outdoor.mjs
           node tools/simulate_encounters.mjs --smoke
 
   publish:

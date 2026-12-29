@@ -60,21 +60,24 @@ const resonantGoals=new Set()
 function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('show');timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function modal(title,content){
   stopArtView?.()
+  closeFinder()
   $('dialog').classList.remove('postcard')
   $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
   $('modalTitle').textContent=title;$('body').innerHTML=content
   if(!$('dialog').open)$('dialog').showModal()
   $('dialog').scrollTop=0;$('dialog').append($('toast'))
 }
-$('close').onclick=()=>$('dialog').close()
-let posterUrl
+$('close').onclick=()=>{closeFinder();$('dialog').close()}
+let posterUrl,stopFinder=null
+function closeFinder(){stopFinder?.();stopFinder=null}
 $('dialog').onclose=()=>{
   if($('dialog').open)return
   stopArtView?.()
+  closeFinder()
   highlightPair()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
-$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)e.target.close()}}
+$('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom){closeFinder();e.target.close()}}}
 async function copy(hex){
   try{await navigator.clipboard.writeText(hex);say(T('photo.copied',{hex}))}
   catch{let e=document.createElement('input');e.value=hex;($('dialog').open?$('dialog'):document.body).append(e);e.select();let ok=false;try{ok=document.execCommand('copy')}catch{}e.remove();if(ok)say(T('photo.copied',{hex}));else window.prompt(T('photo.copyPrompt'),hex)}
@@ -548,7 +551,7 @@ function chooseOutfit(v){
   $('useWalk').onclick=()=>{$('dialog').close();goal=v;go('walk')}
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-back]'))$('dialog').close()
+  if(e.target.closest('[data-back]')){closeFinder();$('dialog').close()}
   if(e.target.closest('[data-sources]'))modal(T('modal.sourcesTitle'),buildSourceInfo())
   const d=e.target.closest('[data-details]'),a=e.target.closest('[data-enlarge]'),s=e.target.closest('[data-outfit]')
   if(s)chooseOutfit(byKey.get(s.dataset.outfit))
@@ -562,11 +565,69 @@ document.addEventListener('click',e=>{
   }
 })
 $('hide').onclick=()=>Profile.toggle('pins')
-let albumTitle='',mediaEpoch=0
+let albumTitle='',mediaEpoch=0,draftTimer=null,draftSavedCount=0,draftRestoredPending=0,draftQuotaWarn=false
+const draftLib=()=>LOCAL_MODE?'local':'demo'
+const draftOwner=()=>typeof Profile!=='undefined'&&Profile.owner?Profile.owner:'guest'
+const hasDrafts=()=>typeof WalkDrafts!=='undefined'&&WalkDrafts.supported()
+function renderDraftStatus(){
+  const el=$('draftStatus')
+  if(!el)return
+  if(isDemo||!collection.length||!hasDrafts()){el.hidden=true;el.textContent='';return}
+  el.hidden=false
+  el.dataset.tone=draftQuotaWarn?'warn':'ok'
+  el.textContent=draftQuotaWarn?T('walk.draftQuota'):T('walk.draftSaved',{n:draftSavedCount||collection.length})
+}
+function persistWalkDraft(immediate=false){
+  clearTimeout(draftTimer)
+  if(!hasDrafts())return
+  if(isDemo||!collection.length){
+    draftSavedCount=0;draftQuotaWarn=false;renderDraftStatus()
+    WalkDrafts.clear(draftLib(),draftOwner())
+    return
+  }
+  const owner=draftOwner(),lib=draftLib(),epoch=mediaEpoch
+  const run=async()=>{
+    if(epoch!==mediaEpoch||isDemo||!collection.length)return
+    const res=await WalkDrafts.save(lib,owner,goal?.key||'',albumTitle,collection)
+    if(epoch!==mediaEpoch)return
+    draftQuotaWarn=res.reason==='quota'
+    draftSavedCount=res.ok?res.count:0
+    renderDraftStatus()
+  }
+  if(immediate)run()
+  else draftTimer=setTimeout(run,250)
+}
+async function restoreWalkDraft(){
+  if(!hasDrafts()||busy||isDemo||collection.length)return
+  const epoch=mediaEpoch,owner=draftOwner(),lib=draftLib()
+  const rec=await WalkDrafts.load(lib,owner)
+  if(!rec||epoch!==mediaEpoch||busy||isDemo||collection.length)return
+  const decoded=[]
+  for(const item of rec.photos){
+    try{
+      const pic=await imageFrom(item.url)
+      if(epoch!==mediaEpoch)return
+      const p=item.p.map(t=>({...t,l:t.l||P.fromHex(t.hex)}))
+      decoded.push({id:item.id,url:item.url,w:item.w,h:item.h,pixels:item.pixels,p,userPhoto:true,title:'',sampleId:'',pic})
+    }catch{}
+  }
+  if(!decoded.length||epoch!==mediaEpoch||collection.length)return
+  const savedGoal=rec.goalKey?byKey.get(rec.goalKey):null
+  if(savedGoal&&!I18n.isSkinHidden(savedGoal))goal=savedGoal
+  albumTitle=rec.title||''
+  if($('albumName'))$('albumName').textContent=albumTitle||T('caption.addTitle')
+  collection=decoded;isDemo=false;draftSavedCount=decoded.length;draftQuotaWarn=false
+  drawHunt([],undefined)
+  if(hunt)say(T('walk.draftRestored',{n:decoded.length}))
+  else draftRestoredPending=decoded.length
+}
 // Photos and drafts belong to the current page identity, never to a merged book.
-function resetProfileMedia(){
+function resetProfileMedia(opts={}){
   if($('reveal').open)Reveal.clear()
+  closeFinder()
+  clearTimeout(draftTimer)
   mediaEpoch++
+  if(opts&&opts.clearOwner&&hasDrafts())WalkDrafts.clear(draftLib(),opts.clearOwner)
   if($('dialog').open)$('dialog').close()
   current=null;results=[];tops=[];lineup=[];selected=0;outcome=null
   $('photo').removeAttribute('src')
@@ -574,11 +635,12 @@ function resetProfileMedia(){
   $('response').hidden=true
   show(samples[0]) // also invalidates any single photo that is still decoding
   albumTitle='';$('albumName').textContent=T('caption.addTitle')
-  collection=[];isDemo=false;resonantGoals.clear()
+  collection=[];isDemo=false;resonantGoals.clear();draftSavedCount=0;draftRestoredPending=0;draftQuotaWarn=false
   $('sampleTitle').textContent=$('sampleResult').textContent=''
   $('singleActions').hidden=true
   $('save').disabled=true
   drawHunt()
+  Promise.resolve().then(()=>restoreWalkDraft())
 }
 function editTitle(multi){
   if(!multi&&!current)return
@@ -588,7 +650,7 @@ function editTitle(multi){
   $('captionForm').onsubmit=e=>{
     e.preventDefault()
     const text=$('entry').value.trim()
-    if(multi)albumTitle=text
+    if(multi){albumTitle=text;persistWalkDraft(true)}
     else current={...current,title:text,customTitle:Boolean(text)} // never edit a shared, cached example
     if(!multi&&!current.userPhoto)$('sampleTitle').textContent=text||T('caption.addTitle')
     $(multi?'albumName':'cap').textContent=text||(multi?T('caption.addTitle'):T('photo.myPhoto'))
@@ -773,7 +835,7 @@ function drawDetail(v){
         <div><h2>${esc(st)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sourcesBtn()}</p><div id="versionRecord"></div><div id="multiHistory" hidden></div></div>
         <div class="colorsBlock"><div class="row"><h3>${esc(T('detail.paletteTitle'))}</h3><small>${esc(T('detail.clickCopyHex'))}</small></div>
           <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(colorWeight).join('')}</div></div>
-        <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}${esc(T('detail.comparePhoto'))}</button><button id="pickWalk" class="btn primary">${icon('focus')}${esc(T('detail.walkWith'))}</button></div>
+        <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}${esc(T('detail.comparePhoto'))}</button><button id="pickPocket" class="btn light">${icon('card')}${esc(T('detail.pocketCard'))}</button><button id="pickWalk" class="btn primary">${icon('focus')}${esc(T('detail.walkWith'))}</button></div>
       </div>
     </div>`
   refreshDetail(v)
@@ -798,7 +860,8 @@ function drawDetail(v){
     $('versions').querySelector('[aria-pressed=true]').focus({preventScroll:true})
   }
   $('return').onclick=()=>go(detailFrom)
-  $('pickWalk').onclick=()=>{goal=v;go('walk')}
+  $('pickPocket').onclick=()=>pocketCard(v)
+  $('pickWalk').onclick=()=>{goal=v;if(!isDemo&&collection.length)persistWalkDraft();go('walk')}
   $('pickMatch').onclick=()=>{
     const i=results.findIndex(r=>r.op===v)
     if(i===-1){say(T('photo.selectFirst'));return}
@@ -826,7 +889,10 @@ function go(key,viaHistory=false){
   if($('dialog').open)$('dialog').close()
   if(variant)drawDetail(variant)
   if(page==='archive'&&!hasRendered)setJob(job)
-  if(hunt)drawHunt()
+  if(hunt){
+    drawHunt()
+    if(draftRestoredPending){say(T('walk.draftRestored',{n:draftRestoredPending}));draftRestoredPending=0}
+  }
   if(page==='single')pinBounds()
   window.scrollTo(0,page==='archive'&&prior==='detail'&&detailFrom==='archive'?archiveY:0)
 }
@@ -915,6 +981,7 @@ function drawHunt(added=[],startedAs){
   $('clear').textContent=T('walk.clearPhotos')
   $('roll').closest('.tray').hidden=!collection.length
   $('roll').innerHTML=collection.map((p,i)=>`<button data-no="${i}" title="${esc(T('walk.removePhotoTitle',{n:i+1}))}"><img src="${p.url}" alt="${esc(T('walk.photoAlt',{n:i+1}))}"><i>${icon('close')}</i></button>`).join('')
+  renderDraftStatus()
   if(hunt)placePicker()
 }
 $('tiles').onclick=e=>{
@@ -922,9 +989,128 @@ $('tiles').onclick=e=>{
   if(!b||busy)return
   explainSlot(+b.dataset.slot)
 }
-$('roll').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||busy)return;collection.splice(+b.dataset.no,1);if(!collection.length){isDemo=false;resonantGoals.clear()}drawHunt()}
-$('clear').onclick=()=>{if(!busy){collection=[];isDemo=false;resonantGoals.clear();drawHunt()}}
+$('roll').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||busy)return;collection.splice(+b.dataset.no,1);if(!collection.length){isDemo=false;resonantGoals.clear()}drawHunt();persistWalkDraft(true)}
+$('clear').onclick=()=>{if(!busy){collection=[];isDemo=false;resonantGoals.clear();drawHunt();persistWalkDraft(true)}}
 $('exportHunt').onclick=()=>poster(true)
+if($('walkPocket'))$('walkPocket').onclick=()=>pocketCard(goal)
+function openColorFinder(){
+  let stream=null,tick=null,lockedSlot=-1,closed=false
+  const off=document.createElement('canvas'),offCtx=off.getContext('2d',{willReadFrequently:true})
+  modal(T('finder.modalTitle'),`<div class="finderBox">
+    <p class="smallprint finderPrivacy">${icon('lock')}<span>${esc(T('finder.privacy'))}</span></p>
+    <div class="finderStage" id="finderStage">
+      <video id="finderVideo" playsinline muted autoplay></video>
+      <div class="reticle" id="finderReticle" aria-hidden="true"><span></span></div>
+      <div class="finderOverlay" id="finderMsg">${esc(T('finder.starting'))}</div>
+    </div>
+    <div class="finderHud">
+      <div class="finderLive">
+        <span class="finderDot" id="finderSwatch"></span>
+        <div><strong id="finderHex">--</strong><small id="finderHint">${esc(T('finder.liveSample'))}</small></div>
+        <span class="finderBadge" id="finderDelta">--</span>
+      </div>
+      <div class="finderSlotNote" id="finderSlotNote">${esc(T('finder.targetHint'))}</div>
+      <div class="finderTargets" id="finderTargets">${goal.p.map((t,i)=>`<button type="button" data-fslot="${i}" style="--c:${t.hex};--ink:${P.ink(t.hex)}" aria-pressed="false"><b>${t.hex}</b><small>${pairs[i]&&!pairs[i].reason?'✓':''}</small></button>`).join('')}</div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="finderSnap" disabled>${icon('camera')}${esc(T('finder.snap'))}</button>
+      <button type="button" class="btn light" id="finderSysCam">${esc(T('finder.systemCam'))}</button>
+    </div>
+    <button type="button" class="full soft" id="finderDone" data-back>${esc(T('finder.done'))}</button>
+  </div>`)
+  const video=$('finderVideo'),msg=$('finderMsg'),snap=$('finderSnap'),reticle=$('finderReticle')
+  function cleanup(){
+    closed=true
+    clearInterval(tick);tick=null
+    if(stream){for(const tr of stream.getTracks())try{tr.stop()}catch{}stream=null}
+    if(video)video.srcObject=null
+  }
+  stopFinder=cleanup
+  function refreshTargetChecks(){
+    const el=$('finderTargets')
+    if(!el)return
+    for(const b of el.children){
+      const i=+b.dataset.fslot
+      b.querySelector('small').textContent=pairs[i]&&!pairs[i].reason?'✓':''
+    }
+  }
+  $('finderTargets').onclick=e=>{
+    const b=e.target.closest('[data-fslot]')
+    if(!b)return
+    const idx=+b.dataset.fslot
+    lockedSlot=lockedSlot===idx?-1:idx
+    for(const btn of $('finderTargets').children)btn.setAttribute('aria-pressed',String(+btn.dataset.fslot===lockedSlot))
+    if(lockedSlot>=0)$('finderSlotNote').textContent=T('finder.lockedSlot',{n:lockedSlot+1,hex:goal.p[lockedSlot].hex})
+    else $('finderSlotNote').textContent=T('finder.targetHint')
+  }
+  $('finderSysCam').onclick=()=>{$('cameraFile').click()}
+  snap.onclick=async()=>{
+    if(!video||!video.videoWidth||busy)return
+    if(!isDemo&&collection.length>=20){say(T('finder.full'));return}
+    snap.disabled=true
+    try{
+      const [cw,ch]=fit(video.videoWidth,video.videoHeight,1050)
+      const c=document.createElement('canvas');c.width=cw;c.height=ch
+      c.getContext('2d').drawImage(video,0,0,cw,ch)
+      const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',.92))
+      c.width=c.height=1
+      if(!blob||closed)return
+      const file=new File([blob],'terra-walk-'+Date.now()+'.jpg',{type:'image/jpeg'})
+      await add([file])
+      if(!closed){
+        refreshTargetChecks()
+        say(T('finder.added',{n:collection.length}))
+      }
+    }finally{if(!closed)snap.disabled=false}
+  }
+  function sampleTick(){
+    if(closed||!video||video.readyState<2||!video.videoWidth)return
+    const sw=160,sh=Math.max(90,Math.round(sw*video.videoHeight/video.videoWidth))
+    if(off.width!==sw||off.height!==sh){off.width=sw;off.height=sh}
+    offCtx.drawImage(video,0,0,sw,sh)
+    const rgb=ColorFinder.sampleCenter(offCtx,sw,sh,.18)
+    const ev=ColorFinder.evaluate(rgb,goal.p,rules.walkDistance,P)
+    if(!ev)return
+    const idx=lockedSlot>=0?lockedSlot:ev.bestIndex
+    const d=ev.distances[idx]
+    const qual=d<=rules.walkDistance?'hit':d<=rules.walkDistance*1.75?'close':'far'
+    $('finderSwatch').style.background=ev.hex
+    $('finderHex').textContent=ev.hex
+    $('finderHint').textContent=hintFor({l:ev.lab}).name
+    const badge=$('finderDelta')
+    badge.dataset.qual=qual
+    badge.textContent=qual==='hit'?T('finder.matchHit',{d:d.toFixed(1)}):qual==='close'?T('finder.matchClose',{d:d.toFixed(1)}):T('finder.matchFar',{d:d.toFixed(1)})
+    reticle.dataset.qual=qual
+    $('finderSlotNote').textContent=lockedSlot>=0
+      ?T('finder.lockedSlot',{n:idx+1,hex:goal.p[idx].hex})
+      :T('finder.autoSlot',{n:idx+1,hex:goal.p[idx].hex})
+    for(const btn of $('finderTargets').children)btn.classList.toggle('closest',+btn.dataset.fslot===idx)
+  }
+  if(!ColorFinder.supported()){
+    msg.textContent=T('finder.denied')
+    return
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(s=>{
+    if(closed){for(const tr of s.getTracks())try{tr.stop()}catch{}return}
+    stream=s
+    video.srcObject=s
+    msg.hidden=true
+    snap.disabled=false
+    video.play?.().catch(()=>{})
+    tick=setInterval(sampleTick,160)
+  }).catch(()=>{
+    if(!closed)msg.textContent=T('finder.denied')
+  })
+}
+if($('walkCamera'))$('walkCamera').onclick=()=>{if(!busy)openColorFinder()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stopFinder){closeFinder();$('dialog').close()}})
+window.addEventListener('pagehide',()=>closeFinder())
+if($('cameraFile'))$('cameraFile').onchange=async e=>{
+  const files=[...e.target.files];e.target.value=''
+  if(!files.length)return
+  if($('dialog').open&&stopFinder)$('dialog').close()
+  await add(files)
+}
 $('open').onclick=()=>$('file').click()
 $('file').onchange=e=>{const files=[...e.target.files];e.target.value='';add(files)}
 async function add(files){
@@ -950,6 +1136,7 @@ async function add(files){
   }finally{
     busy=false
     drawHunt(epoch===mediaEpoch&&targetAtInput===goal?added:[],startedAs)
+    if(epoch===mediaEpoch&&added.length&&!isDemo)persistWalkDraft(true)
     $('open').disabled=false
     placePicker()
   }
@@ -1077,3 +1264,4 @@ if('scrollRestoration' in history)history.scrollRestoration='manual'
 I18n.ready()
 go(location.hash.slice(1)||'single',true)
 show(samples[0])
+Promise.resolve().then(()=>restoreWalkDraft())
