@@ -75,7 +75,7 @@ function page(illustrated){
  const gallery=require('./gallery.cjs')
  const app=src('app.js').replace("'examples/'+id+'.svg'",'('+JSON.stringify(samples)+')[id]')
    .replace("new ResizeObserver(pinBounds).observe($('scene'))","if(window.ResizeObserver)new ResizeObserver(pinBounds).observe($('scene'));else window.addEventListener('resize',pinBounds)")
- let js=[shim,...['i18n','colors','encounter','catalog','emblems','progress','drafts','camera'].map(k=>illustrated&&k==='catalog'?gallery.catalog():src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replaceAll("'logo.svg'",JSON.stringify(pic))].join('\n;\n')
+ let js=[shim,...['i18n','colors','encounter','catalog','emblems','progress','drafts','camera'].map(k=>illustrated&&k==='catalog'?gallery.catalog():src(k+'.js')),app,src('reveal.js'),src('account.js'),src('poster.js').replaceAll("'logo.svg'",JSON.stringify(pic)),src('studio.js')].join('\n;\n')
  let code='{(function(){\n'+js+'\n})()}'
  code=transformSync(code,{minify:true,charset:'utf8',legalComments:'none',target:'es2019',define:{fileDemoImages:'undefined'}}).code.trim()
  if(/<\/script/i.test(code))throw Error('unsanitized')

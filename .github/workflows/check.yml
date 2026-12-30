@@ -68,6 +68,7 @@ jobs:
           node cloud/pages/test-i18n.mjs
           node cloud/pages/test-outdoor.mjs
           node cloud/pages/test-step28.mjs
+          node cloud/pages/test-studio.mjs
           node tools/simulate_encounters.mjs --smoke
 
   publish:

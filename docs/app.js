@@ -62,14 +62,15 @@ function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classLis
 function modal(title,content){
   stopArtView?.()
   closeFinder()
-  $('dialog').classList.remove('postcard','challengeLanding')
+  stopStudio?.();stopStudio=null
+  $('dialog').classList.remove('postcard','challengeLanding','studioDialog')
   $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
   $('modalTitle').textContent=title;$('body').innerHTML=content
   if(!$('dialog').open)$('dialog').showModal()
   $('dialog').scrollTop=0;$('dialog').append($('toast'))
 }
 $('close').onclick=()=>{closeFinder();$('dialog').close()}
-let posterUrl,stopFinder=null
+let posterUrl,stopFinder=null,stopStudio=null
 function closeFinder(){stopFinder?.();stopFinder=null}
 function clearChallengeHash(){
   if(location.hash.startsWith('#challenge/')){
@@ -80,9 +81,10 @@ function clearChallengeHash(){
 $('dialog').onclose=()=>{
   if($('dialog').open)return
   const wasChallenge=$('dialog').classList.contains('challengeLanding')
-  $('dialog').classList.remove('challengeLanding')
+  $('dialog').classList.remove('challengeLanding','studioDialog')
   activeChallengeModal=null
   stopArtView?.()
+  stopStudio?.();stopStudio=null
   closeFinder()
   highlightPair()
   if(wasChallenge)clearChallengeHash()
