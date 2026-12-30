@@ -33,17 +33,27 @@ function headersFor(pathname){
   const out={}
   for(const rule of headerRules){
     const re=new RegExp('^'+rule.pattern.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*')+'$')
-    if(re.test(pathname))Object.assign(out,rule.headers)
+    if(re.test(pathname)){
+      for(const [k,v] of Object.entries(rule.headers)){
+        // Emulate Cloudflare Pages _headers append semantics so duplicate Cache-Control directives fail loudly.
+        out[k]=out[k]?out[k]+', '+v:v
+      }
+    }
   }
   return out
 }
-assert(headersFor('/assets/core.0123456789abcdef.js')['cache-control'].includes('max-age=31536000')&&
-  headersFor('/assets/core.0123456789abcdef.js')['cache-control'].includes('immutable'),'assets immutable 1y')
-assert(headersFor('/art/char_002_amiya_1.webp')['cache-control'].includes('max-age=2592000'),'art 30d')
-assert(headersFor('/faces/char_002_amiya.webp')['cache-control'].includes('max-age=2592000'),'faces 30d')
-assert(headersFor('/sw.js')['cache-control'].includes('max-age=0')&&
-  headersFor('/sw.js')['cache-control'].includes('must-revalidate'),'sw.js no stale cache')
-assert(headersFor('/i18n/en.json')['cache-control'].includes('max-age=86400'),'i18n 24h')
+for(const [path,expected] of [
+  ['/','public, max-age=180, stale-while-revalidate=300'],
+  ['/index.html','public, max-age=180, stale-while-revalidate=300'],
+  ['/sw.js','public, max-age=0, must-revalidate'],
+  ['/assets/core.0123456789abcdef.js','public, max-age=31536000, immutable'],
+  ['/art/char_002_amiya_1.webp','public, max-age=2592000, stale-while-revalidate=604800'],
+  ['/faces/char_002_amiya.webp','public, max-age=2592000, stale-while-revalidate=604800'],
+  ['/i18n/en.json','public, max-age=86400, stale-while-revalidate=604800']
+]){
+  const cc=headersFor(path)['cache-control']
+  assert.equal(cc,expected,'exact single Cache-Control for '+path+': '+cc)
+}
 
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.webp':'image/webp','.json':'application/json; charset=utf-8'}
