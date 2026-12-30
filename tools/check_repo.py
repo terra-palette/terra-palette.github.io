@@ -9,12 +9,20 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 # README screenshots are checked separately from the fixed gallery inventory.
 README_SCREENSHOTS = {
-    "guide/screens/gallery-match.jpg": "9d5d2dd865915d20a48e605ac7673e91b33091ecf98f3a060ea3ed5f0eb398d5",
-    "guide/screens/gallery-palette.jpg": "5ec7560227226979b0e10fa000024befefa72a54fdb70d5f8d44167c50c4833b",
-    "guide/screens/gallery-walk.jpg": "2142492df13f96f6a448c647aef93b1da6b65a037800c27ae5308c6da2653c0b",
-    "guide/screens/en/gallery-match.jpg": "b3d20787aee44551644c64c0b1960629c033d2eb17a8342fd1828136a667932e",
-    "guide/screens/en/gallery-palette.jpg": "6ceb52bbe725222666931d71c99fdaf63e9558c62a7539801e97312ec9da357f",
-    "guide/screens/en/gallery-walk.jpg": "86817b01344d708372b57095589d49d102144e4345bde7d804517c24a2f15bc6",
+    "guide/screens/gallery-match.jpg": "fb8f2bd43393035c1eaa6fd1930594d940566870aec73065ddae88bd74f70e48",
+    "guide/screens/gallery-studio.jpg": "93889f6c175cf5fa1955cda58b6a67d80782c54ebe244ee337870d73397d3558",
+    "guide/screens/gallery-multi.jpg": "2256be57a39c6ad94843ca9b9daa7d2f3fc49c5cff330b45a0d34d0e058220b8",
+    "guide/screens/gallery-palette.jpg": "237f1a0fb4242ecdf8549a24ac3f0c6eeb3cb50d0092dd93a100bee4e84bf8e2",
+    "guide/screens/gallery-pocket.jpg": "e45aeda560362f358697a7e6bdcffd352ac39d1f2624d47f45539cb16274106f",
+    "guide/screens/gallery-challenge.jpg": "2c5d0839b4562ea69be6927e4482a255bd470d3b24467012794bb1f723557bec",
+    "guide/screens/gallery-walk.jpg": "3304ecab8ce5a1116dc50630e996800814bc22363befa8894400f3e3c324003c",
+    "guide/screens/en/gallery-match.jpg": "1857b98df0c7d24d473fc7fc7ec22ce1a7918517878fabf706ee887705462f64",
+    "guide/screens/en/gallery-studio.jpg": "37cb376e125009e9032f01ab422bcf67d535f8fe8307c29a40d5294c77e5e820",
+    "guide/screens/en/gallery-multi.jpg": "0506999fd4f9337fecf15711602433f7c52e9027ff8568ccad3fb31539540f2d",
+    "guide/screens/en/gallery-palette.jpg": "109ac252bbef26535e757c85082c141d8c8847e483a7a1e477c50abcb843f05e",
+    "guide/screens/en/gallery-pocket.jpg": "ddcb9d985950c7e3ffb918ada2badaea16bea1bf081499fbf1358e8a5b574afe",
+    "guide/screens/en/gallery-challenge.jpg": "67c8da80c83c7cdd6ac8adb66a38222b97b9745bf4cddbca00de0d519fc18d3b",
+    "guide/screens/en/gallery-walk.jpg": "63b7ca5bfaed0e6a749b5e5fc2f6c2b905db552e94ecf0e267c311d65ed0b3cc",
 }
 GALLERY_SHA = "a6ee35f36bd8de06fd29e81675ddc07cf1eef3e7fcdbd743398de36e108eb7f4"
 CORE = {
@@ -39,7 +47,7 @@ CORE = {
     "tools/update_assets.py", "tools/asset_sources.py", "tools/asset_store.py",
     "tools/build_palettes.cjs", "tools/test_updates.py",
     ".gitattributes", ".gitignore", ".github/workflows/check.yml", "README.md",
-    "README.en.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
+    "README.zh-CN.md", "CHANGELOG.md", "Start-Windows.cmd", "docs/.nojekyll",
     "docs/index.html", "docs/style.css", "docs/logo.svg", "docs/i18n.js", "docs/colors.js", "docs/encounter.js",
     "tools/test_encounter.cjs", "docs/progress.js", "docs/drafts.js", "docs/camera.js", "docs/account.js", "docs/account.css",
     "Start-Account.cmd", "tools/accounts.py", "tools/test_accounts.py", "tools/test_progress.cjs",
