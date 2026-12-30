@@ -21,6 +21,7 @@ const paths={
   card:'M2 4h20v16H2zM15 8h4v4h-4zM5 10h6M5 14h4',
   sun:'M12 2v20M2 12h20M5 5l14 14M5 19L19 5',
   compare:'M5 3h14v18H5zM12 3v18M8.5 6v12',
+  share:'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
   camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'
 }
 function icon(n){return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[n]}"/></svg>`}
@@ -55,13 +56,13 @@ const drawsArt = bundledArt || LOCAL_MODE
 const editionLabel=()=>bundledArt?T('archive.editionGallery'):LOCAL_MODE?T('archive.editionLocal'):T('archive.editionDemo')
 const edition = bundledArt ? '干员色库' : LOCAL_MODE ? '本地色库' : '演示色库'
 let current,results=[],tops=[],lineup=[],selected=0,hunt=false,goal=(data.find(o=>o.n===FEATURED[0])||data[0]).skins[0],collection=[],pairs=[],isDemo=false,busy=false,seq=0,timer
-let outcome=null
+let outcome=null,challengeTarget=null,activeChallengeModal=null
 const resonantGoals=new Set()
 function say(t){clearTimeout(timer);$('toast').textContent=t;$('toast').classList.add('show');timer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function modal(title,content){
   stopArtView?.()
   closeFinder()
-  $('dialog').classList.remove('postcard')
+  $('dialog').classList.remove('postcard','challengeLanding')
   $('dialog').classList.toggle('big',content.includes('class="enlarged"'))
   $('modalTitle').textContent=title;$('body').innerHTML=content
   if(!$('dialog').open)$('dialog').showModal()
@@ -70,11 +71,21 @@ function modal(title,content){
 $('close').onclick=()=>{closeFinder();$('dialog').close()}
 let posterUrl,stopFinder=null
 function closeFinder(){stopFinder?.();stopFinder=null}
+function clearChallengeHash(){
+  if(location.hash.startsWith('#challenge/')){
+    history.replaceState(history.state,'','#encounter')
+    routedHash=location.hash
+  }
+}
 $('dialog').onclose=()=>{
   if($('dialog').open)return
+  const wasChallenge=$('dialog').classList.contains('challengeLanding')
+  $('dialog').classList.remove('challengeLanding')
+  activeChallengeModal=null
   stopArtView?.()
   closeFinder()
   highlightPair()
+  if(wasChallenge)clearChallengeHash()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
 $('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom){closeFinder();e.target.close()}}}
@@ -154,6 +165,7 @@ function syncPhotoLabels(){
 }
 function computeMatch(im,keepKey=''){
   const pool=activeVariants()
+  if(challengeTarget&&!pool.includes(challengeTarget))pool.push(challengeTarget)
   results=(pool.length?pool:variants).map(op=>P.match(im.p,op)).sort((a,b)=>a.cost-b.cost||(a.op.key<b.op.key?-1:1))
   results.forEach((r,i)=>{r.rank=i})
   outcome=Encounter.multi(im,results)
@@ -178,7 +190,7 @@ async function show(info){
   $('reading').hidden=!(info instanceof File)
   try{
     let im=await read(info,false);if(seq!==n)return
-    if(page==='single'&&$('dialog').open)$('dialog').close()
+    if(page==='single'&&$('dialog').open&&(info instanceof File||!$('dialog').classList.contains('challengeLanding')))$('dialog').close()
     current=im;selected=0
     $('single').classList.toggle('example',!im.userPhoto)
     $('single').classList.toggle('tall',im.w/im.h<1.45)
@@ -528,9 +540,11 @@ function display(){
   })
   $('seek').onclick=()=>{goal=v;go('walk')}
   $('compare').onclick=()=>compare()
+  if($('singleChallenge'))$('singleChallenge').onclick=()=>challengeCard(v)
   $('singleActions').hidden=false
   $('save').disabled=false
   $('save').onclick=()=>poster(false)
+  renderChallengeBanner()
 }
 function chooseOutfit(v){
   const vis=activeSkinsOf(v.owner),skins=vis.includes(v)?vis:vis.length?vis.concat(v):v.owner.skins
@@ -629,7 +643,7 @@ function resetProfileMedia(opts={}){
   mediaEpoch++
   if(opts&&opts.clearOwner&&hasDrafts())WalkDrafts.clear(draftLib(),opts.clearOwner)
   if($('dialog').open)$('dialog').close()
-  current=null;results=[];tops=[];lineup=[];selected=0;outcome=null
+  current=null;results=[];tops=[];lineup=[];selected=0;outcome=null;challengeTarget=null;activeChallengeModal=null
   $('photo').removeAttribute('src')
   for(const id of ['cap','picked','pins','result','response','ranking'])$(id).textContent=''
   $('response').hidden=true
@@ -835,7 +849,7 @@ function drawDetail(v){
         <div><h2>${esc(st)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sourcesBtn()}</p><div id="versionRecord"></div><div id="multiHistory" hidden></div></div>
         <div class="colorsBlock"><div class="row"><h3>${esc(T('detail.paletteTitle'))}</h3><small>${esc(T('detail.clickCopyHex'))}</small></div>
           <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div><div class="weights">${v.p.map(colorWeight).join('')}</div></div>
-        <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}${esc(T('detail.comparePhoto'))}</button><button id="pickPocket" class="btn light">${icon('card')}${esc(T('detail.pocketCard'))}</button><button id="pickWalk" class="btn primary">${icon('focus')}${esc(T('detail.walkWith'))}</button></div>
+        <div class="actions"><button id="pickMatch" class="btn light">${icon('compare')}${esc(T('detail.comparePhoto'))}</button><button id="pickPocket" class="btn light">${icon('card')}${esc(T('detail.pocketCard'))}</button><button id="pickChallenge" class="btn light">${icon('share')}${esc(T('challenge.btn'))}</button><button id="pickWalk" class="btn primary">${icon('focus')}${esc(T('detail.walkWith'))}</button></div>
       </div>
     </div>`
   refreshDetail(v)
@@ -861,6 +875,7 @@ function drawDetail(v){
   }
   $('return').onclick=()=>go(detailFrom)
   $('pickPocket').onclick=()=>pocketCard(v)
+  if($('pickChallenge'))$('pickChallenge').onclick=()=>challengeCard(v)
   $('pickWalk').onclick=()=>{goal=v;if(!isDemo&&collection.length)persistWalkDraft();go('walk')}
   $('pickMatch').onclick=()=>{
     const i=results.findIndex(r=>r.op===v)
@@ -869,16 +884,85 @@ function drawDetail(v){
     if(innerWidth<825)$('result').scrollIntoView({block:'nearest'})
   }
 }
+function renderChallengeBanner(){
+  const el=$('challengeBanner')
+  if(!el)return
+  if(!challengeTarget||page!=='single'){el.hidden=true;el.innerHTML='';return}
+  const v=challengeTarget,nm=opLabel(v),st=skinLabel(v)
+  const hit=Boolean(current?.userPhoto&&outcome?.earned&&outcome.members.some(m=>m.r.op.key===v.key))
+  const rIdx=current?.userPhoto?results.findIndex(x=>x.op.key===v.key):-1
+  const rankRes=rIdx>=0?results[rIdx]:null
+  const statusLine=hit?T('challenge.bannerWon',{name:nm,title:st}):
+    rankRes?T('challenge.bannerTry',{cost:metric(rankRes.cost,rules.limit,2),rank:rIdx+1}):
+    T('challenge.bannerReady',{name:nm,title:st})
+  el.hidden=false
+  el.classList.toggle('won',hit)
+  el.innerHTML=`<img src="${v.owner.hasFace?face(v.owner):emblem(v)}" alt="">
+    <div class="cbInfo">
+      <div class="cbHead"><b>${esc(T('challenge.bannerTag'))}</b><span>${esc(nm)} · ${esc(st)}</span>${mini(v.p)}</div>
+      <p>${esc(statusLine)}</p>
+    </div>
+    <div class="cbBtns">
+      ${rankRes&&!hit?`<button type="button" id="challengeCompare" class="btn light">${esc(T('challenge.bannerCompare'))}</button>`:''}
+      <button type="button" id="challengePickPhoto" class="btn primary">${icon('camera')}${esc(T('challenge.bannerPick'))}</button>
+      <button type="button" id="challengeDismiss" class="soft" aria-label="${esc(T('modal.closeAria'))}">${icon('close')}</button>
+    </div>`
+  $('challengePickPhoto').onclick=()=>$('file').click()
+  $('challengeDismiss').onclick=()=>{challengeTarget=null;renderChallengeBanner()}
+  if($('challengeCompare'))$('challengeCompare').onclick=()=>{selected=rIdx;display();compare()}
+}
+function openChallengeLanding(v){
+  activeChallengeModal=v
+  const nm=opLabel(v),st=skinLabel(v),hiddenInServer=I18n.isSkinHidden(v)
+  modal(T('challenge.landingTitle'),`<div class="challengeLandingBody">
+    <p class="challengeEyebrow">// ${esc(T('challenge.canvasHead'))}</p>
+    ${plate(v,T('challenge.targetTag'),false)}
+    <p class="challengeLead">${esc(T('challenge.landingLead',{name:nm,title:st}))}</p>
+    <div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
+    <div class="challengeCues">${v.p.map(t=>`<span><i style="background:${t.hex}"></i>${esc(hintFor(t).name)}</span>`).join('')}</div>
+    ${hiddenInServer?`<p class="note challengeServerNote">${esc(T('challenge.unreleasedNotice'))}</p>`:''}
+    <div class="challengeActions">
+      <button type="button" id="acceptChallengeSingle" class="btn primary full">${icon('camera')}${esc(T('challenge.acceptSingle'))}</button>
+      <div class="actions">
+        <button type="button" id="acceptChallengeWalk" class="btn light">${icon('layers')}${esc(T('challenge.acceptWalk'))}</button>
+        <button type="button" id="acceptChallengeDetail" class="btn light">${icon('book')}${esc(T('challenge.acceptDetail'))}</button>
+      </div>
+    </div>
+  </div>`)
+  $('dialog').classList.add('challengeLanding')
+  PortraitFocus.centerSingle($('body').querySelector('.artOpen img'),v)
+  $('acceptChallengeSingle').onclick=()=>{
+    challengeTarget=v
+    clearChallengeHash()
+    $('dialog').close()
+    renderChallengeBanner()
+  }
+  $('acceptChallengeWalk').onclick=()=>{
+    challengeTarget=null
+    goal=v
+    if(!isDemo&&collection.length)persistWalkDraft(true)
+    $('dialog').classList.remove('challengeLanding')
+    $('dialog').close()
+    go('walk')
+  }
+  $('acceptChallengeDetail').onclick=()=>{
+    $('dialog').classList.remove('challengeLanding')
+    $('dialog').close()
+    openDetail(v)
+  }
+}
 function go(key,viaHistory=false){
   if(busy&&!viaHistory){say(T('photo.busyWait'));return}
   if($('reveal').open)Reveal.clear()
   if(key==='encounter')key='single'
   if(viaHistory&&location.hash==='#single')history.replaceState(history.state,'','#encounter')
-  const variant=key.startsWith('op/')?byKey.get(key.slice(3)):null
-  if(!variant&&!['single','walk','archive'].includes(key))key='single'
+  const challengeRaw=key.startsWith('challenge/')?key.slice(10):''
+  const challengeOp=/^(?:demo_[0-9]{1,8}_[0-9]{1,8}|char_[0-9]{1,6}_[A-Za-z0-9_-]{1,80})$/.test(challengeRaw)?byKey.get(challengeRaw):null
+  const variant=!challengeOp&&key.startsWith('op/')?byKey.get(key.slice(3)):null
+  if(!variant&&!challengeOp&&!['single','walk','archive'].includes(key))key='single'
   const prior=page
-  page=variant?'detail':key;hunt=page==='walk'
-  const hash=key==='single'?'#encounter':'#'+key
+  page=variant?'detail':challengeOp?'single':key;hunt=page==='walk'
+  const hash=challengeOp?'#challenge/'+challengeOp.key:key==='single'?'#encounter':'#'+key
   if(!viaHistory&&location.hash!==hash)history.pushState({},'',hash)
   routedHash=location.hash
   for(const id of ['single','archive','detail','hunt'])$(id).hidden=id!==(hunt?'hunt':page)
@@ -893,7 +977,8 @@ function go(key,viaHistory=false){
     drawHunt()
     if(draftRestoredPending){say(T('walk.draftRestored',{n:draftRestoredPending}));draftRestoredPending=0}
   }
-  if(page==='single')pinBounds()
+  if(page==='single'){pinBounds();renderChallengeBanner()}
+  if(challengeOp)openChallengeLanding(challengeOp)
   window.scrollTo(0,page==='archive'&&prior==='detail'&&detailFrom==='archive'?archiveY:0)
 }
 $('switch').onclick=$('library').onclick=()=>go('archive')
@@ -993,6 +1078,7 @@ $('roll').onclick=e=>{let b=e.target.closest('[data-no]');if(!b||busy)return;col
 $('clear').onclick=()=>{if(!busy){collection=[];isDemo=false;resonantGoals.clear();drawHunt();persistWalkDraft(true)}}
 $('exportHunt').onclick=()=>poster(true)
 if($('walkPocket'))$('walkPocket').onclick=()=>pocketCard(goal)
+if($('walkChallenge'))$('walkChallenge').onclick=()=>challengeCard(goal)
 function openColorFinder(){
   let stream=null,tick=null,lockedSlot=-1,closed=false
   const off=document.createElement('canvas'),offCtx=off.getContext('2d',{willReadFrequently:true})
@@ -1245,6 +1331,8 @@ I18n.onChange(()=>{
     syncPhotoLabels();display()
   }
   placePicker()
+  renderChallengeBanner()
+  if(activeChallengeModal&&$('dialog').open&&$('dialog').classList.contains('challengeLanding'))openChallengeLanding(activeChallengeModal)
   if(page==='archive')setJob(job)
   else if(page==='detail'&&activeVariant){
     if(I18n.isSkinHidden(activeVariant)){

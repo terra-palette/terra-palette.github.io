@@ -11,6 +11,7 @@ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:pr
 const cases=[
   ['/',''],['/index.html#single','#encounter'],['/?key=discard#archive','#archive'],
   ['/#walk','#walk'],['/#encounter','#encounter'],['/#op/demo_01_1','#op/demo_01_1'],
+  ['/#challenge/demo_01_1','#challenge/demo_01_1'],['/#challenge/demo_01_1%3Fbad=1',''],
   ['/#other',''],['/?next=https://example.invalid#//example.invalid',''],
   ['/#op/demo_01_1%3Ftoken=invalid',''],['/preview.html?drop=1#archive','#archive']
 ]

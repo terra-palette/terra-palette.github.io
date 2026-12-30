@@ -69,6 +69,7 @@ require('./test_encounter.cjs')(ops)
 require('./test_progress.cjs')
 require('./test_i18n.cjs')
 require('./test_outdoor.cjs')
+require('./test_step28.cjs')
 
 // The public gallery and future local imports both use the portrait builder.
 function samplePortrait(blocks,scatter=false,alpha=255){
