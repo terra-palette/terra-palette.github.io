@@ -13,7 +13,7 @@ const PostcardStudio=(()=>{
   }
   const TEMPLATES=['editorial','polaroid','cinema','gallery']
   const STICKERS=['frame','brand','stamp','rhombus','tape','spark']
-  const LIMITS={maxTexts:3,maxStickers:5,maxImages:3,maxOps:4,maxTextLen:40,maxImageEdge:1000}
+  const LIMITS={maxTexts:3,maxStickers:5,maxImages:3,maxOps:6,maxTextLen:40,maxImageEdge:1000}
 
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:lo))
 
@@ -77,13 +77,26 @@ const PostcardStudio=(()=>{
     const tpl=TEMPLATES.includes(opts.template)?opts.template:defTpl
     const ratio=RATIOS[opts.ratio]?opts.ratio:(opts.landscape?'landscape':'portrait')
     const hasPhotoColors=Boolean(opts.hasPhotoColors)
+    const initOps=Math.max(1,Math.min(LIMITS.maxOps,Number(opts.initialOps)||1))
+    const artLayers=[]
+    if(initOps===1){
+      artLayers.push({id:'art-0',type:'art',core:true,opIdx:0,visible:true,x:.67,y:.55,scale:.88,rot:0,opacity:1,flipX:false,shadow:true})
+    }else{
+      // Spread multiple co-matched operators cleanly across the scene with gentle stagger!
+      const sc=initOps===2?.76:initOps===3?.64:initOps===4?.54:.48
+      for(let i=0;i<initOps;i++){
+        const x=initOps===1?.5:(.14+(i/(initOps-1))*.72)
+        const y=initOps<=3?.56:(i%2===0?.44:.60)
+        artLayers.push({id:i===0?'art-0':'art-init-'+i,type:'art',core:i===0,opIdx:i,visible:true,x,y,scale:sc,rot:0,opacity:1,flipX:false,shadow:true})
+      }
+    }
     const layers=[
-      {id:'art-0',type:'art',core:true,opIdx:0,visible:true,x:.67,y:.55,scale:.88,rot:0,opacity:1,flipX:false,shadow:true},
+      ...artLayers,
       {id:'name-0',type:'nameplate',core:true,opIdx:0,visible:true,x:.25,y:.15,scale:1,rot:0,opacity:1,style:tpl==='polaroid'||tpl==='gallery'?'paper':'glass'},
       {id:'sw-0',type:'swatches',core:true,visible:true,x:.28,y:.87,scale:1,rot:0,opacity:1,layout:'row',source:hasPhotoColors?'pair':'op',showHex:true}
     ]
     return {
-      ratio,template:tpl,selected:'art-0',nextId:1,
+      ratio,template:tpl,selected:'art-0',nextId:initOps,
       bg:{photoIdx:0,x:.5,y:.5,zoom:1,dim:.14,blur:0},
       layers
     }
@@ -168,11 +181,16 @@ const PostcardStudio=(()=>{
   }
 
   function activeCredits(state,ops,drawsArt,tFn){
-    const visIdx=state.layers.filter(l=>l.type==='art'&&l.visible).map(l=>l.opIdx)
-    const used=(visIdx.length?visIdx:[0]).map(i=>ops[i]).filter(Boolean)
+    const seenIdx=new Set(),used=[]
+    for(const l of state.layers){
+      if(l.type==='art'&&l.visible&&!seenIdx.has(l.opIdx)&&ops[l.opIdx]){
+        seenIdx.add(l.opIdx);used.push(ops[l.opIdx])
+      }
+    }
+    if(!used.length)return {illustrated:false,hasVisibleArt:false,line:'',used:[]}
     const illustrated=used.some(o=>drawsArt&&o.hasArt)
     const names=[...new Set(used.map(o=>drawsArt&&o.hasArt?(o.by?.trim()||tFn('art.artistUnknown')):tFn('art.craneCredit')))]
-    return {illustrated,line:(illustrated?'ILLUST.  ':'')+names.join(' / '),used}
+    return {illustrated,hasVisibleArt:true,line:(illustrated?'ILLUST.  ':'')+names.join(' / '),used}
   }
 
   function paint(ctx,state,assets,opts={}){
@@ -457,24 +475,29 @@ const PostcardStudio=(()=>{
       ctx.strokeRect(stage.x+.9,stage.y+.9,stage.w-1.8,stage.h-1.8)
     }
 
-    // 3. Fixed compact bottom info & copyright bar (always visible, never removable)
+    // 3. Fixed compact bottom info & copyright bar (dynamically reflects visible operators on canvas)
     const fInk=lightFooter?'#182028':'#F0F7FB'
     const fMute=lightFooter?'#5A6673':'#A6B7C5'
     const fAcc=lightFooter?'#1B6E8C':'#5BD7FF'
     const cr=activeCredits(state,ops,drawsArt,T)
     const fMid=footer.y+Math.round(footer.h*.44)
     const fLow=footer.y+Math.round(footer.h*.76)
-    const matchText=assets.matchSummary||(op0?opLabel(op0)+' · '+skinLabel(op0):'Terra Palette')
+    const visNames=cr.used.length===1?opLabel(cr.used[0])+' · '+skinLabel(cr.used[0]):
+      cr.used.length>1?cr.used.map(opLabel).join(' / '):
+      (op0?opLabel(op0)+' · '+skinLabel(op0):'Terra Palette')
+    const matchText=cr.used.length>1
+      ?visNames+'  ·  '+Encounter.tier(cr.used.length).title
+      :(assets.walkStatus?visNames+'  /  '+assets.walkStatus:visNames)
     if(assets.mark){
       const ms=32
       if(typeof drawLogoMark==='function')drawLogoMark(ctx,assets.mark,footer.x,fMid-23,ms,lightFooter)
       else ctx.drawImage(assets.mark,footer.x,fMid-23,ms,ms)
     }
     const leftPad=assets.mark?42:0
-    text(matchText,footer.x+leftPad,fMid,24,700,fInk,Math.round(footer.w*.56)-leftPad)
-    text(cr.line,footer.x+footer.w,fMid,19,550,fMute,Math.round(footer.w*.42),'right')
+    text(matchText,footer.x+leftPad,fMid,24,700,fInk,Math.round(footer.w*(cr.line?.54:.92))-leftPad)
+    if(cr.line)text(cr.line,footer.x+footer.w,fMid,19,550,fMute,Math.round(footer.w*.44),'right')
     text(cr.illustrated?T('poster.canvasGame')+'  ·  '+T('poster.canvasFan'):T('poster.canvasOrig'),footer.x,fLow,18,600,fAcc,Math.round(footer.w*.52))
-    text(cr.illustrated?T('poster.canvasCopy'):T('poster.canvasCrane'),footer.x+footer.w,fLow,17,450,fMute,Math.round(footer.w*.46),'right')
+    text(cr.illustrated?T('poster.canvasCopy'):(cr.hasVisibleArt?T('poster.canvasCrane'):T('poster.canvasFan')),footer.x+footer.w,fLow,17,450,fMute,Math.round(footer.w*.46),'right')
 
     return {lay,boxes,credits:cr}
   }
@@ -499,7 +522,8 @@ const PostcardStudio=(()=>{
     const state=createState({
       defaultTheme:typeof readDefaultPostcardTheme==='function'?readDefaultPostcardTheme():'dark',
       landscape:photos[0]&&photos[0].w/photos[0].h>1.2,
-      hasPhotoColors:photoColors.length>0
+      hasPhotoColors:photoColors.length>0,
+      initialOps:ctxData.initialOps||1
     })
     const customImages=new Map()
     let destroyed=false,lastBoxes=[],lastLay=frameLayout(state.ratio,state.template)
@@ -522,6 +546,7 @@ const PostcardStudio=(()=>{
         </div>
         <div class="studioGroup">
           <div class="studioRowHead"><span class="studioLabel">${esc(T('studio.layersTitle'))}</span><div class="studioAddBtns">
+            ${ops.length>1?`<button type="button" id="studioAddCoOpTop" class="soft">+ ${esc(T('studio.addCoOp'))}</button>`:''}
             <button type="button" id="studioAddText" class="soft">+ ${esc(T('studio.addText'))}</button>
             <button type="button" id="studioAddSticker" class="soft">+ ${esc(T('studio.addSticker'))}</button>
             <button type="button" id="studioAddImage" class="soft">+ ${esc(T('studio.addImage'))}</button>
@@ -545,7 +570,7 @@ const PostcardStudio=(()=>{
     const cv=host.querySelector('#studioCanvas')
     const cctx=cv.getContext('2d')
 
-    const assets=()=>({ops,arts,photos,photoColors,mark,customImages,matchSummary:ctxData.matchSummary})
+    const assets=()=>({ops,arts,photos,photoColors,mark,customImages,matchSummary:ctxData.matchSummary,walkStatus:ctxData.walkStatus||''})
 
     function layerLabel(l){
       if(l.type==='art')return T('studio.layerArt')+(ops.length>1?' · '+opLabel(ops[l.opIdx]||ops[0]):'')
@@ -589,6 +614,8 @@ const PostcardStudio=(()=>{
         </div>`)
       ]
       list.innerHTML=chips.join('')
+      const topAdd=host.querySelector('#studioAddCoOpTop')
+      if(topAdd)topAdd.hidden=state.layers.filter(x=>x.type==='art').length>=Math.min(LIMITS.maxOps,ops.length)
     }
 
     function colorPaletteChoices(currentHex){
@@ -759,14 +786,14 @@ const PostcardStudio=(()=>{
         if(state.layers.filter(x=>x.type==='image').length>=LIMITS.maxImages){say(T('studio.limitImage',{n:LIMITS.maxImages}));return}
         host.querySelector('#studioImageInput').click();return
       }
-      if(b.id==='studioAddCoOp'){
+      if(b.id==='studioAddCoOp'||b.id==='studioAddCoOpTop'){
         const used=new Set(state.layers.filter(x=>x.type==='art').map(x=>x.opIdx))
         const nextIdx=ops.findIndex((_,i)=>!used.has(i))
         if(nextIdx>=0&&addOperatorLayer(state,nextIdx,ops.length))syncAll()
         return
       }
       if(b.id==='studioReset'){
-        const fresh=createState({defaultTheme:typeof readDefaultPostcardTheme==='function'?readDefaultPostcardTheme():'dark',ratio:state.ratio,template:state.template,hasPhotoColors:photoColors.length>0})
+        const fresh=createState({defaultTheme:typeof readDefaultPostcardTheme==='function'?readDefaultPostcardTheme():'dark',ratio:state.ratio,template:state.template,hasPhotoColors:photoColors.length>0,initialOps:ctxData.initialOps||1})
         state.bg=fresh.bg;state.layers=fresh.layers;state.selected=fresh.selected
         customImages.clear()
         syncAll();return
@@ -881,6 +908,8 @@ const PostcardStudio=(()=>{
       }
     }
 
+    renderLayerChips()
+    renderInspector()
     // Load brand mark & operator illustrations, then paint!
     const [mImg,...aImgs]=await Promise.all([imageFrom(logoUrl),...ops.map(o=>imageFrom(artUrl(o)))])
     if(destroyed)return {destroy(){}}

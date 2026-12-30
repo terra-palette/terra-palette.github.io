@@ -253,6 +253,8 @@ async function poster(multi,opts={}){
             opLabel(op)+' · '+skinLabel(op)+(multi?'  /  '+status:'')
           studioHandle=await PostcardStudio.mount($('studioPostPane'),{
             ops:studioOps,photos,photoColors:studioPhotoColors,caption,matchSummary:summary,
+            walkStatus:multi?status:'',
+            initialOps:canGroup&&cardScope==='multi'?Math.min(pickedIdx.length,studioOps.length):1,
             backLabel:multi?T('poster.backWalk'):T('poster.backMatch')
           })
           stopStudio=()=>{studioHandle?.destroy?.();studioHandle=null}

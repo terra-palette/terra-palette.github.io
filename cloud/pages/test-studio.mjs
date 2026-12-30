@@ -68,6 +68,12 @@ try{
     await p.waitForSelector('#studioCanvas')
     await p.waitForSelector('#studioLayerList .studioChip')
     await fit('studio initial')
+    if(mobile){
+      const dbox=await p.locator('#dialog.studioDialog').boundingBox()
+      const scbox=await p.locator('#studioCanvas').boundingBox()
+      assert(dbox.width>=width-1&&dbox.height>=height-1,'mobile studio is full-screen: '+JSON.stringify(dbox))
+      assert(scbox.width>=width-30,'mobile studio canvas spans full width: '+JSON.stringify(scbox))
+    }
 
     // Switch ratios & templates
     await p.click('[data-sratio="portrait"]')
@@ -133,7 +139,7 @@ try{
     assert.equal(await p.locator('#studioLayerList .studioChip').count(),countBefore,'studio layers preserved on tab toggle')
     await p.click('#close')
 
-    // 2. Multi-Encounter studio: add co-matched operator onto canvas!
+    // 2. Multi-Encounter studio: auto-populates all 4 co-matched operators & dynamically updates visible artist credits!
     const multiB64=await p.evaluate(hexes=>{
       const c=document.createElement('canvas');c.width=800;c.height=420
       const g=c.getContext('2d'),sw=c.width/hexes.length
@@ -145,9 +151,21 @@ try{
     await p.click('#arrivalPoster')
     await p.waitForSelector('#postModeTabs')
     await p.click('[data-pmode="studio"]')
-    await p.waitForSelector('#studioAddCoOp')
-    await p.click('#studioAddCoOp')
-    assert.equal(await p.locator('#studioLayerList [data-sel^="art-"]').count(),2,'added second co-matched operator')
+    await p.waitForSelector('#studioLayerList [data-sel^="art-"]')
+    await p.waitForFunction(()=>document.getElementById('studioRights')?.textContent.includes('ILLUST.'))
+    assert.equal(await p.locator('#studioLayerList [data-sel^="art-"]').count(),4,'auto-populated all 4 co-matched operators')
+    const rightsAll=await p.innerText('#studioRights')
+    // Hide 3 extra operators -> credits dynamically shrink to ONLY the remaining visible operator!
+    for(const id of ['art-init-1','art-init-2','art-init-3'])await p.click('[data-eye="'+id+'"]')
+    const rightsOne=await p.innerText('#studioRights')
+    assert(rightsOne.length<rightsAll.length,'hiding extra operators narrows artist credits to visible portraits only')
+    // Delete one extra operator -> + Add Co-Matched Op button appears & restores it
+    await p.click('[data-sel="art-init-3"]')
+    await p.click('[data-del="art-init-3"]')
+    assert.equal(await p.locator('#studioLayerList [data-sel^="art-"]').count(),3)
+    await p.waitForSelector('#studioAddCoOpTop:not([hidden])')
+    await p.click('#studioAddCoOpTop')
+    assert.equal(await p.locator('#studioLayerList [data-sel^="art-"]').count(),4,'re-added deleted co-matched operator')
     await p.click('#close')
 
     // 3. Color Walk studio: switch among the 5 walk photos as backdrop
