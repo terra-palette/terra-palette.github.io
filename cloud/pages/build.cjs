@@ -362,7 +362,7 @@ function page(illustrated){
  save(path.join(dir,'index.html'),html)
  save(path.join(dir,'sw.js'),swCode)
  save(path.join(dir,'_headers'),src('_headers')
-   .replace('no-cache','public, max-age=180, stale-while-revalidate=300')
+   .replaceAll('no-cache','public, max-age=180, stale-while-revalidate=300')
    .replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'")
    .replace('strict-origin-when-cross-origin','no-referrer'))
  for(const k of ['_routes.json','robots.txt'])save(path.join(dir,k),src(k))

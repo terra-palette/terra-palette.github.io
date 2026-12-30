@@ -1,11 +1,16 @@
 /*
-  Cache-Control: no-cache
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   X-Robots-Tag: noindex, nofollow, noarchive
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: GENERATED
   Permissions-Policy: geolocation=(), microphone=(), payment=()
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
 
 /sw.js
   Cache-Control: public, max-age=0, must-revalidate
@@ -26,3 +31,6 @@
 /og-card.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Robots-Tag: noindex, noarchive
+
+/robots.txt
+  Cache-Control: public, max-age=86400
