@@ -221,6 +221,7 @@ try{
     // Accept single-photo challenge -> banner appears, hash cleans to #encounter, matching photo clears challenge!
     await p.click('#acceptChallengeSingle')
     await p.locator('#dialog[open]').waitFor({state:'detached'})
+    await p.waitForFunction(()=>location.hash==='#encounter')
     assert.equal(new URL(p.url()).hash,'#encounter')
     await p.waitForSelector('#challengeBanner:not([hidden])')
     const winFile=await makeStripes(p,targetEntry.skin.p,'win-challenge.png')

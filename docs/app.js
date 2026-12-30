@@ -71,6 +71,12 @@ function modal(title,content){
 $('close').onclick=()=>{closeFinder();$('dialog').close()}
 let posterUrl,stopFinder=null
 function closeFinder(){stopFinder?.();stopFinder=null}
+function clearChallengeHash(){
+  if(location.hash.startsWith('#challenge/')){
+    history.replaceState(history.state,'','#encounter')
+    routedHash=location.hash
+  }
+}
 $('dialog').onclose=()=>{
   if($('dialog').open)return
   const wasChallenge=$('dialog').classList.contains('challengeLanding')
@@ -79,10 +85,7 @@ $('dialog').onclose=()=>{
   stopArtView?.()
   closeFinder()
   highlightPair()
-  if(wasChallenge&&location.hash.startsWith('#challenge/')){
-    history.replaceState(history.state,'','#encounter')
-    routedHash=location.hash
-  }
+  if(wasChallenge)clearChallengeHash()
   if(posterUrl){let last=posterUrl;posterUrl=null;setTimeout(()=>URL.revokeObjectURL(last),30000)}
   document.body.append($('toast'));$('body').innerHTML=''}
 $('dialog').onclick=e=>{if(e.target===$('dialog')){let r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom){closeFinder();e.target.close()}}}
@@ -930,6 +933,7 @@ function openChallengeLanding(v){
   PortraitFocus.centerSingle($('body').querySelector('.artOpen img'),v)
   $('acceptChallengeSingle').onclick=()=>{
     challengeTarget=v
+    clearChallengeHash()
     $('dialog').close()
     renderChallengeBanner()
   }
