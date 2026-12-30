@@ -48,7 +48,6 @@ for(const o of data){
     variants.push(v)
   }
 }
-rebuildIndex()
 const sampleIds=['dusk','bloom','bay','metro','forest']
 const samples=sampleIds.map(id=>({id,get title(){return I18n.sampleTitle(id)},url:'examples/'+id+'.svg'}))
 const bundledArt = ARCHIVE_INFO.collection === 'arknights'
@@ -436,9 +435,9 @@ document.addEventListener('error',e=>{
   }
   e.target.src=emblem(v)
 },true)
-function artButton(v){
+function artButton(v,priority=false){
   const nm=opLabel(v),st=skinLabel(v)
-  return `<button class="artOpen" data-enlarge="${v.key}" aria-label="${esc(T('single.enlargeAria',{name:nm,title:st}))}"><img src="${artUrl(v)}" alt="${esc(T('single.artAlt',{name:nm,title:st}))}"><span class="square">${icon('zoom')}</span></button>`
+  return `<button class="artOpen" data-enlarge="${v.key}" aria-label="${esc(T('single.enlargeAria',{name:nm,title:st}))}"><img src="${artUrl(v)}"${priority?' fetchpriority="high"':''} decoding="async" alt="${esc(T('single.artAlt',{name:nm,title:st}))}"><span class="square">${icon('zoom')}</span></button>`
 }
 function plate(v,label,picker=true){
   const [night,far,sky,horizon,light]=v.p.slice().sort((a,b)=>a.l[0]-b.l[0]).map(t=>t.hex)
@@ -446,7 +445,7 @@ function plate(v,label,picker=true){
   const sizeClass=I18n.nameScale(nm)
   const skinCount=activeSkinsOf(v.owner).length||v.owner.skins.length
   return `<div class="stage" style="--glow:${v.tint};--night:${night};--far:${far};--sky:${sky};--horizon:${horizon};--sun:${light}">
-   <div class="sunset" aria-hidden="true"></div>${artButton(v)}
+   <div class="sunset" aria-hidden="true"></div>${artButton(v,true)}
    <div class="overline">${label}</div>
    <div class="opname"><h2 class="${sizeClass}">${I18n.nameHtml(nm,esc)}</h2><div class="eng">${esc(sub)}</div><b>${esc(st)}</b></div>
    ${credit(v)}${picker?`<button class="outfit" data-outfit="${v.key}">${esc(skinCount>1?T('single.switchOutfit'):T('single.viewOutfit'))} ›</button>`:''}
@@ -526,7 +525,7 @@ function display(){
       const x=item.r,q=x.op,qName=opLabel(q),qTitle=skinLabel(q)
       const tag=item.kind==='best'?T('single.tagBest'):item.kind==='co'?T('single.tagCo'):T('single.tagNear',{n:i+1})
       const sc=I18n.nameScale(qName)
-      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b class="${sc}">${I18n.nameHtml(qName,esc)}</b></span></button>`
+      return `<button class="rank${item.kind==='co'?' coMatch':''}" data-r="${x.rank}" aria-pressed="${r===x}" title="${esc(qName+' · '+qTitle)}"><img decoding="async" src="${q.owner.hasFace?face(q.owner):emblem(q)}" alt=""><span class="rankName"><small>${esc(tag)}</small><b class="${sc}">${I18n.nameHtml(qName,esc)}</b></span></button>`
     }).join('')}</div>`
   const listEl=$('ranking').querySelector('.ranks')
   if(scroll){
@@ -552,7 +551,7 @@ function chooseOutfit(v){
   const vis=activeSkinsOf(v.owner),skins=vis.includes(v)?vis:vis.length?vis.concat(v):v.owner.skins
   modal(T('single.chooseOutfitTitle',{name:opLabel(v)}),plate(v,T('single.currentPreview'),false)+
     `<div class="colors">${v.p.map(t=>swatch(t)).join('')}</div>
-     <div class="choices">${skins.map(s=>`<button data-choice="${s.key}" aria-pressed="${s===v}"><img src="${artUrl(s)}" alt=""><b>${esc(skinLabel(s))}</b><small>${esc(seen.has(s.key)?T('archive.filterMet'):T('archive.filterNew'))}</small></button>`).join('')}</div>
+     <div class="choices">${skins.map(s=>`<button data-choice="${s.key}" aria-pressed="${s===v}"><img loading="lazy" decoding="async" src="${artUrl(s)}" alt=""><b>${esc(skinLabel(s))}</b><small>${esc(seen.has(s.key)?T('archive.filterMet'):T('archive.filterNew'))}</small></button>`).join('')}</div>
      <p class="smallprint">${esc(T('single.chooseOutfitNote'))}</p>
      <div class="actions"><button class="btn light" id="useMatch">${esc(T('single.useMatch'))}</button><button class="btn primary" id="useWalk">${esc(T('single.useWalk'))}</button></div>`)
   for(const b of $('body').querySelectorAll('[data-choice]'))b.onclick=()=>chooseOutfit(byKey.get(b.dataset.choice))
@@ -677,15 +676,23 @@ $('editSample').onclick=$('caption').onclick=()=>editTitle(false)
 $('huntCaption').onclick=()=>editTitle(true)
 let routedHash, page='single',detailFrom='archive',archiveY=0,job='全部',lastVariant=new Map(),activeVariant,hasRendered=false
 const order=FEATURED
+const orderRank=new Map(order.map((n,i)=>[n,i]))
 const ordered=[...data]
+let archiveDirty=true
 function sortOrdered(){
   const loc=I18n.META[I18n.lang].dateLocale
+  const cmp=typeof Intl!=='undefined'&&Intl.Collator?new Intl.Collator(loc).compare:(a,b)=>a.localeCompare(b,loc)
   ordered.sort((a,b)=>{
-    const rank=x=>order.indexOf(x.n)<0?100:order.indexOf(x.n)
-    return rank(a)-rank(b)||opLabel(a).localeCompare(opLabel(b),loc)
+    const ra=orderRank.get(a.n)??100,rb=orderRank.get(b.n)??100
+    return ra-rb||cmp(opLabel(a),opLabel(b))
   })
 }
-sortOrdered()
+function ensureArchiveIndex(){
+  if(!archiveDirty)return
+  archiveDirty=false
+  rebuildIndex()
+  sortOrdered()
+}
 // A view of the active save only. Never infer an encounter from a visited card.
 let historyFilter='all',archiveOwner,seen=new Map(),multiEvents=[]
 const hasResonance=v=>Boolean(seen.get(v.key)?.[4]&4)
@@ -730,6 +737,7 @@ function resetArchive(){
   $('search').focus({preventScroll:true})
 }
 function list(){
+  ensureArchiveIndex()
   const q=$('search').value.trim().toLowerCase()
   const cards=[]
   let total=0
@@ -846,7 +854,7 @@ function drawDetail(v){
       <div class="sheet">
         <div>${idTag(v)}<h1 class="${I18n.nameScale(oName)}">${I18n.nameHtml(oName,esc)}</h1>${sub?`<div class="eng">${esc(sub)}</div>`:''}</div>
         <div class="versionBlock"><div class="row"><h3>${esc(T('single.switchOutfit'))}<small id="skinTotal"></small></h3>${skins.length>4?'<button id="expandList" aria-expanded="'+Boolean(expanded)+'">'+esc((expanded?T('detail.collapse'):T('detail.expand'))+' · '+T('detail.skinsUnit',{n:skins.length}))+'</button>':''}</div>
-          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(skinLabel(s))}"><img src="${artUrl(s)}" alt=""><span>${esc(skinLabel(s))}</span><small></small></button>`).join('')}</div>
+          <div id="versions" data-owner="${o.id}" class="${expanded?'expanded':''}">${skins.map(s=>`<button data-skin="${s.key}" aria-pressed="${s===v}" title="${esc(skinLabel(s))}"><img loading="lazy" decoding="async" src="${artUrl(s)}" alt=""><span>${esc(skinLabel(s))}</span><small></small></button>`).join('')}</div>
         </div>
         <div><h2>${esc(st)}</h2><p class="credit">${versionInfo(v)} ${credit(v)} ${sourcesBtn()}</p><div id="versionRecord"></div><div id="multiHistory" hidden></div></div>
         <div class="colorsBlock"><div class="row"><h3>${esc(T('detail.paletteTitle'))}</h3><small>${esc(T('detail.clickCopyHex'))}</small></div>
@@ -1315,8 +1323,7 @@ if($('langMenu')){
 document.addEventListener('click',e=>{if(!$('langBtn')?.closest('.langWrap')?.contains?.(e.target))closeLangMenu()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('langMenu')&&!$('langMenu').hidden)closeLangMenu()})
 I18n.onChange(()=>{
-  rebuildIndex()
-  sortOrdered()
+  archiveDirty=true
   renderLangMenu()
   renderThumbs()
   renderJobFilters()

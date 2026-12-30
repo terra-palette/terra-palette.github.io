@@ -19,7 +19,7 @@ try{
     ...['preview.html','logo.svg','style.css','account.css','reveal.css','i18n.js','colors.js','encounter.js',
       'catalog.js','emblems.js','progress.js','drafts.js','camera.js','app.js','reveal.js','poster.js','studio.js'].map(p=>'docs/'+p),
     ...['dusk','bloom','bay','metro','forest'].map(p=>'docs/examples/'+p+'.svg'),
-    ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','og-card.jpg','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
+    ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','og-card.jpg','robots.txt','worker.mjs','sw.js'].map(p=>'cloud/pages/'+p)
   ])cpSync(name,join(tmp,name))
   cpSync('gallery',join(tmp,'gallery'),{recursive:true})
   const nodeEnv={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:tmp,TMP:tmp,
@@ -29,7 +29,15 @@ try{
     {cwd:tmp,env:{...nodeEnv,...overrides},encoding:'utf8'})
   assert.equal(run().status,0,'Build in isolated folder')
   assert.equal(inspect(dir,offline),digest)
-  pass('six application files, verified WebP images, og-card.jpg and matching CSP')
+  pass('seven top-level files, hashed assets, Service Worker, verified WebP images, og-card.jpg and CSP')
+  const swPath=join(dir,'sw.js'), savedSw=readFileSync(swPath)
+  writeFileSync(swPath,'tampered')
+  assert.throws(()=>inspect(dir,offline),/difference/)
+  writeFileSync(swPath,savedSw)
+  const extraAsset=join(dir,'assets','rogue.0123456789abcdef.js')
+  writeFileSync(extraAsset,'bad')
+  assert.throws(()=>inspect(dir,offline),/assets/)
+  unlinkSync(extraAsset)
   const ogCard=join(dir,'og-card.jpg'), savedOg=readFileSync(ogCard)
   writeFileSync(ogCard,'tampered')
   assert.throws(()=>inspect(dir,offline),/og-card\.jpg/)

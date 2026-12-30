@@ -7,8 +7,21 @@
   Content-Security-Policy: GENERATED
   Permissions-Policy: geolocation=(), microphone=(), payment=()
 
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+  Service-Worker-Allowed: /
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/art/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/faces/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
 /i18n/*
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /og-card.jpg
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

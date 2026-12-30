@@ -4,6 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import gallery from './gallery.cjs'
+import {serveAsset} from './test-site.mjs'
 const folder='dist/pages/offline-gallery'
 gallery.images(folder)
 const catalog=JSON.parse(await readFile('gallery/catalog.json','utf8'))
@@ -59,6 +60,7 @@ try{
          return r.fulfill({contentType:'image/png',body:sampleHD})
        }
        if(u.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
+       if(await serveAsset(folder,u.pathname,r))return
        if(/^\/(art|faces)\/char_[\w-]+\.webp$/.test(u.pathname))return r.fulfill({contentType:'image/webp',body:await readFile(join(folder,u.pathname.slice(1)))})
      }
      errors.push(u.pathname);return r.abort()

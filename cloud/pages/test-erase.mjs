@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
+import {serveAsset} from './test-site.mjs'
 
 const folder='dist/pages/offline-worker'
 const workerCode=await readFile(new URL('../../'+folder+'/_worker.js',import.meta.url))
@@ -171,6 +172,7 @@ async function browserTests(){
       const q=r.request(), u=new URL(q.url())
       if(u.pathname==='/'&&q.method()==='GET')
         return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
+      if(q.method()==='GET'&&await serveAsset(folder,u.pathname,r))return
       if(u.pathname==='/tp/v2/session'){
         return r.fulfill({contentType:'application/json',body:JSON.stringify(
           signedIn?{uid,rev:1,book,name:'u***@example.com'}:{uid:null})})

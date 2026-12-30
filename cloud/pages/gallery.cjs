@@ -24,7 +24,7 @@ function verify(root, name, spec) {
   assert(data.length === spec.bytes && digest(data) === spec.sha256, invalid(name))
   return data
 }
-function catalog() {
+function catalogData() {
   const specs = inventory()
   const db = JSON.parse(verify(source, 'catalog.json', specs['catalog.json']))
   const used = new Set()
@@ -46,12 +46,20 @@ function catalog() {
   assert(db.operators.length > 0 && used.size === expectedAssets)
   const version = typeof db.version === 'string' && db.version.trim() ? db.version.trim() : '2026.12.14'
   const updatedAt = typeof db.updatedAt === 'string' && db.updatedAt.trim() ? db.updatedAt.trim() : '2026-12-14'
+  return {
+    info: {collection:'arknights',hd:true,version,updatedAt},
+    featured: db.featured,
+    operators: db.operators
+  }
+}
+function catalog() {
+  const {info, featured, operators} = catalogData()
   // The hosted account API uses its existing public progress namespace.
   // Offline imports keep LOCAL_MODE=true and their own storage.
   return ['const LOCAL_MODE = false',
-    'const ARCHIVE_INFO = '+JSON.stringify({collection:'arknights',hd:true,version,updatedAt}),
-    'const FEATURED = '+JSON.stringify(db.featured),
-    'const OPERATORS = '+JSON.stringify(db.operators)].join('\n')+'\n'
+    'const ARCHIVE_INFO = '+JSON.stringify(info),
+    'const FEATURED = '+JSON.stringify(featured),
+    'const OPERATORS = '+JSON.stringify(operators)].join('\n')+'\n'
 }
 const folders = ['art','faces']
 const i18nFiles = ['en.json','ja.json','zh-TW.json']
@@ -123,4 +131,4 @@ function hdKeys(){
   assert(keys.length>0&&keys.every(k=>/^char_[A-Za-z0-9_-]+$/.test(k)))
   return keys
 }
-module.exports = {catalog, folders, allFolders, i18nFiles, images, copyI18n, verifyI18n, hdKeys, copyTo: dest=>images(source,dest)}
+module.exports = {catalog, catalogData, folders, allFolders, i18nFiles, images, copyI18n, verifyI18n, hdKeys, copyTo: dest=>images(source,dest)}
