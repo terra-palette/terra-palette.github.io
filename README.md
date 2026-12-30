@@ -1,115 +1,195 @@
-![Terra Palette · 泰拉拾色](guide/banner.svg)
+![Terra Palette](guide/banner.svg)
 
-[English](README.en.md) · [Windows 上手指南](guide/WINDOWS.md) · [本地色库](guide/ASSETS.md) · [更新与恢复](guide/UPDATES.md) · [更新记录](CHANGELOG.md)
+**English** · [简体中文](README.zh-CN.md) · [Windows Guide](guide/WINDOWS.md) · [Local Catalog](guide/ASSETS.md) · [Updates & Recovery](guide/UPDATES.md) · [Changelog](CHANGELOG.md)
 
-# Terra Palette · 泰拉拾色
+# Terra Palette
 
-**[打开泰拉拾色](https://terra-palette.pages.dev/)** · 照片在本机处理 · 登录后可跨设备同步进度 · `v0.3.0-beta.5`
+**[Open Terra Palette](https://terra-palette.pages.dev/)** · Photos stay on your device · Optional email sync · `v0.3.0-beta.5`
 
-傍晚的沿海列车，最像哪位干员的哪套配色？也可以反过来，带着喜欢的五种颜色出门，用五张照片把它们找回来。
+Which operator's palette matches a coastal train at sunset? Or take five colours you love on a walk and capture each one in real life.
 
-泰拉拾色是玩家制作的《明日方舟》非官方摄影配色工具。用照片寻找配色相近的干员，或把喜欢的五种颜色拍成一张明信片。当前版本收录 **441 位干员、1,395 张立绘和 441 张头像**，支持 **简体中文 / 繁體中文 / English / 日本語** 四语实时切换（可在顶栏语言按钮或「设置与账号」中随时切换；简中零额外请求，外语与繁中按需加载对应服务器译名包并默认隐藏该服尚未实装的内容，也可在设置中一键开启查看全部国服进度）。
+Terra Palette is a non-commercial *Arknights* fan photography colour-matching app that runs entirely in your browser. This edition covers **441 operators, 1,395 illustrations and 441 avatars**, and supports **Simplified Chinese, Traditional Chinese, English, and Japanese** (auto-detected on first visit and switchable anytime from the top bar or Settings; EN / JA / zh-TW packs load on demand and follow each server's live roster by default, with an optional Settings toggle to include unreleased CN outfits). Detailed repository maintenance guides remain in Simplified Chinese.
 
-> 非官方 · 非商业。游戏美术 © 上海鹰角网络科技有限公司及相关权利人。[素材来源与版权](gallery/README.md) · [逐图画师署名](gallery/ILLUSTRATORS.md)
+> Unofficial, non-commercial fan project. *Arknights* artwork © Hypergryph and the respective rights holders. [Sources & Rights](gallery/README.md) · [Artist Credits](gallery/ILLUSTRATORS.md)
 
-![拾色相遇将沿海列车的落日色彩与薄绿「月宵」的立绘配色进行对比](guide/screens/gallery-match.jpg)
+## Contents
 
-*「落日 · 沿海列车」与薄绿「月宵」的配色。立绘画师为ヌードル。*
+- [Features at a Glance](#features-at-a-glance)
+- [Core Modes](#core-modes)
+  - [Color Encounter & Multi-Encounter](#color-encounter--multi-encounter)
+  - [Operator Archive & HD Viewer](#operator-archive--hd-viewer)
+  - [Color Walk, Live Finder & Local Drafts](#color-walk-live-finder--local-drafts)
+- [Creative & Sharing Tools](#creative--sharing-tools)
+  - [Postcard Themes & Freeform Studio](#postcard-themes--freeform-studio)
+  - [Portable 9:16 Pocket Swatch Cards](#portable-916-pocket-swatch-cards)
+  - [Zero-Backend Color Challenge](#zero-backend-color-challenge)
+- [How Matching Works](#how-matching-works)
+- [Save Progress & Switch Devices](#save-progress--switch-devices)
+- [Run Locally](#run-locally)
+- [Photos & Privacy](#photos--privacy)
+- [Maintenance & Publishing](#maintenance--publishing)
+- [Credits & Usage](#credits--usage)
 
-## 用示例图做一张明信片
+---
 
-1. 在「拾色相遇」选「落日 · 沿海列车」，点三个头像切换候选。点照片色或目标色，能看到实际配对、占比和色差，也能分别复制 HEX。色名仅供参考。点「对比色差」可看全部配对。
-2. 点「切换时装」预览其他时装，再点「用这套对比」。点「生成明信片」保存当前选择。换一位干员即可为同一张照片另存一张卡。手动切换不计入相遇。
-3. 在「干员色库」搜索「阿米娅」，选择「近卫 · 精英二」并点「用这套寻色」。第一次进入是空相册，点「先用示例试试」即可填入五张示例图。点任意一格查看目标色和拍摄建议，点详情里的配图可看全图。
-4. 「已配图」统计填入的照片，「达标」统计符合条件的颜色。配齐五张不同照片即可添加标题并点「生成明信片」。还想改善配色时可继续添加，最多 20 张。刷新前记得保存。
+## Features at a Glance
 
-**排版、个性化画风与自由调整模式**：明信片弹窗支持 **「标准排版」** 与 **「自由调整」** 双模式切换。标准排版提供 **暗房经典 / 美术馆白卡 / 留白胶片** 三种画风（可在「设置与账号」中设定默认画风，制作时也可随时切换），并可选填日期戳、地点/短笺与隐藏色条 HEX；「自由调整」以你的照片直接做画布背景，支持 `3:4` / `4:3` / `1:1` / `9:16` 四种画幅与实景杂志 / 拍立得 / 电影胶片 / 美术馆四套框架，可自由显隐、拖动、缩放、旋转干员立绘（多人相遇可同屏放置多位干员）、色值对比块、名牌，并可插入横/竖排自定义文字、矢量贴纸与本机透明贴图，底部固定保留精简匹配与版权署名栏。五色寻访的**排版**提供三种构图：「自适应拼图」按照片比例分两行。「突出主图」把选中的照片放在上方，可点缩略图或卡片上的照片换主图。「大图长卡」让横图独占一行，适合放大细看。三种都保留完整构图，导出时会等比缩放。每张照片下的色条跟着照片移动，底部两排 HEX 按目标顺序排列。
+![Colour encounter compares the sunset train scene with Mint in Tsukiyoi](guide/screens/en/gallery-match.jpg)
 
-**配色挑战（零后端静态分享）**：在拾色结果页、五色寻访页或干员详情页点「配色挑战」，即可复制 `#challenge/<skinKey>` 专属挑战链接并导出 **4:5（1080×1350）挑战邀请卡 PNG** 发给朋友或放进视频评论区；受邀者点开链接无需登录即可直接上传照片挑战拾色相遇或开启同款五色寻访。
+*The coastal train at sunset paired with Mint's **Tsukiyoi** outfit (illustration by ヌードル). All colour extraction and rendering happen locally in your browser.*
 
-| 干员色库 · 阿米娅「近卫 · 精英二」 | 五色寻访 · 示例图配对 |
+| Feature | What you can do |
 | --- | --- |
-| ![阿米娅近卫精英二立绘、时装切换与五色占比，画师唯@W](guide/screens/gallery-palette.jpg) | ![阿米娅立绘和五幅风景图的配色对比，第三格展示落日列车的色差](guide/screens/gallery-walk.jpg) |
+| **Color Encounter & Multi-Encounter** | Drop, paste, or pick any photo to extract 5 OKLab colours and match against 1,395 outfits; closely matched operators within `Δ 0.10` join Double / Triple / Multiple Encounters. |
+| **Color Walk + Live Finder + Drafts** | Pick a favourite palette, collect 5 matching real-world photos, use the local rear-camera Live Color Finder, and keep progress safe across reloads in local IndexedDB. |
+| **Postcard Themes & Freeform Studio** | Export Standard postcards (**Darkroom / Gallery Paper / Film Border** + date & note) or switch into **Freeform Studio** (4 ratios × 4 frames, drag/scale/rotate portraits, swatches, text, stickers & local PNG overlays). |
+| **9:16 Pocket Swatch Cards** | Export phone-sized 1080×1920 lock-screen/gallery reference cards (**Illustrated** & **Minimal Swatches**) with HEX, weights, and outdoor shooting cues. |
+| **Zero-Backend Color Challenge** | Copy a static `#challenge/<skinKey>` link + export a 4:5 (1080×1350) invitation card so friends or viewers can try matching that exact palette—no sign-in required. |
+| **4-Language UI & Optional Cloud Sync** | Instant **EN / JA / zh-CN / zh-TW** switching, cross-language search, guest-first offline play, JSON backups, and optional email sync with self-service account deletion. |
 
-### 查看高清立绘
+---
 
-在[干员色库](https://terra-palette.pages.dev/#archive)打开干员，切换时装，点立绘右下角的放大镜。弹窗先显示预览，在线版随后加载这一套的高清图。出现「高清」和实际像素尺寸后，选 **2×** 或 **3×**，用鼠标或手指拖动查看细节，点「全图」复位。
+## Core Modes
 
-- 高清 PNG 单张可能有数 MB。浏览器报告已开启省流量模式时，点「加载高清」才会请求。网络异常时可以继续看预览或点「重试」。
-- 可用吉星「幻梦奇境」试试看。预览为 622 × 720，高清图为 1845 × 2135。不同立绘的尺寸有所不同。
-- 高清图只用于查看。特征色、相遇判定和明信片仍使用原来的色库与预览资源。本机离线预览支持缩放，不会请求外部图片。
+### Color Encounter & Multi-Encounter
 
-## 配色怎样匹配
+1. In **Encounter**, try the built-in samples or pick your own photo. Select any candidate portrait to preview its closest outfit, tap any photo or target swatch to inspect its exact pairing and copy HEX values, or open **Compare** for the full breakdown.
+2. Select **Outfits** to preview another outfit and **Compare Photo** against the same shot. Manual choices never unlock an encounter, though you can always export a postcard.
+3. When multiple operators' best illustrations pass all colour gates within `0.10` of the top result, Terra Palette triggers a **Double / Triple / Multiple Encounter** with a swipeable gallery carousel (slanted or grid panels) and a scrollable match lineup.
 
-拾色相遇将照片缩小，在 OKLab 空间提取至多五种代表色。系统忽略不足 0.5% 的色组，对 5% 以下的点缀色还会参考相邻像素和面积。排名综合考虑色差、面积、鲜艳程度和五种目标色的覆盖情况，展示前三位干员各自最接近的时装。
+![Four-operator Multiple Encounters swipeable overview with Pinecone, Mint, Ifrit, and Surtr](guide/screens/en/gallery-multi.jpg)
 
-**相遇**看自己选入的照片和自动匹配的第一名。综合差值要不超过 10.8，还要有至少三种明显不同的主色分别接近各自的目标色（每种主色至少占 3%，原始色差不超过 12）；若照片包含明显彩色，还需至少有一种彩色主色与干员特征色属于同一色系（彩色照片对纯黑白灰或跨色系配对会有额外扣分，真正黑白/灰调照片不受影响）。达标后，综合差值不超过 7.4 会显示「高度契合」。若其他干员的最优立绘同样满足全部颜色条件，且与第一名的综合差值相差不超过 0.10，还会触发共同相遇（2 人双重相遇、3 人三重相遇、4 人及以上多重相遇，不限人数，同一浏览器可稳定复现）。点「对比色差」可以查看原因。旧书签 `#single` 会自动切换到 `#encounter`。
+*Swipeable **Multiple Encounters** reveal (Pinecone, Mint, Ifrit, and Surtr). Tap any panel or swipe left to inspect individual encounter cards, or create a group postcard directly.*
 
-**五色共鸣**需要五张不同的照片。先选目标，再添加照片。每张至少有两种可区分的主色，每格目标色至少占 4%，色差不超过 8。系统优先让更多格达标，再比较色差和面积。五格全部达标即可共鸣。换目标只预览，新加入的照片至少有一张入选才会产生新的共鸣。
+### Operator Archive & HD Viewer
 
-两种模式都会检查小色块的连续性。有效色在分析缩略图中至少占 4 个像素，主色间的色差至少为 5。内置示例和手动对比不会触发相遇。即使没有达标，也能照常保存单图或已经配齐五张的明信片。
+Search **Archive** across English, Simplified Chinese, localized names, operator IDs, and outfit titles, and combine class filters with **Met / Unmet / Complete / Resonant / Multi** progress filters.
 
-**随身色卡、户外找色与寻访暂存**：在干员详情页或五色寻访页可导出 **9:16 随身色卡**（立绘随身卡 / 纯色极简卡，顶部预留手机锁屏时钟位并附现实寻色建议）；五色寻访支持浏览器 **IndexedDB 本机防丢暂存**（按账号隔离，手机切后台或刷新不丢进度，不上传云端），并支持纯本机 **户外实时找色**（后置摄像头准星实时测算 OKLab 色差并一键拍入寻访，无摄像头权限时可调用系统相机）。
+Open any outfit and tap the magnifier to inspect it in HD: the online viewer shows the 720 px preview first, then fetches the full PNG on demand with **2× / 3×** zoom and drag-to-pan (Data Saver mode waits until you tap **Load HD**).
 
-**相遇演出**可在「设置与账号」中设为 **关闭 / 首次 / 开启**（默认「首次」）。首次相遇时会在屏幕中央展示匹配到的立绘和五种特征色，你可以直接生成明信片或选择「查看结果」；默认模式下同一立绘再次相遇只显示轻提示，选「开启」则每次达成相遇都会展示演出卡（重复相遇标注「记录更新」），选「关闭」则始终只显示轻提示并照常保存进度。
+### Color Walk, Live Finder & Local Drafts
 
-**干员色库**按干员筛选。任一套时装有记录就算「已相遇」，所有时装都有记录则标记「已集齐」。选择「五色共鸣」可找到任一套时装达成共鸣的干员。顶部进度始终统计当前色库，职业和搜索可叠加筛选。点击干员后切换时装，查看首次及最近相遇日期、高度契合与共鸣记录。
+1. From **Archive**, choose any outfit (such as Guard Amiya · Elite 2) and select **Color Walk**. Start from an empty album or tap **Try Sample Set**. Tap any slot for its target colour and real-world shooting suggestions.
+2. **Paired** counts filled slots and **Passed** counts qualifying matches. With 5 different photos (up to 20 in total to keep improving), add a title and export a postcard.
+3. **Local IndexedDB Drafts**: Color Walk photos, target outfit, and album title persist automatically in your browser's local IndexedDB (strictly isolated per account, never uploaded, never included in JSON backups, cleared on sign-out/erasure), so switching apps or refreshing outdoors never wipes your album.
+4. **Outdoor Live Color Finder**: Tap **Live Finder** in Color Walk to open a local-only rear-camera viewfinder that samples center-reticle OKLab deltas in real time, highlights hits (`Δ ≤ 8`), lets you lock a single target slot, and snaps straight into your walk—with a graceful fallback to the native system camera when permissions are unavailable.
 
-## 保存进度与换设备
-
-| 想做什么 | 怎么做 |
+| Operator Archive · Guard Amiya (Elite 2) | Color Walk · Five Sample Scenes |
 | --- | --- |
-| 直接试用 | 打开网页，选择内置风景或自己的照片。游客进度和偏好保存在当前浏览器。清除网站数据或结束无痕浏览可能丢失记录 |
-| 在手机和电脑上接着用 | 在「设置与账号」中注册并验证邮箱，或登录已有账号。另一台设备登录同一账号。已在本机体验过的用户可以选择「合并本机游客进度」 |
-| 手动备份 | 点「导出备份」下载 JSON。在相同色库选择「导入备份」，核对当前账号、色库和新增记录后再合并。可以单独选择是否采用备份中的偏好 |
-| 注销账号 | 登录后在「设置与账号 → 账号管理 → 注销账号」经两次确认并输入密码，立即永久删除云端进度与账号。本机游客存档与已下载的明信片不受影响 |
+| ![Guard Amiya at Elite 2, illustrated by 唯@W, with outfits, colour weights, Pocket Card, and Challenge actions](guide/screens/en/gallery-palette.jpg) | ![Amiya alongside five sample scenes, with slot colour difference, Pocket Card, Challenge, and Live Finder actions](guide/screens/en/gallery-walk.jpg) |
 
-旧的 GitHub Pages 书签会前往同一网站，保留玩法和干员详情。旧站的浏览器存档不会自动迁移，已有的 JSON 备份仍可导入。已同步到邮箱账号的进度保持不变。
+---
 
-看到「本机已保存 · 等待同步」时请保留浏览器数据。联网后点「立即同步」，等到「云端已确认」再换设备。打开网页后可选择游客模式。网站和账号服务的访问速度取决于网络，重要进度建议另存 JSON。
+## Creative & Sharing Tools
 
-[本机预览](guide/WINDOWS.md) · [本机用户名账号](guide/ACCOUNTS.md) · [网页构建](guide/PAGES.md) · [Node 云端预览](guide/CLOUD.md)
+### Postcard Themes & Freeform Studio
 
-## 在本机运行
+Every postcard dialog (**Single**, **Multi-Encounter**, and **Color Walk**) offers two seamlessly switchable modes:
 
-需要使用自备色库或离线预览时，下载[项目仓库](https://github.com/terra-palette/terra-palette.github.io)并解压，安装 Python 3.11 或更高版本。预览只用 Python 标准库。
+- **Standard Mode**: Choose between **Darkroom**, **Gallery Paper**, and **Film Border** themes (set your preferred default in **Settings → Display & Effects**, and switch freely per card). Open **Date & Note** for an optional date stamp (with one-click Today fill), short place/note caption (≤ 24 chars), and swatch HEX toggle. Color Walk adds **Auto Grid**, **Spotlight**, and **Tall Strip** layouts while keeping every frame uncropped.
+- **Freeform Studio**: Uses your photo directly as the canvas backdrop across **4 aspect ratios** (`3:4`, `4:3`, `1:1`, `9:16`) and **4 frame templates** (**Editorial**, **Polaroid**, **Cinema**, **Gallery**), expanding to a full-screen touch workbench on mobile (`≤ 860 px`). Drag, resize, rotate, flip, reorder, or hide operator art (Multi-Encounter auto-populates up to 6 co-matched operators), comparison swatches (row / column / circular dots), nameplate, custom horizontal/vertical text (coloured from the operator's palette), 6 built-in photography vector stickers, and up to 3 local transparent PNG overlays—while the anchored bottom bar automatically reflects **only the operator portraits currently visible on the canvas** along with their deduplicated artist credits and copyright notice.
 
-在 Windows 上双击 `Start-Windows.cmd`。如需暂时忽略自备色库，在项目根目录运行以下命令。
+![Freeform Postcard Studio desktop workbench showing a 3:4 Polaroid frame with Mint, custom text, washi tape, circular swatches, and layer controls](guide/screens/en/gallery-studio.jpg)
+
+*The **Freeform Postcard Studio** workbench: drag elements or pull the corner handle directly on the canvas, switch frames/ratios anytime, and export crisp full-resolution PNGs locally.*
+
+### Portable 9:16 Pocket Swatch Cards
+
+Tap **Pocket Card** on any Operator Detail or Color Walk page to export a **1080×1920 (9:16)** PNG designed for phone lock screens and photo galleries:
+
+- **Illustrated**: Reserves top clearance for mobile lock-screen clocks, showcases the operator's portrait, and lists all 5 swatches with HEX, weights, accent tags, outdoor shooting cues, and artist credits.
+- **Minimal Swatches**: Full-bleed proportional 5-colour bands with adaptive high-contrast ink for fast real-world colour checks outdoors.
+
+![Side-by-side 9:16 Illustrated and Minimal Swatches Pocket Cards for Guard Amiya Elite 2](guide/screens/en/gallery-pocket.jpg)
+
+*Left: **Illustrated** 9:16 lock-screen card. Right: **Minimal Swatches** full-bleed palette wallpaper (Guard Amiya · Elite 2, illustration by 唯@W).*
+
+### Zero-Backend Color Challenge
+
+Tap **Challenge** on any match result, Color Walk target, or Operator Detail page to copy a clean static link (`https://terra-palette.pages.dev/#challenge/<skinKey>`) and export a **1080×1350 (4:5)** invitation card (Darkroom or Gallery Paper style) ready for social posts or video comments.
+
+Anyone opening the link sees a welcome card—no sign-in required—and can jump straight into a **single-photo match challenge** (with a live challenge banner & clear celebration, even temporarily allowing an unreleased CN outfit on EN/JA/zh-TW servers) or start a **Color Walk** with that palette.
+
+![4:5 Color Challenge invitation card beside the mobile Color Challenge welcome modal for Guard Amiya Elite 2](guide/screens/en/gallery-challenge.jpg)
+
+*Left: exported 4:5 **Color Challenge** invitation card. Right: what invitees see on mobile when opening the static `#challenge/...` link.*
+
+---
+
+## How Matching Works
+
+**Color Encounter** extracts up to five colours in OKLab from a downscaled thumbnail. It filters clusters below 0.5% visible area and checks spatial support for accents below 5%. Ranking combines perceptual distance, area, chroma, hue consistency, and coverage of all five targets; each operator appears once under their closest outfit.
+
+- **Single Encounter**: Overall cost must be `≤ 10.8`, factoring in chroma and hue consistency so colourful photos favour genuinely same-hue palettes rather than neutral greyscale ramps (monochrome photos remain unaffected). At least three distinct colours must each cover `≥ 3%` of the photo and lie within `12` units of their targets; colourful photos (at least two chromatic swatches) also require at least one same-hue chromatic match. Qualifying matches with cost `≤ 7.4` earn **High Resonance**.
+- **Multi-Encounter**: Any additional operator whose best illustration also passes all colour gates within `0.10` of the top result joins a shared encounter (Double / Triple / Multiple Encounters, unlimited simultaneous operators, deterministic in the same browser and catalog). Old `#single` bookmarks redirect to `#encounter`.
+- **Five-Colour Resonance (Color Walk)**: Requires five different photos, one per target. Each photo needs at least two distinct colours; each matched colour must cover `≥ 4%` and lie within `8` units of its target. Switching targets previews the pairing; at least one newly added photo must be selected to earn resonance for a new target.
+- **Encounter Reveal**: Configurable in Settings to **Off / First / Always** (default **First**). In **First** mode, repeat encounters show a lightweight toast; **Always** opens the reveal card on every qualifying match (labelled **Record Updated** on repeats); **Off** keeps toasts only while still saving progress.
+
+---
+
+## Save Progress & Switch Devices
+
+| Goal | Steps |
+| --- | --- |
+| **Try immediately** | Open the site and pick a sample or your own photo. Guest progress and preferences stay in this browser (clearing site data or ending a private session removes them). |
+| **Sync across devices** | Open **Settings & Account**, register and verify your email (or sign in), and optionally **Merge local guest progress**. Sign in with the same account on your other device. |
+| **Manual JSON backup** | Select **Export Backup** to save JSON, or **Import Backup** in the same catalog after reviewing account, catalog, and new record counts. |
+| **Delete account** | While signed in, open **Settings → Account Management → Delete Account**, confirm twice, and enter your password to permanently erase cloud progress and your account immediately. Local guest saves and downloaded postcards stay intact. |
+
+Old GitHub Pages bookmarks redirect cleanly to `terra-palette.pages.dev` while retaining supported routes (`#encounter`, `#walk`, `#archive`, `#op/...`, `#challenge/...`). When you see **Saved locally · Pending sync**, keep browser data until you reconnect and tap **Sync Now**.
+
+[Windows Preview](guide/WINDOWS.md) · [Local Accounts](guide/ACCOUNTS.md) · [Site Builds](guide/PAGES.md) · [Local Node Preview](guide/CLOUD.md)
+
+---
+
+## Run Locally
+
+To use your own catalog or preview offline, download the [repository](https://github.com/terra-palette/terra-palette.github.io) and install Python 3.11 or later. The preview server uses only the Python standard library.
+
+On Windows, double-click `Start-Windows.cmd`, or run in the project root:
 
 ```powershell
 py -3 tools/preview.py --gallery
 ```
 
-macOS 或 Linux 使用 `python3 tools/preview.py --gallery`。浏览器会打开本机地址，在终端按 Ctrl+C 可停止预览。
+On macOS or Linux, run `python3 tools/preview.py --gallery`. Your browser opens a loopback address; press `Ctrl+C` in the terminal to stop.
 
-| 模式 | 内容 | 入口 |
+| Mode | Content | How to start |
 | --- | --- | --- |
-| **GALLERY** | 仓库内的干员色库、立绘和头像 | 网站正式构建、本机默认或加 `--gallery` 启动 |
-| **DEMO** | 原创风景、虚构角色和五色纸鹤 | 本机加 `--demo` 启动，供示例和测试使用 |
-| **LOCAL** | 自备的 `Terra-Palette-local.json` 和可选的 `local-assets/` WebP 图片，缺图时显示纸鹤 | 把文件放在项目根目录，重启本机预览，不加 `--demo` |
+| **GALLERY** | Bundled operators, illustrations, and avatars | Production build or local preview with `--gallery` |
+| **DEMO** | Original landscapes, fictional characters, and paper cranes | Run locally with `--demo` |
+| **LOCAL** | Your `Terra-Palette-local.json` and optional `local-assets/` WebP files (paper cranes fill missing images) | Place files in the project root and restart without `--demo` |
 
-维护自备素材前，先阅读[格式说明](guide/ASSETS.md)。双击 `Update-Assets.cmd`，选择 **3** 从有权使用的目录导入，核对预演后输入 `YES` 才会写入。选择 **6** 校验，**7** 恢复备份。更新工具在项目虚拟环境中使用 Pillow，自动取色建议使用 Node.js 24。详见[更新与恢复](guide/UPDATES.md)。
+To maintain files you have permission to use, see the [asset format](guide/ASSETS.md) and [updates and recovery](guide/UPDATES.md) guides (`Update-Assets.cmd` uses Pillow in `.venv` and recommends Node.js 24 for palette extraction).
 
-## 照片与隐私
+---
 
-照片的缩放、取色和明信片绘制都在浏览器中完成。照片不会随进度上传。网站通过 Cloudflare 和 Neon 处理邮箱验证、登录和存档，可同步相遇记录、时间和偏好。JSON 备份不含照片、标题或登录凭据。切换账号前请先保存明信片。导出的 PNG 包含所选照片和标题，请在分享或提交问题前检查画面内容。
+## Photos & Privacy
 
-[隐私说明](PRIVACY.md) · [安全反馈](SECURITY.md)。本机更新工具的可选在线检查只读取公开元数据。每日检查默认关闭。
+Your browser resizes photos, samples colours, runs Live Color Finder, and renders postcards/studio composites locally. Photos, Color Walk IndexedDB drafts, and custom Freeform Studio overlays never leave your device.
 
-## 维护与发布
+Cloudflare and Neon handle optional email verification, sign-in, and cloud sync (storing only operator/outfit IDs, timestamps, encounter flags, recent multi-encounter history, and settings). JSON backups exclude photos, titles, drafts, and login credentials. Check exported PNGs before sharing them publicly.
 
-[网页维护指南](guide/PAGES.md)说明如何构建、验证、部署和回滚。GitHub Pages 从 `main` 的 `/docs` 提供[跳转页](docs/index.html)。Cloudflare Pages 托管唯一的在线应用。本机 Python 和 Node 服务使用 [preview.html](docs/preview.html)。
+[Privacy Policy](PRIVACY.md) · [Security Policy](SECURITY.md)
 
-[项目检查](.github/workflows/check.yml)验证推送和拉取请求。维护者首次手动发布成功并启用自动发布后，`main` 的最新提交通过检查才会部署到 Cloudflare。发布后还会从正式站请求一张高清立绘，核对 PNG 格式、大小与尺寸。PR 和开发分支只做验证。提交前按 [Windows 指南](guide/WINDOWS.md)核对暂存区，将私有配置、本地素材、照片、备份和明信片留在仓库外。
+---
 
-## 素材与许可
+## Maintenance & Publishing
 
-泰拉拾色是免费的非商业同人项目，与《明日方舟》官方无隶属或合作关系。© 上海鹰角网络科技有限公司及相关权利人。游戏角色、美术、名称和标识等权利归各自权利人所有，联动内容另涉相应权利人。照片权利归拍摄者或相应权利人。
+The [deployment guide](guide/PAGES.md) documents builds, verification, and rollback. GitHub Pages serves the [entry redirect](docs/index.html) from `/docs` on `main`; Cloudflare Pages hosts the single online app; local Python and Node servers serve [preview.html](docs/preview.html).
 
-- 立绘和头像取自第三方整理的 [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) 的 `skin` 与 `avatar`。仓库内的 WebP 预览立绘最长边 720 像素，头像最长边 128 像素。在线放大查看时，网站按需从[固定版本的图源](https://github.com/yuanyan3060/ArknightsGameResource/tree/c4da6dc25f41158f05d0163a23526b82de092c50/skin)获取对应 PNG。每套版本的画师见[逐图署名表](gallery/ILLUSTRATORS.md)。
-- 干员、时装、职业和画师资料参考 [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)，英/日/繁中按需译名表同步自固定版本的 [ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata)。五色和权重由本项目从对应立绘中采样计算。详见[来源、版本及处理方法](gallery/README.md)和[文件清单](gallery/files.json)。
-- 公开仓库、署名和来源链接不授予游戏素材使用权。程序尚未选定开源许可证，任何代码许可均不包含第三方美术。请勿未经许可商用、提取或再分发。分享明信片前请核对相关权限并保留画师及版权信息。
+[Project checks](.github/workflows/check.yml) verify every push and pull request across Python checks, palette/encounter/progress/i18n/outdoor/studio unit suites, offline release gate checks, and 13 real Chrome E2E suites. Verified `main` commits deploy automatically to Cloudflare Pages and verify one live HD PNG after publishing.
 
-[原作官网](https://ak.hypergryph.com/) · [署名与使用边界](guide/ATTRIBUTION.md) · [许可说明](guide/LICENSE.md) · [版权反馈](https://github.com/terra-palette/terra-palette.github.io/issues)
+---
 
-如有署名错误或权利异议，请提供具体页面、干员及版本名或文件路径。我们将核实并及时更正、限制展示或移除。请勿公开个人证件或联系方式。
+## Credits & Usage
+
+Terra Palette is an independent, non-commercial fan project with no affiliation with or endorsement from Hypergryph. *Arknights* artwork, characters, names, and marks © Hypergryph and their respective rights holders. Crossover content and user photographs remain the property of their respective rights holders.
+
+- Operator illustrations and avatars come from the third-party [ArknightsGameResource](https://github.com/yuanyan3060/ArknightsGameResource) collection. Bundled WebP previews have a long edge of 720 px for illustrations and 128 px for avatars. The online viewer fetches individual PNGs on demand from a [pinned revision](https://github.com/yuanyan3060/ArknightsGameResource/tree/c4da6dc25f41158f05d0163a23526b82de092c50/skin). See [artist credits](gallery/ILLUSTRATORS.md) and the [file inventory](gallery/files.json).
+- Names, classes, outfits, and artist metadata reference [ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData), with on-demand EN / JA / zh-TW localized names synced from a pinned revision of [ArknightsGamedata](https://github.com/ArknightsAssets/ArknightsGamedata). Terra Palette computes the swatches and weights from each illustration. See [sources and processing](gallery/README.md).
+- Public availability and attribution confer no rights to game assets. No open-source license has been selected for the code, and any future code license excludes third-party materials. Please check permissions and retain artist credits and copyright notices when sharing postcards.
+
+[Official Game Site](https://ak.hypergryph.com/) · [Attribution](guide/ATTRIBUTION.md) · [Licensing](guide/LICENSE.md) · [Rights & Corrections](https://github.com/terra-palette/terra-palette.github.io/issues)
+
+If you notice a credit error or have a rights request, please open an issue identifying the page, outfit, or file path (without posting personal contact details or IDs) and we will review and update or remove it promptly.
