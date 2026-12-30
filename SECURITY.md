@@ -8,7 +8,7 @@ Include the affected version, device and browser, expected behaviour and a short
 
 ## Maintainers
 
-- Review the current online beta and the latest `main` source. Past snapshots may lack fixes.
+- Review the current online release and the latest `main` source. Past snapshots may lack fixes.
 - Keep deployment credentials in GitHub Actions secrets. Limit access to trusted maintainers and review workflow and dependency changes before merging. Use a dedicated Cloudflare Pages token scoped to the intended account.
 - If publishing is compromised, turn off `TP_AUTO_DEPLOY`, review in-flight jobs, revoke affected credentials and verify the live version. See the [rollback guide](guide/PAGES.md).
 - Keep real accounts, databases, personal photographs and unlicensed assets out of tests and public reports.

@@ -1,6 +1,14 @@
 # 更新记录
 
-## 未发布
+## v1.0.0 — 2026-12-30
+
+首个正式里程碑版本发布！包含以下全部核心功能、安全加固与文档升级：
+
+### 正式版安全加固、社交分享封面与文档收口（Step 29）
+
+- **退役旧版代理接口与 Worker 加固（`cloud/pages/worker.mjs`、`build.cjs`、`release.mjs`、`.github/workflows/check.yml`）**：移除已无流量的旧版 `/tp/session` 与 `/tp/sync` 兼容转发代理及 `TP_SERVICE_ORIGIN` 依赖（所有未知 `/tp/*` 立即返回 `404`，零上游请求）；为接口响应补充 `Cross-Origin-Resource-Policy: same-origin`；统一生产构建标记 `data-build="1.0.0"`（接口兼容标记 `/tp/ready` 保持 `19G.1` 不变）。
+- **原创 OpenGraph / Twitter Card 社交分享封面（`cloud/pages/og-card.jpg`、`docs/index.html`、`cloud/pages/robots.txt`、`cloud/pages/_headers`）**：新增 100% 原创 1200×630 分享预览图（仅使用项目原创标志与原创风景，不含任何第三方游戏美术）与完整 `og:*` / `twitter:*` 元标签，并配置受限 `robots.txt` 白名单与 SHA-256 发布校验，分享站点链接或 `#challenge/...` 配色挑战链接时在主流社交平台自动展示高清卡片预览，同时继续阻止搜索引擎索引游戏立绘。
+- **全面校准正式版文档与合规说明**：统一 `README.md`、`README.zh-CN.md` 版本号为 `v1.0.0`，补全 `PRIVACY.md`、`SECURITY.md`、`guide/ATTRIBUTION.md`、`guide/ACCOUNTS.md` 与 `guide/PAGES.md` 对本地 IndexedDB 寻访草稿、纯本机实时镜头找色、自由调整工坊、静态配色挑战、1,395 套立绘及最新 5 位示例干员署名的完整记录，并补充 Cloudflare WAF 限流与 Neon 巡检指南。
 
 ### 双语 README 全面升级（默认英文 + 目录导航 + 14 张全功能展示图）
 

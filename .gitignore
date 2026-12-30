@@ -67,6 +67,7 @@ palettes.js
 !/guide/screens/en/gallery-pocket.jpg
 !/guide/screens/en/gallery-challenge.jpg
 !/guide/screens/en/gallery-studio.jpg
+!/cloud/pages/og-card.jpg
 
 # Secrets, hosting and machine-local files
 .env

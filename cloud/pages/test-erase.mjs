@@ -139,11 +139,20 @@ async function workerTests(){
       assert(r.headers.get('Set-Cookie').includes('fresh_sess_token_4'),'keeps fresh session for retry')
     }
 
-    // 5. Input validation & anonymous rejection.
+    // 5. Input validation, anonymous rejection, readiness, and retired legacy routes.
     assert.equal((await worker.fetch(req('erase',{password:''}),{})).status,400)
     assert.equal((await worker.fetch(req('erase',{password:'ok',extra:1}),{})).status,400)
     assert.equal((await worker.fetch(req('erase',{password:'ok'},''),{})).status,401)
-    console.log('PASS worker erase: wrong password, Path A, Path B fallback, partial failure, validation')
+    globalThis.fetch=async(url)=>{throw Error('retired route must not call upstream: '+url)}
+    for(const dead of ['/tp/session','/tp/sync','/tp/unknown']){
+      const r=await worker.fetch(new Request(origin+dead,{method:'POST',headers:{'Origin':origin,'Content-Type':'application/json'},body:'{}'}),{})
+      assert.equal(r.status,404)
+      assert.equal(r.headers.get('Cross-Origin-Resource-Policy'),'same-origin')
+    }
+    const ready=await worker.fetch(new Request(origin+'/tp/ready',{method:'GET'}),{})
+    assert.equal(ready.status,200)
+    assert.equal(await ready.text(),'19G.1')
+    console.log('PASS worker erase, retired legacy 404, readiness, validation')
   }finally{globalThis.fetch=origFetch}
 }
 

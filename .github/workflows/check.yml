@@ -101,7 +101,6 @@ jobs:
       - name: Configure the existing Worker
         env:
           TP_AUTH_ORIGIN: ${{ secrets.TP_AUTH_ORIGIN }}
-          TP_SERVICE_ORIGIN: ${{ secrets.TP_SERVICE_ORIGIN }}
         run: node cloud/pages/build.cjs --production
       - name: Deploy the application and verified artwork
         env:

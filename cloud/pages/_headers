@@ -9,3 +9,7 @@
 
 /i18n/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/og-card.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Robots-Tag: noindex, noarchive
