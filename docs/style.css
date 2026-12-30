@@ -632,7 +632,70 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
  #walkActions #open,#walkActions #walkCamera{flex:1 1 46%}
  #walkActions #exportHunt{flex:1 1 100%}
  .finderTargets button b{font-size:.62rem;letter-spacing:-.04em}
- #detail .actions{flex-wrap:wrap}
- #detail .actions #pickMatch,#detail .actions #pickPocket{flex:1 1 46%}
+ #detail .actions,#singleActions{flex-wrap:wrap}
+ #detail .actions #pickMatch,#detail .actions #pickPocket,#detail .actions #pickChallenge{flex:1 1 30%}
  #detail .actions #pickWalk{flex:1 1 100%}
+ #singleActions #compare,#singleActions #seek,#singleActions #singleChallenge{flex:1 1 30%}
+ #singleActions #save{flex:1 1 100%}
+}
+
+/* Step 28: Postcard personalization themes/meta & static Color Challenge */
+#walkChallenge{gap:5px;color:#cae6f6;font-size:.84rem;min-height:32px}
+#walkChallenge:hover{color:var(--cyan)}
+#walkChallenge svg{width:15px;height:15px}
+.postHeadBtns{display:flex;align-items:center;gap:6px;flex:none}
+#postMetaToggle{min-height:36px;color:#c7deee;font-size:.84rem;gap:4px}
+#postMetaToggle[aria-expanded=true],#postMetaToggle:hover{color:var(--cyan)}
+#postMetaToggle svg{width:14px;height:14px}
+.postThemes{margin:4px 0 8px}
+.postMetaPanel{background:#121b25;border:1px solid var(--line);padding:10px 12px;margin:0 0 10px;display:grid;gap:8px}
+.postMetaRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+.postMetaField{display:grid;gap:4px;font-size:.76rem;color:var(--mute)}
+.postMetaField input{width:100%;min-width:0;height:34px;padding:0 9px;background:#0c131b;border:1px solid var(--line);color:#fff;font-size:.84rem}
+.postDateWrap{display:flex;gap:5px}
+.postDateWrap input{flex:1;min-width:0}
+#postToday{padding:0 10px;min-height:34px;background:#1f2d3b;color:#d6eaf8;font-size:.78rem;flex:none}
+#postToday:hover{background:#293c4f;color:#fff}
+.postMetaFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.82rem;color:#c6d7e4}
+.postHexCheck{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.postHexCheck input{width:16px;height:16px;accent-color:var(--cyan)}
+#postClearMeta{font-size:.78rem;color:var(--mute);min-height:28px;padding:0 6px}
+#postClearMeta:hover{color:var(--cyan)}
+.challengeLinkCard{background:#121c26;border:1px solid var(--line);padding:10px 12px;margin:0 0 10px;display:grid;gap:7px}
+.challengeLinkLabel{font-size:.8rem;color:#bdd0df}
+.challengeLinkRow{display:flex;gap:6px;align-items:stretch}
+#challengeUrlInput{flex:1;min-width:0;height:38px;padding:0 10px;background:#0b1118;border:1px solid var(--line);color:#9ee4ff;font:500 .8rem var(--mono)}
+#copyChallengeUrl,#shareChallengeUrl{min-height:38px;padding:0 12px;font-size:.84rem;flex:none;white-space:nowrap}
+.challengePost{max-height:min(50dvh,500px);width:auto;margin:0 auto;display:block}
+.challengeLandingBody{display:grid;gap:10px}
+.challengeEyebrow{margin:0;font:650 .78rem/1.2 var(--mono);color:var(--cyan);letter-spacing:.08em}
+.challengeLead{margin:0;font-size:.9rem;color:#d5e2ec;line-height:1.55}
+.challengeCues{display:flex;flex-wrap:wrap;gap:6px}
+.challengeCues span{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;background:#16222e;border:1px solid var(--line);font-size:.78rem;color:#d0dee8}
+.challengeCues i{width:10px;height:10px;border-radius:2px;flex:none;border:1px solid #ffffff30}
+.challengeServerNote{margin:0;font-size:.82rem}
+.challengeActions{display:grid;gap:8px;margin-top:2px}
+.challengeActions .actions{margin-top:0}
+#challengeBanner{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:11px 14px;background:linear-gradient(100deg,#162735,#15202b 72%);border:1px solid #355269;border-left:3px solid var(--cyan)}
+#challengeBanner[hidden]{display:none}
+#challengeBanner.won{border-color:#3a7a6a;border-left-color:#72f2d1;background:linear-gradient(100deg,#132d28,#142029 72%)}
+#challengeBanner>img{width:46px;height:46px;object-fit:contain;flex:none;background:#0e151d;border:1px solid var(--line)}
+.cbInfo{flex:1;min-width:0;display:grid;gap:3px}
+.cbHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88rem;color:#fff}
+.cbHead b{padding:2px 7px;background:#5bd7ff22;color:var(--cyan);font:700 .74rem var(--mono);letter-spacing:.04em}
+#challengeBanner.won .cbHead b{background:#72f2d124;color:#72f2d1}
+.cbInfo p{margin:0;font-size:.82rem;color:#c2d4e2;line-height:1.45}
+.cbBtns{display:flex;align-items:center;gap:6px;flex:none}
+.cbBtns .btn{min-height:36px;padding:0 12px;font-size:.83rem;white-space:nowrap}
+#challengeDismiss{min-width:32px;min-height:32px;color:var(--mute)}
+#challengeDismiss:hover{color:#fff}
+@media(max-width:640px){
+ .postMetaRow{grid-template-columns:1fr}
+ .challengeLinkRow{flex-wrap:wrap}
+ #challengeUrlInput{flex:1 1 100%}
+ #copyChallengeUrl,#shareChallengeUrl{flex:1}
+ #challengeBanner{flex-wrap:wrap;gap:9px;padding:10px 11px}
+ .cbBtns{width:100%}
+ .cbBtns .btn{flex:1}
+ #challengeDismiss{flex:none}
 }
