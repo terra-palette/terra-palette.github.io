@@ -11,7 +11,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url))
 const complete=join(root,'dist/pages/cloudflare')
 const fixture=join(root,'dist/pages/offline-gallery')
 import gallery from './gallery.cjs'
-const files=['_headers','_routes.json','_worker.js','index.html','robots.txt']
+const files=['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt']
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const requireThat=(ok,message)=>{if(!ok)throw Error(message)}
 
@@ -24,20 +24,24 @@ export function inspect(dir=complete,offline=fixture){
   for(const name of files){
     const path=join(dir,name)
     requireThat(lstatSync(path).isFile(),'Non-regular deployment file')
+    if(name.endsWith('.jpg')){
+      const raw=readFileSync(path), expRaw=readFileSync(join(offline,name))
+      requireThat(raw.length>1024&&raw[0]===0xff&&raw[1]===0xd8&&raw.equals(expRaw),'Unexpected difference in '+name)
+      continue
+    }
     const content=readFileSync(path,'utf8')
     const expected=readFileSync(join(offline,name),'utf8')
     if(name==='_worker.js'){
       const scrubbed=content
-        .replace(/https:\/\/[a-z0-9-]+\.compute\.[a-z0-9.-]+\.neon\.tech/g,'https://legacy.example.invalid')
         .replace(/https:\/\/ep-[a-z0-9-]+\.neonauth\.[a-z0-9.-]+\.neon\.tech/g,'https://identity.example.invalid')
         .replace(/https:\/\/ep-[a-z0-9-]+\.apirest\.[a-z0-9.-]+\.neon\.tech/g,'https://data.example.invalid')
-      requireThat(!content.includes('.example.invalid')&&scrubbed===expected&&content.includes("const HOST = 'https://"+host+"'"),'Worker configuration mismatch')
+      requireThat(!content.includes('.example.invalid')&&!content.includes('/tp/session')&&scrubbed===expected&&content.includes("const HOST = 'https://"+host+"'"),'Worker configuration mismatch')
     }else requireThat(content===expected,'Unexpected difference from offline build')
     output[name]=content
   }
   const html=output['index.html']
   const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g))
-  requireThat(scripts.length===1&&html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/')&&!html.includes('neon.tech'),'Unexpected app shell')
+  requireThat(scripts.length===1&&html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/')&&html.includes('https://'+host+'/og-card.jpg')&&!html.includes('neon.tech'),'Unexpected app shell')
   const csp="'sha256-"+createHash('sha256').update(scripts[0][1]).digest('base64')+"'"
   requireThat(html.includes(csp)&&output._headers.includes(csp),'Invalid script hash')
   return sha(html)

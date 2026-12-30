@@ -1,2 +1,17 @@
+User-agent: Twitterbot
+Allow: /$
+Allow: /og-card.jpg
+Disallow: /
+
+User-agent: facebookexternalhit
+Allow: /$
+Allow: /og-card.jpg
+Disallow: /
+
+User-agent: Discordbot
+Allow: /$
+Allow: /og-card.jpg
+Disallow: /
+
 User-agent: *
 Disallow: /

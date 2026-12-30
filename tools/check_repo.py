@@ -23,6 +23,7 @@ README_SCREENSHOTS = {
     "guide/screens/en/gallery-pocket.jpg": "ddcb9d985950c7e3ffb918ada2badaea16bea1bf081499fbf1358e8a5b574afe",
     "guide/screens/en/gallery-challenge.jpg": "67c8da80c83c7cdd6ac8adb66a38222b97b9745bf4cddbca00de0d519fc18d3b",
     "guide/screens/en/gallery-walk.jpg": "63b7ca5bfaed0e6a749b5e5fc2f6c2b905db552e94ecf0e267c311d65ed0b3cc",
+    "cloud/pages/og-card.jpg": "7961a493bf5a1384c79c15a4ec04a79f1c9d574cc39c425c684e2df26ea3d2b2",
 }
 GALLERY_SHA = "a6ee35f36bd8de06fd29e81675ddc07cf1eef3e7fcdbd743398de36e108eb7f4"
 CORE = {

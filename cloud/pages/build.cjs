@@ -13,22 +13,38 @@ if(!refresh && ((production&&config)||new Set(args).size!==args.length||
    args.some(a=>a!=='--check'&&a!=='--production'&&a!==config)))
  throw Error('Use --check with optional --target=<path> or --production, or use --refresh-preview alone.')
 const raw=config?read(path.resolve(config.slice(9))).replace(/^\uFEFF/,''):null
-const target=production?{service:process.env.TP_SERVICE_ORIGIN,authOrigin:process.env.TP_AUTH_ORIGIN}:raw===null?null:JSON.parse(raw)
+const target=production?{authOrigin:process.env.TP_AUTH_ORIGIN}:raw===null?null:JSON.parse(raw)
 if(config&&!target)throw Error('Missing target')
 if(target){
   const region='[a-z0-9-]+(?:\\.[a-z0-9-]+)*'
   const matches=(value,pattern)=>typeof value==='string'&&value.length<=255&&
     new RegExp('^https://'+pattern+'\\.'+region+'\\.neon\\.tech$').test(value)
-  if(Object.keys(target).sort().join()!=='authOrigin,service'||
-     !matches(target.service,'[a-z0-9-]+\\.compute')||
+  const keys=Object.keys(target).sort().join()
+  if((keys!=='authOrigin'&&keys!=='authOrigin,service')||
      !matches(target.authOrigin,'ep-[a-z0-9-]+\\.neonauth'))
-    throw Error('Expected both Neon HTTPS origins without credentials, paths or trailing slashes.')
+    throw Error('Expected a valid Neon Auth HTTPS origin without credentials, paths or trailing slashes.')
 }
 const render=text=>!target?text:text
-  .replaceAll('https://legacy.example.invalid',target.service)
   .replaceAll('https://identity.example.invalid',target.authOrigin)
   .replaceAll('https://data.example.invalid',target.authOrigin.replace('.neonauth.','.apirest.'))
 const overrides=new Set(['_headers','_routes.json','robots.txt','worker.mjs','account.js'])
+const ogMeta=[
+  '<meta name="description" content="Match your photo\'s 5-colour OKLab palette to Arknights operators, go on a Color Walk, and craft custom postcards — 100% local in your browser.">',
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="Terra Palette · 泰拉拾色">',
+  '<meta property="og:title" content="Terra Palette · 泰拉拾色">',
+  '<meta property="og:description" content="Match any photo\'s 5-colour palette to Arknights operators, collect real-world colours on a Color Walk, and create postcards locally in your browser.">',
+  '<meta property="og:url" content="https://terra-palette.pages.dev/">',
+  '<meta property="og:image" content="https://terra-palette.pages.dev/og-card.jpg">',
+  '<meta property="og:image:type" content="image/jpeg">',
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
+  '<meta property="og:image:alt" content="Terra Palette · 泰拉拾色 — 5-colour OKLab photo matching & postcard studio">',
+  '<meta name="twitter:card" content="summary_large_image">',
+  '<meta name="twitter:title" content="Terra Palette · 泰拉拾色">',
+  '<meta name="twitter:description" content="Match any photo\'s 5-colour palette to Arknights operators, walk with swatches, and craft custom postcards locally.">',
+  '<meta name="twitter:image" content="https://terra-palette.pages.dev/og-card.jpg">'
+].join('')
 function src(file){
  if(file==='index.html'){
    const html=read(path.join(docs,'preview.html'))
@@ -82,14 +98,14 @@ function page(illustrated){
  const hash=crypto.createHash('sha256').update(code).digest('base64')
  const csp="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-"+hash+"'"+"; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'"
  let html=src('index.html')
- html=splice(html,'<link rel="icon"','</head>', '<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><link rel="icon" href="'+pic+'"><style id="inlined">'+css+'</style>')
+ html=splice(html,'<link rel="icon"','</head>', ogMeta+'<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="'+csp+'"><link rel="icon" href="'+pic+'"><style id="inlined">'+css+'</style>')
  html=html.replace('src="logo.svg"','src="'+pic+'"').replace('</body>',()=>'<script>'+code+'</script></body>')
- html=html.replace('<html ', '<html data-build="21" ')
+ html=html.replace('<html ', '<html data-build="1.0.0" ')
  assert(html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/'))
  assert(!html.includes("location.hostname === 'terra-palette.github.io'"))
  const dir=path.join(base,target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
  fs.mkdirSync(dir,{recursive:true})
- const expected=['_headers','_routes.json','_worker.js','index.html','robots.txt']
+ const expected=['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt']
  const folders=illustrated?gallery.allFolders:[]
  if(!fs.lstatSync(dir).isDirectory()||fs.readdirSync(dir).some(f=>folders.includes(f)?
      !fs.lstatSync(path.join(dir,f)).isDirectory():!expected.includes(f)||!fs.lstatSync(path.join(dir,f)).isFile()))
@@ -98,6 +114,7 @@ function page(illustrated){
  console.log(dir,Buffer.byteLength(html),'gzip',z.gzipSync(html).length)
  save(dir+'/_headers',src('_headers').replace('no-cache','public, max-age=180, stale-while-revalidate=300').replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'").replace('strict-origin-when-cross-origin','no-referrer'))
  for(const k of ['_routes.json','robots.txt'])save(dir+'/'+k,src(k))
+ fs.copyFileSync(path.join(__dirname,'og-card.jpg'),path.join(dir,'og-card.jpg'))
  const worker=src('worker.mjs')
  assert(worker.includes('/*HD_KEYS*/[]'))
  save(dir+'/_worker.js',worker.replace('/*HD_KEYS*/[]',JSON.stringify(illustrated?gallery.hdKeys():[])))

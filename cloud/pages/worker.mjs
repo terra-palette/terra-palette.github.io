@@ -1,10 +1,9 @@
 // Cloudflare Pages advanced mode. Only /tp/* enters this function.
-// Preserve legacy requests from previously opened tabs.
-const SERVICE = 'https://legacy.example.invalid'
 const MAX = 2097152
 const apiHeaders = {
   'Cache-Control': 'private, no-store',
   'Content-Type': 'application/json; charset=utf-8',
+  'Cross-Origin-Resource-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'Referrer-Policy': 'no-referrer'
@@ -26,47 +25,8 @@ async function parseBody(req,limit=MAX) {
   for (const p of parts) { data.set(p,pos); pos += p.byteLength }
   return JSON.parse(new TextDecoder().decode(data))
 }
-const legacy = {
-  async fetch(req, env) {
-    const url = new URL(req.url)
-    if (!url.pathname.startsWith('/tp/')) return env.ASSETS.fetch(req)
-    if (!['/tp/session','/tp/sync'].includes(url.pathname) || url.search) return fail(404)
-    if (req.method !== 'POST' || req.headers.get('origin') !== url.origin) return fail(403)
-    const context = req.headers.get('sec-fetch-site')
-    if (context && context !== 'same-origin') return fail(403)
-    if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return fail(415)
-    const jwt = req.headers.get('authorization')
-    // Allow an anonymous empty session check so readiness can verify upstream's 401.
-    if (jwt && (jwt.length > 16384 || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(jwt))) return fail(401)
-    if (!jwt && url.pathname !== '/tp/session') return fail(401)
-    let data
-    try { data = await parseBody(req) } catch (e) { return fail(e.message === 'size' ? 413 : 400) }
-    if (!data || Array.isArray(data) || typeof data !== 'object') return fail(400)
-    if (url.pathname === '/tp/session' ? Object.keys(data).length !== 0 :
-       Object.keys(data).sort().join() !== 'library,records,rev,settings,uid' || data.library !== 'demo') return fail(400)
-    const headers = {'Content-Type':'application/json','Origin':SERVICE,'Accept':'application/json'}
-    if (jwt) headers.Authorization = jwt
-    const abort = new AbortController()
-    const timer = setTimeout(()=>abort.abort(),12500)
-    try {
-      // Older Pages compatibility dates reject redirect: "error" before sending.
-    // Manual mode never forwards the bearer token to a redirect target.
-    const upstream = await fetch(SERVICE+url.pathname, {
-        method: 'POST',headers, body:JSON.stringify(data),redirect:'manual', signal:abort.signal
-      })
-      if (upstream.status >= 300 && upstream.status < 400) return fail(502)
-    if (!upstream.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return fail(502)
-      if (![200,400,401,403,409,413,415,429,503].includes(upstream.status))return fail(502)
-      if (!jwt && upstream.status !== 401) return fail(502)
-      if (!upstream.ok) return fail(upstream.status)
-      return new Response(upstream.body,{status:200,headers:apiHeaders})
-    } catch { return fail(502) }
-    finally {clearTimeout(timer)}
-  }
-}
 
 // Fixed routes only. All upstream sessions remain in the same Neon Auth branch.
-// SERVICE, parseBody, apiHeaders and the legacy handler are taken from Fix1.
 const AUTH = 'https://identity.example.invalid/neondb/auth'
 // Do not send the browser Cookie to the database. Only a short-lived verified token
 // is forwarded to the fixed RPCs on the same branch as AUTH.
@@ -377,6 +337,6 @@ export default {
      return new Response('19G.1',{headers:{'Content-Type':'text/plain','Cache-Control':'no-store',
        'Access-Control-Allow-Origin':'https://terra-palette.github.io','X-Robots-Tag':'noindex'}})
    if(url.pathname.startsWith('/tp/v2/'))return access(req,url,HOST,env)
-   return legacy.fetch(req,env)
+   return fail(404)
  }
 }

@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Open Terra Palette](https://terra-palette.pages.dev/)** · Photos stay on your device · Optional email sync · `v0.3.0-beta.5`
+**[Open Terra Palette](https://terra-palette.pages.dev/)** · Photos stay on your device · Optional email sync · `v1.0.0`
 
 Which operator's palette matches a coastal train at sunset? Or take five colours you love on a walk and capture each one in real life.
 

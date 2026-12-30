@@ -19,17 +19,21 @@ try{
     ...['preview.html','logo.svg','style.css','account.css','reveal.css','i18n.js','colors.js','encounter.js',
       'catalog.js','emblems.js','progress.js','drafts.js','camera.js','app.js','reveal.js','poster.js','studio.js'].map(p=>'docs/'+p),
     ...['dusk','bloom','bay','metro','forest'].map(p=>'docs/examples/'+p+'.svg'),
-    ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
+    ...['gallery.cjs','build.cjs','account.js','_headers','_routes.json','og-card.jpg','robots.txt','worker.mjs'].map(p=>'cloud/pages/'+p)
   ])cpSync(name,join(tmp,name))
   cpSync('gallery',join(tmp,'gallery'),{recursive:true})
   const nodeEnv={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:tmp,TMP:tmp,
-    NODE_PATH:resolve('cloud/node_modules'),TP_SERVICE_ORIGIN:'https://fixture.compute.ap-southeast-1.aws.neon.tech',
+    NODE_PATH:resolve('cloud/node_modules'),
     TP_AUTH_ORIGIN:'https://ep-test.neonauth.ap-southeast-1.aws.neon.tech'}
   const run=(overrides={},args=['--production'])=>spawnSync(process.execPath,[join(tmp,'cloud/pages/build.cjs'),...args],
     {cwd:tmp,env:{...nodeEnv,...overrides},encoding:'utf8'})
   assert.equal(run().status,0,'Build in isolated folder')
   assert.equal(inspect(dir,offline),digest)
-  pass('five application files, verified WebP images and matching CSP')
+  pass('six application files, verified WebP images, og-card.jpg and matching CSP')
+  const ogCard=join(dir,'og-card.jpg'), savedOg=readFileSync(ogCard)
+  writeFileSync(ogCard,'tampered')
+  assert.throws(()=>inspect(dir,offline),/og-card\.jpg/)
+  writeFileSync(ogCard,savedOg)
   const sample=join(dir,'art','char_002_amiya_1.webp')
   const saved=readFileSync(sample)
   writeFileSync(sample,'broken')
