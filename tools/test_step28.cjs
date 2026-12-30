@@ -7,7 +7,7 @@ const vm = require('node:vm')
 
 const posterSrc = fs.readFileSync('docs/poster.js', 'utf8')
 const api = vm.runInNewContext(
-  posterSrc + '\n({postcardThemeSpec,formatPostcardMeta,todayStamp,parseChallengeKey,challengeUrl,challengeCardLayout})'
+  posterSrc + '\n({postcardThemeSpec,readDefaultPostcardTheme,saveDefaultPostcardTheme,formatPostcardMeta,todayStamp,parseChallengeKey,challengeUrl,challengeCardLayout})'
 )
 
 // 1. Postcard theme specs (dark, gallery, film, fallback)
@@ -30,6 +30,19 @@ assert.equal(api.postcardThemeSpec('gallery').logoBadge, true)
 assert.equal(api.postcardThemeSpec('film').light, true)
 assert.equal(api.postcardThemeSpec('film').darkCard, true)
 assert.equal(api.postcardThemeSpec('film').logoBadge, true)
+
+// 1b. Default postcard theme persistence helper
+const memStore = (() => {
+  const m = new Map()
+  return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }
+})()
+assert.equal(api.readDefaultPostcardTheme(memStore), 'dark')
+assert.equal(api.saveDefaultPostcardTheme('gallery', memStore), 'gallery')
+assert.equal(api.readDefaultPostcardTheme(memStore), 'gallery')
+assert.equal(api.saveDefaultPostcardTheme('film', memStore), 'film')
+assert.equal(api.readDefaultPostcardTheme(memStore), 'film')
+assert.equal(api.saveDefaultPostcardTheme('invalid', memStore), 'dark')
+assert.equal(api.readDefaultPostcardTheme(memStore), 'dark')
 
 // 2. Metadata formatting & length caps
 assert.equal(api.formatPostcardMeta('', ''), '')

@@ -525,6 +525,8 @@ const I18n=(()=>{
   "acct.revealAlways": "开启",
   "acct.prefShowAll": "显示未实装内容（国服进度）",
   "acct.prefShowAllHelp": "包含尚未在当前服务器实装的新干员与新时装（默认隐藏，开启后未实装名称显示原文）。",
+  "acct.prefPosterTheme": "默认明信片画风",
+  "acct.prefPosterThemeHelp": "打开明信片弹窗时默认套用的画风，制作过程中仍可随时切换。",
   "walk.draftSaved": "已本机暂存 {n} 张 · 刷新不丢失",
   "walk.draftRestored": "已恢复上次寻访进度（{n} 张照片）",
   "walk.draftQuota": "照片较多，仅保留当前会话进度",

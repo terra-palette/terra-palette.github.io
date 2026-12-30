@@ -124,6 +124,31 @@ try{
     await p.waitForSelector('#download[href]')
     await p.click('#close')
 
+    // 1b. Settings default postcard theme: select Gallery Paper in Settings -> persists across reload & pre-selects on open,
+    // while per-card switching in the postcard dialog overrides only that card without altering Settings default.
+    await p.click('#settings')
+    await p.waitForSelector('#posterThemeMode')
+    await fit('settings with default postcard theme')
+    await p.click('[data-poster-theme="gallery"]')
+    assert.equal(await p.getAttribute('[data-poster-theme="gallery"]','aria-pressed'),'true')
+    await p.click('#profileClose')
+    await p.reload()
+    await p.waitForSelector('#save:enabled')
+    await p.click('#save')
+    await p.waitForSelector('#download[href]')
+    assert.equal(await p.getAttribute('[data-ptheme="gallery"]','aria-pressed'),'true','postcard opens with Settings default gallery')
+    await p.click('[data-ptheme="film"]')
+    await p.waitForFunction(()=>document.getElementById('download')?.getAttribute('download')?.includes('留白胶片'))
+    await p.click('#close')
+    // Re-open postcard -> still starts on Settings default (gallery), then restore default back to dark
+    await p.click('#save')
+    await p.waitForSelector('#download[href]')
+    assert.equal(await p.getAttribute('[data-ptheme="gallery"]','aria-pressed'),'true','re-open honors Settings default')
+    await p.click('#close')
+    await p.click('#settings')
+    await p.click('[data-poster-theme="dark"]')
+    await p.click('#profileClose')
+
     // 2. Multi-encounter postcard with gallery theme
     const multiFile=await makeStripes(p,MULTI_HEX.map(h=>[h,.2]),'multi.png')
     await p.setInputFiles('#file',multiFile)

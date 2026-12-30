@@ -13,6 +13,7 @@ const Profile=(()=>{
   const local=Progress.open(library,store,renderStatus)
   const tr=(k,v)=>I18n.t(k,v)
   const REVEAL_MODE_KEY='terra.reveal.mode.v1'
+  const POSTER_THEME_KEY='terra.poster.theme.v1'
   const edName=()=>typeof editionLabel==='function'?editionLabel():edition
   const opOf=v=>typeof opLabel==='function'?opLabel(v):v.n
   const skOf=v=>typeof skinLabel==='function'?skinLabel(v):v.title
@@ -77,6 +78,8 @@ const Profile=(()=>{
       $('pref-show-all')?.setAttribute('aria-checked',String(I18n.showAllContent))
       const rMode=getRevealMode()
       for(const b of view.querySelectorAll?.('[data-reveal-mode]')||[])b.setAttribute('aria-pressed',String(b.dataset.revealMode===rMode))
+      const pTheme=getPosterTheme()
+      for(const b of view.querySelectorAll?.('[data-poster-theme]')||[])b.setAttribute('aria-pressed',String(b.dataset.posterTheme===pTheme))
       const node=$('recentEncounters')
       if(node)node.innerHTML=current.sort((a,b)=>b[3]-a[3]).slice(0,3).map(r=>{
         const v=find(r),labels=[r[4]&2?tr('single.labelHigh'):'',r[4]&4?tr('archive.filterWalk'):'',r[4]&8?tr('archive.filterMulti'):''].filter(Boolean)
@@ -86,6 +89,25 @@ const Profile=(()=>{
   }
   function preference(key,label,help,checked=local.book.settings[key]){
     return '<div class="prefRow"><span>'+esc(label)+'<small>'+esc(help)+'</small></span><button type="button" id="pref-'+key+'" role="switch" aria-label="'+esc(label)+'" aria-checked="'+checked+'"></button></div>'
+  }
+  function getPosterTheme(){
+    try{
+      const saved=localStorage.getItem(POSTER_THEME_KEY)
+      return saved==='gallery'||saved==='film'?saved:'dark'
+    }catch{return 'dark'}
+  }
+  function setPosterTheme(val){
+    const next=val==='gallery'||val==='film'?val:'dark'
+    try{localStorage.setItem(POSTER_THEME_KEY,next)}catch{}
+    renderStatus()
+  }
+  function posterThemeSelector(){
+    const cur=getPosterTheme()
+    const opts=[['dark',tr('poster.themeDark')],['gallery',tr('poster.themeGallery')],['film',tr('poster.themeFilm')]]
+    return '<div class="prefRow prefStack"><span>'+esc(tr('acct.prefPosterTheme'))+'<small>'+esc(tr('acct.prefPosterThemeHelp'))+'</small></span>'+
+      '<div class="seg3 wide" id="posterThemeMode" role="group" aria-label="'+esc(tr('acct.prefPosterTheme'))+'">'+
+      opts.map(([val,label])=>'<button type="button" data-poster-theme="'+val+'" aria-pressed="'+(cur===val)+'">'+esc(label)+'</button>').join('')+
+      '</div></div>'
   }
   function revealSelector(){
     const cur=getRevealMode()
@@ -115,7 +137,7 @@ const Profile=(()=>{
         (canMerge?'<button class="textLink" id="mergeGuest">'+esc(tr('acct.mergeGuest'))+'</button>':'')+
         langPicker()+
         '<h3>'+esc(tr('acct.prefHeading'))+'</h3>'+preference('pins',tr('acct.prefPins'),tr('acct.prefPinsHelp'))+
-        revealSelector()+
+        revealSelector()+posterThemeSelector()+
         (I18n.hasServerFilter?.()?preference('show-all',tr('acct.prefShowAll'),tr('acct.prefShowAllHelp'),I18n.showAllContent):'')+
         '<h3>'+esc(tr('acct.backupHeading'))+'</h3><p>'+esc(tr('acct.backupDesc'))+'</p>'+
         '<div class="profileButtons">'+btn('exportProgress',esc(tr('acct.exportBackup')))+btn('importProgress',esc(tr('acct.importBackup')))+'</div>'+
@@ -407,6 +429,7 @@ const Profile=(()=>{
     if(!target||waiting&&target.id!=='exportProgress')return
     if(target.dataset?.setLang){I18n.setLang(target.dataset.setLang);return}
     if(target.dataset?.revealMode){setRevealMode(target.dataset.revealMode);return}
+    if(target.dataset?.posterTheme){setPosterTheme(target.dataset.posterTheme);return}
     try{switch(target.id){
       case 'retrySession':restoreSession(true);break
       case 'login':case 'register':page(target.id);break

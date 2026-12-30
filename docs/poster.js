@@ -5,8 +5,20 @@ const logoUrl='logo.svg'
 const layoutNames=()=>({auto:T('poster.layoutAuto'),hero:T('poster.layoutHero'),long:T('poster.layoutLong')})
 const multiLayoutNames=()=>({row:T('poster.multiRow'),hero:T('poster.multiHero'),grid:T('poster.multiGrid')})
 const postThemeNames=()=>({dark:T('poster.themeDark'),gallery:T('poster.themeGallery'),film:T('poster.themeFilm')})
-// Session-only postcard customization state (never persisted to cloud or JSON backups).
-const postStyle={theme:'dark',date:'',note:'',showHex:true}
+const POSTER_THEME_KEY='terra.poster.theme.v1'
+function readDefaultPostcardTheme(storage=typeof localStorage!=='undefined'?localStorage:null){
+  try{
+    const saved=storage?.getItem?.(POSTER_THEME_KEY)
+    return saved==='gallery'||saved==='film'?saved:'dark'
+  }catch{return 'dark'}
+}
+function saveDefaultPostcardTheme(theme,storage=typeof localStorage!=='undefined'?localStorage:null){
+  const next=theme==='gallery'||theme==='film'?theme:'dark'
+  try{storage?.setItem?.(POSTER_THEME_KEY,next)}catch{}
+  return next
+}
+// Session-only postcard customization state (date/note/HEX stay in session; default theme reads localStorage).
+const postStyle={theme:readDefaultPostcardTheme(),date:'',note:'',showHex:true}
 
 function postcardThemeSpec(theme='dark'){
   if(theme==='gallery'){
@@ -172,6 +184,8 @@ async function poster(multi,opts={}){
   const label=multi?T('poster.headingWalk',{status}):canGroup?T('poster.headingMulti',{tier:liveTier.title,n:coMembers.length}):
     rank<0?T('poster.headingPicked'):rank?T('poster.headingRank',{n:rank+1}):T('poster.headingBest')
   const layouts=layoutNames(),multiLayouts=multiLayoutNames(),themes=postThemeNames()
+  // Start each postcard from the user's saved Settings default; switching inside the dialog overrides only this card.
+  postStyle.theme=readDefaultPostcardTheme()
   let mode='auto',generation=0,layout,artLayout,metaDebounce=null
   let hero=photos.reduce((best,p,i)=>p.w/p.h>photos[best].w/photos[best].h?i:best,0)
   const showLayoutToggle=multi||canGroup
@@ -812,7 +826,7 @@ function challengeCardLayout(){
 async function challengeCard(op){
   if(!op)return
   const shareUrl=challengeUrl(op)
-  let theme=postStyle.theme==='gallery'?'gallery':'dark',generation=0
+  let theme=readDefaultPostcardTheme()==='gallery'?'gallery':'dark',generation=0
   modal(T('challenge.shareTitle'),`
     <div class="challengeLinkCard">
       <div class="challengeLinkLabel">${esc(T('challenge.linkLabel'))}</div>
