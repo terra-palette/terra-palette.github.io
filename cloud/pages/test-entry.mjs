@@ -2,6 +2,7 @@
 import {chromium} from 'playwright-core'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import {serveAsset} from './test-site.mjs'
 const old='https://terra-palette.github.io', dest='https://terra-palette.pages.dev/'
 const file=p=>readFile(new URL('../../'+p,import.meta.url),'utf8')
 const entry=await file('docs/index.html'),preview=await file('docs/preview.html')
@@ -33,6 +34,7 @@ try {
         if(q.headers().referer)unexpected.push('referrer')
         return r.fulfill({contentType:'text/html; charset=utf-8',body:app})
       }
+      if(u.origin===dest.slice(0,-1) && q.method()==='GET' && await serveAsset('dist/pages/offline-worker',u.pathname,r))return
       unexpected.push(q.resourceType())
       return r.abort()
     })

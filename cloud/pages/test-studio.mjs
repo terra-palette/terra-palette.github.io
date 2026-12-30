@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {chromium} from 'playwright-core'
+import {serveAsset} from './test-site.mjs'
 
 const folder='dist/pages/offline-gallery'
 const html=await readFile(new URL('../../'+folder+'/index.html',import.meta.url))
@@ -18,6 +19,7 @@ async function mountRoute(ctx,errors){
     const u=new URL(r.request().url())
     if(u.origin===site.slice(0,-1)&&r.request().method()==='GET'){
       if(u.pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
+      if(await serveAsset(folder,u.pathname,r))return
       if(/^\/(art|faces)\/char_[\w-]+\.webp$/.test(u.pathname))
         return r.fulfill({contentType:'image/webp',body:await readFile(join(folder,u.pathname.slice(1)))})
       if(/^\/i18n\/(en|ja|zh-TW)\.json$/.test(u.pathname))

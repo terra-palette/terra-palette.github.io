@@ -359,5 +359,5 @@ const Reveal=(()=>{
     say(hasNew?T('reveal.toastMultiNew',{tier:tier.title}):T('reveal.toastMultiUpdated',{tier:tier.title}))
     return true
   }
-  return {earn,earnMulti,clear}
+  return {earn,earnMulti,show,showMulti,clear}
 })()

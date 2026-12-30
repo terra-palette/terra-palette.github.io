@@ -11,15 +11,35 @@ const root=fileURLToPath(new URL('../../',import.meta.url))
 const complete=join(root,'dist/pages/cloudflare')
 const fixture=join(root,'dist/pages/offline-gallery')
 import gallery from './gallery.cjs'
-const files=['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt']
+const files=['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt','sw.js']
+const folders=['assets',...gallery.allFolders]
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const requireThat=(ok,message)=>{if(!ok)throw Error(message)}
 
+function verifyAssets(dir,offline){
+  const aDir=join(dir,'assets'), oDir=join(offline,'assets')
+  requireThat(lstatSync(aDir).isDirectory()&&lstatSync(oDir).isDirectory(),'Missing assets directory')
+  const names=readdirSync(aDir).sort(), expected=readdirSync(oDir).sort()
+  requireThat(names.length===6&&names.join('|')===expected.join('|'),'Unexpected assets bundle')
+  const map={}
+  for(const name of names){
+    requireThat(/^(?:catalog|core|poster|reveal|studio)\.[a-f0-9]{16}\.(?:js|css)$/.test(name),'Unexpected asset name: '+name)
+    const p=join(aDir,name)
+    requireThat(lstatSync(p).isFile(),'Non-regular asset file')
+    const data=readFileSync(p,'utf8')
+    const ref=readFileSync(join(oDir,name),'utf8')
+    requireThat(data===ref&&!data.includes('neon.tech'),'Asset mismatch or leaked origin: '+name)
+    map[name]=data
+  }
+  return map
+}
+
 export function inspect(dir=complete,offline=fixture){
-  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.concat(gallery.allFolders).sort().join('|'),'Unexpected deployment files')
+  requireThat(lstatSync(dir).isDirectory()&&readdirSync(dir).sort().join('|')===files.concat(folders).sort().join('|'),'Unexpected deployment files')
   gallery.images(dir)
   gallery.images(offline)
   gallery.verifyI18n(dir,offline)
+  const assets=verifyAssets(dir,offline)
   const output={}
   for(const name of files){
     const path=join(dir,name)
@@ -40,10 +60,19 @@ export function inspect(dir=complete,offline=fixture){
     output[name]=content
   }
   const html=output['index.html']
-  const scripts=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g))
-  requireThat(scripts.length===1&&html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/')&&html.includes('https://'+host+'/og-card.jpg')&&!html.includes('neon.tech'),'Unexpected app shell')
-  const csp="'sha256-"+createHash('sha256').update(scripts[0][1]).digest('base64')+"'"
-  requireThat(html.includes(csp)&&output._headers.includes(csp),'Invalid script hash')
+  const inlineScripts=Array.from(html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi))
+  const externalScripts=Array.from(html.matchAll(/<script\s+defer\s+src="assets\/([a-z]+\.[a-f0-9]{16}\.js)"><\/script>/g)).map(m=>m[1])
+  requireThat(inlineScripts.length===0&&externalScripts.length===2&&
+    externalScripts[0].startsWith('catalog.')&&externalScripts[1].startsWith('core.')&&
+    Boolean(assets[externalScripts[0]])&&Boolean(assets[externalScripts[1]])&&
+    assets[externalScripts[1]].includes('/tp/v2/')&&
+    html.includes('data-accounts="cloud"')&&html.includes('https://'+host+'/og-card.jpg')&&!html.includes('neon.tech'),'Unexpected app shell')
+  const csp="script-src 'self'"
+  const workerCsp="worker-src 'self'"
+  requireThat(html.includes(csp)&&output._headers.includes(csp)&&html.includes(workerCsp)&&output._headers.includes(workerCsp),'Invalid CSP policy')
+  requireThat(output._headers.includes('max-age=31536000, immutable')&&output._headers.includes('max-age=0, must-revalidate'),'Missing cache headers')
+  const sw=output['sw.js']
+  for(const name of Object.keys(assets))requireThat(sw.includes('/assets/'+name),'Service Worker missing asset '+name)
   return sha(html)
 }
 

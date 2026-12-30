@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
+import {serveAsset} from './test-site.mjs'
 
 const html=await readFile(new URL('../../dist/pages/offline-worker/index.html',import.meta.url),'utf8')
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
@@ -21,6 +22,7 @@ try{
     const q=r.request(), u=new URL(q.url())
     if(u.pathname==='/'&&q.method()==='GET')
       return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
+    if(q.method()==='GET'&&await serveAsset('dist/pages/offline-worker',u.pathname,r))return
     if(u.pathname==='/tp/v2/session'){
       calls.push('session')
       return r.fulfill({contentType:'application/json',body:JSON.stringify({uid,rev,book,name:'q***@example.com'})})

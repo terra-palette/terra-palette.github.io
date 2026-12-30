@@ -1,10 +1,16 @@
 // Run the guest app with all networking intercepted and temporary browser profiles.
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {readFile,readdir} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
+import {serveAsset} from './test-site.mjs'
 const site='https://example.invalid/'
-const html=await readFile(new URL('../../dist/pages/offline-worker/index.html',import.meta.url),'utf8')
-assert(html.includes('data-accounts="cloud"')&&html.includes('/tp/v2/'))
+const folder='dist/pages/offline-worker'
+const html=await readFile(new URL('../../'+folder+'/index.html',import.meta.url),'utf8')
+const assetNames=await readdir(new URL('../../'+folder+'/assets',import.meta.url))
+const coreFile=assetNames.find(n=>n.startsWith('core.'))
+const coreCode=await readFile(new URL('../../'+folder+'/assets/'+coreFile,import.meta.url),'utf8')
+assert(html.includes('data-accounts="cloud"')&&coreCode.includes('/tp/v2/'))
+assert(!/<script(?![^>]*\bsrc=)/i.test(html),'zero inline scripts')
 const catalog=await readFile(new URL('../../docs/catalog.js',import.meta.url),'utf8')
 const stripes=JSON.parse(catalog.split('const OPERATORS = ')[1]).find(x=>x.id==='demo_01').skins.find(x=>x.key==='demo_01_1').p
 const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'})
@@ -15,10 +21,11 @@ try{
    p.on('pageerror',e=>errors.push(e.name))
    p.setDefaultTimeout(10000)
    await ctx.route('**/*',async r=>{
-     const q=r.request(),url=q.url().split('#')[0]
-     calls.push(url)
+     const q=r.request(),url=q.url().split('#')[0],u=new URL(url)
+     calls.push(u.pathname)
      if(url===site&&q.method()==='GET')return r.fulfill({contentType:'text/html; charset=utf-8',body:html})
-     errors.push('Unexpected request');return r.abort()
+     if(u.origin===site.slice(0,-1)&&q.method()==='GET'&&await serveAsset(folder,u.pathname,r))return
+     errors.push('Unexpected request '+u.pathname);return r.abort()
    })
    const click=id=>p.locator('#'+id).click()
    const stats=()=>p.waitForFunction(()=>[...document.querySelectorAll('#stats strong')].map(n=>n.firstChild.nodeValue).join()==='1,1,0')
@@ -30,7 +37,7 @@ try{
    assert.equal(await p.locator('input[type=password]').count(),1)
    assert.equal(await p.locator('input[type=email]').count(),1)
    await click('profileClose');await click('settings')
-   assert.deepEqual(calls,[site])
+   assert(calls.every(p=>p==='/'||/^\/assets\/(?:catalog|core)\.[a-f0-9]{16}\.js$/.test(p)),'only shell+catalog+core on initial load: '+calls)
    await p.click('[data-reveal-mode="off"]')
    await click('profileClose')
    const data=await p.evaluate(palette=>{
@@ -61,7 +68,7 @@ try{
    assert.equal(new URL(p.url()).hash,'#archive')
    await click('many');assert.equal(new URL(p.url()).hash,'#walk')
    assert.deepEqual(errors,[])
-   assert(calls.every(url=>url===site))
+   assert(calls.every(p=>p==='/'||/^\/assets\/(?:catalog|core)\.[a-f0-9]{16}\.js$/.test(p)),'lazy chunks never fetched when unused: '+calls)
    console.log('PASS',width,'guest, routes, no automatic cloud calls, offline, progress, backup, deduplication')
    await ctx.close()
  }
