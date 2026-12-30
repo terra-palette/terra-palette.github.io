@@ -189,7 +189,13 @@ async function poster(multi,opts={}){
   let mode='auto',generation=0,layout,artLayout,metaDebounce=null
   let hero=photos.reduce((best,p,i)=>p.w/p.h>photos[best].w/photos[best].h?i:best,0)
   const showLayoutToggle=multi||canGroup
-  modal(T('poster.modalTitle'),`<div class="row postHeading"><span id="postHeadingLabel">${esc(label)}</span><div class="postHeadBtns"><button type="button" id="postMetaToggle" aria-controls="postMetaPanel" aria-expanded="false">${icon('edit')}${esc(T('poster.metaBtn'))}</button>${showLayoutToggle?'<button type="button" id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+esc(T('poster.layoutBtn'))+'</button>':''}</div></div>
+  const hasStudio=typeof PostcardStudio!=='undefined'
+  modal(T('poster.modalTitle'),`${hasStudio?`<div id="postModeTabs" class="postScope postModeTabs" role="group" aria-label="${esc(T('studio.modeAria'))}">
+      <button type="button" data-pmode="standard" aria-pressed="true">${esc(T('studio.modeStandard'))}</button>
+      <button type="button" data-pmode="studio" aria-pressed="false">${esc(T('studio.modeFreeform'))}</button>
+    </div>`:''}
+    <div id="standardPostPane">
+    <div class="row postHeading"><span id="postHeadingLabel">${esc(label)}</span><div class="postHeadBtns"><button type="button" id="postMetaToggle" aria-controls="postMetaPanel" aria-expanded="false">${icon('edit')}${esc(T('poster.metaBtn'))}</button>${showLayoutToggle?'<button type="button" id="layoutToggle" aria-controls="layoutList" aria-expanded="false">'+icon('layers')+esc(T('poster.layoutBtn'))+'</button>':''}</div></div>
     <div id="postThemeBar" class="postScope postThemes" role="group" aria-label="${esc(T('poster.themeAria'))}">
       ${Object.entries(themes).map(([k,v])=>`<button type="button" data-ptheme="${k}" aria-pressed="${postStyle.theme===k}">${esc(v)}</button>`).join('')}
     </div>
@@ -223,8 +229,37 @@ async function poster(multi,opts={}){
       <p class="postRights" id="postRights" hidden></p>
       <div class="actions"><a class="btn primary" id="download">${esc(T('poster.download'))}</a><button class="btn light" id="share" hidden>${esc(T('poster.share'))}</button></div>
       <button class="full soft" data-back>${esc(multi?T('poster.backWalk'):T('poster.backMatch'))}</button>
-    </div>`)
+    </div>
+    </div>
+    ${hasStudio?'<div id="studioPostPane" hidden></div>':''}`)
   $('dialog').classList.add('postcard')
+  let studioHandle=null,studioOpening=false
+  if(hasStudio){
+    $('postModeTabs').onclick=async e=>{
+      const b=e.target.closest('[data-pmode]')
+      if(!b)return
+      const isStudio=b.dataset.pmode==='studio'
+      for(const btn of $('postModeTabs').children)btn.setAttribute('aria-pressed',String(btn.dataset.pmode===b.dataset.pmode))
+      $('standardPostPane').hidden=isStudio
+      $('studioPostPane').hidden=!isStudio
+      $('dialog').classList.toggle('studioDialog',isStudio)
+      $('modalTitle').textContent=isStudio?T('studio.modalTitle'):T('poster.modalTitle')
+      if(isStudio&&!studioHandle&&!studioOpening){
+        studioOpening=true
+        try{
+          const studioOps=canGroup?coMembers.slice(0,6).map(m=>m.r.op):[op]
+          const studioPhotoColors=multi?collage.map(c=>c.v):(photo?.p||[])
+          const summary=canGroup?liveTier.title+' · '+T('reveal.totalCount',{n:coMembers.length}):
+            opLabel(op)+' · '+skinLabel(op)+(multi?'  /  '+status:'')
+          studioHandle=await PostcardStudio.mount($('studioPostPane'),{
+            ops:studioOps,photos,photoColors:studioPhotoColors,caption,matchSummary:summary,
+            backLabel:multi?T('poster.backWalk'):T('poster.backMatch')
+          })
+          stopStudio=()=>{studioHandle?.destroy?.();studioHandle=null}
+        }finally{studioOpening=false}
+      }
+    }
+  }
   const preview=$('poster'),frame=$('postFrame')
   function zoom(on){
     frame.classList.toggle('zoomed',on)

@@ -699,3 +699,55 @@ dialog.big{width:min(94vw,880px)}.enlarged{background:radial-gradient(ellipse,#5
  .cbBtns .btn{flex:1}
  #challengeDismiss{flex:none}
 }
+
+/* Step 28B: Freeform Postcard Studio */
+.postModeTabs{margin:0 0 8px}
+#dialog.studioDialog{width:min(96vw,960px);max-height:94dvh}
+.studioShell{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:14px;align-items:start}
+.studioCanvasPane{display:grid;gap:6px;position:sticky;top:0}
+.studioStageFrame{background:#0b1118;border:1px solid var(--line);padding:8px;display:grid;place-items:center}
+#studioCanvas{display:block;max-width:100%;max-height:min(66dvh,620px);width:auto;height:auto;cursor:grab;touch-action:none;user-select:none}
+#studioCanvas:active{cursor:grabbing}
+.studioDragHint{margin:0;text-align:center}
+.studioTools{display:grid;gap:10px;min-width:0}
+.studioGroup{background:#121b25;border:1px solid var(--line);padding:10px 11px;display:grid;gap:8px;min-width:0}
+.studioLabel{font-size:.78rem;font-weight:700;color:#9fc0d6;letter-spacing:.03em}
+.studioRowHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.studioPills{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:5px}
+.studioPills button{min-height:32px;padding:4px 6px;background:#1e2a36;color:#c9d8e4;font-size:.78rem;border:1px solid transparent;border-radius:2px}
+.studioPills button:hover{color:#fff;background:#263646}
+.studioPills button[aria-pressed=true]{background:var(--cyan);color:#0b1c26;font-weight:700}
+.studioAddBtns,.studioOrderBtns,.studioChecks{display:flex;flex-wrap:wrap;gap:5px}
+.studioAddBtns button,.studioOrderBtns button,.studioChecks button{min-height:30px;padding:0 9px;background:#1d2a37;color:#cfe2ef;font-size:.76rem;border:1px solid var(--line);border-radius:2px}
+.studioAddBtns button:hover,.studioOrderBtns button:hover,.studioChecks button:hover{color:#fff;border-color:#5bd7ff88}
+.studioChecks button[aria-pressed=true]{background:#173d4e;border-color:var(--cyan);color:#9beeff}
+.studioOrderBtns button:disabled{opacity:.38;cursor:not-allowed}
+.studioOrderBtns .dangerTxt{color:#ff9e9e;border-color:#8a3c42}
+.studioLayerList{display:flex;flex-wrap:wrap;gap:5px}
+.studioChip{display:inline-flex;align-items:stretch;background:#1a2531;border:1px solid var(--line);border-radius:2px;overflow:hidden;max-width:100%}
+.studioChip.on{border-color:var(--cyan);background:#173444}
+.studioChip.dim{opacity:.55}
+.studioChip .chipSelect{min-height:30px;padding:0 9px;font-size:.78rem;color:#dce9f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.studioChip.on .chipSelect{color:#fff;font-weight:650}
+.studioChip .chipEye{min-width:28px;min-height:30px;border-left:1px solid var(--line);font-size:.72rem;color:#89d6f4}
+.studioSlider{display:grid;gap:3px;font-size:.78rem;color:#bfd1df}
+.studioSlider span{display:flex;justify-content:space-between;align-items:center}
+.studioSlider b{font:600 .76rem var(--mono);color:#fff}
+.studioSlider input[type=range]{width:100%;accent-color:var(--cyan);margin:0}
+#studioTextInput{width:100%;min-width:0;height:36px;padding:0 10px;background:#0b1118;border:1px solid var(--line);color:#fff;font-size:.86rem}
+.studioSwatches{display:flex;flex-wrap:wrap;gap:6px}
+.studioSwatches button{width:26px;height:26px;border-radius:3px;border:2px solid #ffffff30}
+.studioSwatches button[aria-pressed=true]{border-color:var(--cyan);box-shadow:0 0 0 2px #0b131c inset}
+.studioPhotoRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.studioPhotoRow button{padding:0;border:2px solid transparent;overflow:hidden;aspect-ratio:4/3;background:#0b1118}
+.studioPhotoRow button[aria-pressed=true]{border-color:var(--cyan)}
+.studioPhotoRow img{width:100%;height:100%;object-fit:cover;display:block}
+.studioFoot{display:grid;gap:6px;position:sticky;bottom:0;background:var(--paper);padding:8px 0 4px;border-top:1px solid var(--line);z-index:2}
+.studioFoot .actions{margin-top:0}
+.studioFoot .postRights{margin:0}
+@media(max-width:860px){
+ #dialog.studioDialog{width:96vw}
+ .studioShell{grid-template-columns:1fr;gap:10px}
+ .studioCanvasPane{position:static}
+ #studioCanvas{max-height:46dvh}
+}
