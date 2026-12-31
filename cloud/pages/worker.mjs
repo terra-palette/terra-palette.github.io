@@ -33,6 +33,15 @@ const AUTH = 'https://identity.example.invalid/neondb/auth'
 const BOOK_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp19_book'
 const ERASE_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp25_erase'
 const MGMT_BASE = 'https://console.neon.tech/api/v2/projects/'
+function resolveEndpoints(env){
+  if(AUTH.startsWith('https://ep-'))return {auth:AUTH,book:BOOK_RPC,erase:ERASE_RPC}
+  const o=env?.TP_AUTH_ORIGIN
+  if(typeof o==='string'&&o.length<=255&&/^https:\/\/ep-[a-z0-9-]+\.neonauth\.[a-z0-9-]+(?:\.[a-z0-9-]+)*\.neon\.tech$/.test(o)){
+    const d=o.replace('.neonauth.','.apirest.')
+    return {auth:o+'/neondb/auth',book:d+'/neondb/rest/v1/rpc/tp19_book',erase:d+'/neondb/rest/v1/rpc/tp25_erase'}
+  }
+  return {auth:AUTH,book:BOOK_RPC,erase:ERASE_RPC}
+}
 const HOST = 'https://terra-palette.pages.dev'
 const CUSTOM_HOST = 'https://terra-palette.top'
 const HOSTS = new Set([CUSTOM_HOST, HOST])
@@ -87,7 +96,7 @@ function form(path,b) {
   }[path]
 }
 async function access(req,url,origin,env) {
-  const t0=Date.now(),op=url.pathname.slice('/tp/v2/'.length)
+  const t0=Date.now(),op=url.pathname.slice('/tp/v2/'.length),ep=resolveEndpoints(env)
   const headers=new Headers(apiHeaders)
   headers.set('X-Terra-Build','19G.1')
   const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers})
@@ -110,7 +119,7 @@ async function access(req,url,origin,env) {
     diagnostic=kind==='progress'?'DB-NET':'AUTH-NET'
     const h={'Accept':'application/json'}
     if(kind==='progress'){
-      if((endpoint!==BOOK_RPC&&endpoint!==ERASE_RPC)||!signed(authz))raise(503,'progress')
+      if((endpoint!==ep.book&&endpoint!==ep.erase)||!signed(authz))raise(503,'progress')
       h.Authorization='Bearer '+authz
     }else{
       h.Origin=origin;h['X-Neon-Auth-Middleware']='true'
@@ -135,7 +144,7 @@ async function access(req,url,origin,env) {
     return {r,data}
   }
   async function auth(path,payload){
-    const {r,data}=await upstream(AUTH+'/'+path,payload,'auth')
+    const {r,data}=await upstream(ep.auth+'/'+path,payload,'auth')
     if(!r.ok){
       if(op==='forgot'&&r.status===404&&data?.code==='USER_NOT_FOUND')return {data:null}
       if(data?.code==='EMAIL_NOT_VERIFIED')raise(403,'verify')
@@ -176,7 +185,7 @@ async function access(req,url,origin,env) {
       ticket=fresh.jwt
       if(!signed(ticket)) ticket=(await auth('token')).data?.token
       if(!signed(ticket))raise(503,'auth')
-      const erased=await upstream(ERASE_RPC,{},'progress',ticket)
+      const erased=await upstream(ep.erase,{},'progress',ticket)
       const ed=Array.isArray(erased.data)&&erased.data.length===1?erased.data[0]:erased.data
       if(!erased.r.ok||ed?.failure||typeof ed?.uid!=='string'||!/^[0-9a-f]{64}$/.test(ed.uid)){
         if(erased.r.status===429)raise(429,'busy')
@@ -186,7 +195,7 @@ async function access(req,url,origin,env) {
       // Path A: zero-secret Better Auth self-deletion endpoint.
       let deleted=false
       try{
-        const del=await upstream(AUTH+'/delete-user',{password:b.password},'auth')
+        const del=await upstream(ep.auth+'/delete-user',{password:b.password},'auth')
         if(del.r.ok&&del.data?.success===true&&del.data?.message==='User deleted'){
           deleted=true
         }else if(del.r.status===400&&del.data?.code==='INVALID_PASSWORD'){
@@ -224,7 +233,7 @@ async function access(req,url,origin,env) {
         if(![200,204,404].includes(mr.status))raise(503,'erase-partial')
       }
       // Best-effort second erase to clean up any concurrent sync from another tab.
-      try{ await upstream(ERASE_RPC,{},'progress',ticket) }catch{}
+      try{ await upstream(ep.erase,{},'progress',ticket) }catch{}
       clear()
       headers.append('Server-Timing','total;dur='+(Date.now()-t0))
       return reply({ok:true})
@@ -253,7 +262,7 @@ async function access(req,url,origin,env) {
     }
     if(!signed(ticket)) ticket=(await auth('token')).data?.token
     if(!signed(ticket))raise(503,'auth')
-    const {r,data:result}=await upstream(BOOK_RPC,{p_delta:op==='sync'?b:null},'progress',ticket)
+    const {r,data:result}=await upstream(ep.book,{p_delta:op==='sync'?b:null},'progress',ticket)
     const data=Array.isArray(result)&&result.length===1 ? result[0] : result
     if(!r.ok){
       // A database gateway rejection is not proof of an expired account cookie.
