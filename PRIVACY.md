@@ -1,6 +1,6 @@
 # 隐私说明 · Privacy
 
-本说明适用于 [泰拉拾色（Terra Palette）](https://terra-palette.pages.dev/) 及其旧网址跳转页。无需注册即可体验。账号同步是可选功能，建议将重要进度另存 JSON。
+本说明适用于 [泰拉拾色（Terra Palette）](https://terra-palette.top/) 及其旧网址跳转页。无需注册即可体验。账号同步是可选功能，建议将重要进度另存 JSON。
 
 | 使用场景 | 会处理哪些信息 |
 | --- | --- |
@@ -23,7 +23,7 @@
 
 ## English
 
-You can use [Terra Palette](https://terra-palette.pages.dev/) without an account. Your browser processes photos, colour sampling, Live Color Finder camera frames, postcards, 9:16 Pocket Swatch Cards, and Freeform Studio overlays locally. Cloud sync and JSON backups never include photos, captions, drafts, custom overlays, or exported PNGs. Review exported PNGs before sharing them publicly.
+You can use [Terra Palette](https://terra-palette.top/) without an account. Your browser processes photos, colour sampling, Live Color Finder camera frames, postcards, 9:16 Pocket Swatch Cards, and Freeform Studio overlays locally. Cloud sync and JSON backups never include photos, captions, drafts, custom overlays, or exported PNGs. Review exported PNGs before sharing them publicly.
 
 Color Walk progress (target outfit, album title, and up to 20 photos) is cached locally in browser IndexedDB, strictly isolated per catalog and account. Local drafts are never uploaded or written to JSON backups, and are cleared immediately upon account switch, sign-out, or account deletion. Live Color Finder accesses your rear camera only when you explicitly open it and grant permission; frames are sampled locally in memory, never recorded or uploaded, and all camera tracks stop immediately when you close the modal or leave the tab.
 

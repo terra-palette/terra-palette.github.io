@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {serveAsset} from './test-site.mjs'
-const old='https://terra-palette.github.io', dest='https://terra-palette.pages.dev/'
+const old='https://terra-palette.github.io', dest='https://terra-palette.top/'
 const file=p=>readFile(new URL('../../'+p,import.meta.url),'utf8')
 const entry=await file('docs/index.html'),preview=await file('docs/preview.html')
 const app=await file('dist/pages/offline-worker/index.html')

@@ -4,7 +4,7 @@
 
 # Terra Palette
 
-**[Open Terra Palette](https://terra-palette.pages.dev/)** · Photos stay on your device · Optional email sync · `v1.0.0`
+**[Open Terra Palette](https://terra-palette.top/)** · Photos stay on your device · Optional email sync · `v1.0.0`
 
 Which operator's palette matches a coastal train at sunset? Or take five colours you love on a walk and capture each one in real life.
 
@@ -106,7 +106,7 @@ Tap **Pocket Card** on any Operator Detail or Color Walk page to export a **1080
 
 ### Zero-Backend Color Challenge
 
-Tap **Challenge** on any match result, Color Walk target, or Operator Detail page to copy a clean static link (`https://terra-palette.pages.dev/#challenge/<skinKey>`) and export a **1080×1350 (4:5)** invitation card (Darkroom or Gallery Paper style) ready for social posts or video comments.
+Tap **Challenge** on any match result, Color Walk target, or Operator Detail page to copy a clean static link (`https://terra-palette.top/#challenge/<skinKey>`) and export a **1080×1350 (4:5)** invitation card (Darkroom or Gallery Paper style) ready for social posts or video comments.
 
 Anyone opening the link sees a welcome card—no sign-in required—and can jump straight into a **single-photo match challenge** (with a live challenge banner & clear celebration, even temporarily allowing an unreleased CN outfit on EN/JA/zh-TW servers) or start a **Color Walk** with that palette.
 
@@ -136,7 +136,7 @@ Anyone opening the link sees a welcome card—no sign-in required—and can jump
 | **Manual JSON backup** | Select **Export Backup** to save JSON, or **Import Backup** in the same catalog after reviewing account, catalog, and new record counts. |
 | **Delete account** | While signed in, open **Settings → Account Management → Delete Account**, confirm twice, and enter your password to permanently erase cloud progress and your account immediately. Local guest saves and downloaded postcards stay intact. |
 
-Old GitHub Pages bookmarks redirect cleanly to `terra-palette.pages.dev` while retaining supported routes (`#encounter`, `#walk`, `#archive`, `#op/...`, `#challenge/...`). When you see **Saved locally · Pending sync**, keep browser data until you reconnect and tap **Sync Now**.
+Old GitHub Pages bookmarks redirect cleanly to `terra-palette.top` (mirror: `terra-palette.pages.dev`) while retaining supported routes (`#encounter`, `#walk`, `#archive`, `#op/...`, `#challenge/...`). When you see **Saved locally · Pending sync**, keep browser data until you reconnect and tap **Sync Now**.
 
 [Windows Preview](guide/WINDOWS.md) · [Local Accounts](guide/ACCOUNTS.md) · [Site Builds](guide/PAGES.md) · [Local Node Preview](guide/CLOUD.md)
 

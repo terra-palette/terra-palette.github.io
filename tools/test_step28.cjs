@@ -60,8 +60,8 @@ for (const bad of ['', '   ', '../etc', 'char_002_amiya_1?x=1', 'char_002_amiya_
   assert.equal(api.parseChallengeKey(bad), '', 'rejects ' + bad)
 }
 assert.equal(
-  api.challengeUrl({ key: 'char_002_amiya_sale-21' }, { protocol: 'https:', origin: 'https://terra-palette.pages.dev', pathname: '/' }),
-  'https://terra-palette.pages.dev/#challenge/char_002_amiya_sale-21'
+  api.challengeUrl({ key: 'char_002_amiya_sale-21' }, { protocol: 'https:', origin: 'https://terra-palette.top', pathname: '/' }),
+  'https://terra-palette.top/#challenge/char_002_amiya_sale-21'
 )
 assert.equal(
   api.challengeUrl({ key: 'demo_01_1' }, { protocol: 'https:', origin: 'https://example.invalid', pathname: '/index.html' }),
@@ -69,9 +69,9 @@ assert.equal(
 )
 assert.equal(
   api.challengeUrl({ key: 'demo_01_1' }, { protocol: 'file:', origin: 'null', pathname: '/D:/app/preview.html' }),
-  'https://terra-palette.pages.dev/#challenge/demo_01_1'
+  'https://terra-palette.top/#challenge/demo_01_1'
 )
-assert.equal(api.challengeUrl({ key: 'bad?key=1' }, { protocol: 'https:', origin: 'https://example.invalid', pathname: '/' }), 'https://terra-palette.pages.dev/')
+assert.equal(api.challengeUrl({ key: 'bad?key=1' }, { protocol: 'https:', origin: 'https://example.invalid', pathname: '/' }), 'https://terra-palette.top/')
 
 // 4. 4:5 (1080x1350) Challenge invitation card non-overlapping geometry
 const lay = api.challengeCardLayout()

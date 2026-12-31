@@ -1,12 +1,14 @@
 'use strict'
 // Terra Palette App-Shell Service Worker.
-// Instant local startup on repeat visits with atomic build updates.
+// Instant local startup on repeat visits with atomic build updates and weak-network resilience.
 // Strictly bypasses /tp/* (account APIs & HD art proxy), query strings, non-GET and cross-origin requests.
 const BUILD = '__TP_BUILD__'
 const SHELL = 'tp-shell-' + BUILD
 const ASSETS = 'tp-assets-v1'
 const MEDIA = 'tp-media-v1'
-const ASSET_LIST = /*__TP_ASSETS__*/[]
+const CORE_ASSETS = /*__TP_CORE__*/[]
+const LAZY_ASSETS = /*__TP_LAZY__*/[]
+const ALL_ASSETS = CORE_ASSETS.concat(LAZY_ASSETS)
 const MAX_ASSETS = 24
 const MAX_MEDIA = 400
 
@@ -27,12 +29,17 @@ async function trimCache(name, max, keepSet) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const [shell, assets] = await Promise.all([caches.open(SHELL), caches.open(ASSETS)])
+    // Core hashed chunks reuse the browser's HTTP cache (0 extra transfer on first visit).
     await Promise.all([
       shell.add(new Request('/', { cache: 'reload' })),
-      ...ASSET_LIST.map(async path => {
-        if (!(await assets.match(path))) await assets.add(new Request(path, { cache: 'reload' }))
+      ...CORE_ASSETS.map(async path => {
+        if (!(await assets.match(path))) await assets.add(path)
       })
     ])
+    // Lazy feature chunks precache best-effort so packet drops on weak mobile links never abort SW install.
+    await Promise.allSettled(LAZY_ASSETS.map(async path => {
+      if (!(await assets.match(path))) await assets.add(path)
+    }))
     await self.skipWaiting()
   })())
 })
@@ -43,7 +50,7 @@ self.addEventListener('activate', event => {
     await Promise.all(names.map(name => (
       name.startsWith('tp-shell-') && name !== SHELL ? caches.delete(name) : null
     )))
-    await trimCache(ASSETS, MAX_ASSETS, new Set(ASSET_LIST))
+    await trimCache(ASSETS, MAX_ASSETS, new Set(ALL_ASSETS))
     await trimCache(MEDIA, MAX_MEDIA)
     await self.clients.claim()
   })())

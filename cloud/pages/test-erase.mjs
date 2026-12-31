@@ -153,7 +153,13 @@ async function workerTests(){
     const ready=await worker.fetch(new Request(origin+'/tp/ready',{method:'GET'}),{})
     assert.equal(ready.status,200)
     assert.equal(await ready.text(),'19G.1')
-    console.log('PASS worker erase, retired legacy 404, readiness, validation')
+    // Custom domain https://terra-palette.top is allowed, while arbitrary untrusted origins are rejected (403).
+    const customReady=await worker.fetch(new Request('https://terra-palette.top/tp/ready',{method:'GET'}),{})
+    assert.equal(customReady.status,200)
+    assert.equal(await customReady.text(),'19G.1')
+    const evilReady=await worker.fetch(new Request('https://evil.example/tp/ready',{method:'GET'}),{})
+    assert.equal(evilReady.status,403)
+    console.log('PASS worker erase, custom domain allowlist, retired legacy 404, readiness, validation')
   }finally{globalThis.fetch=origFetch}
 }
 
