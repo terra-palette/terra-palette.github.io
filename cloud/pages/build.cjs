@@ -9,10 +9,12 @@ const save=(p,x)=>fs.writeFileSync(p,x)
 const shortHash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex').slice(0,16)
 const args=process.argv.slice(2), config=args.find(x=>x.startsWith('--target='))
 const production=args.includes('--production')
+const edgeone=args.length===1&&args[0]==='--edgeone'
+const refreshEdgeone=args.length===1&&args[0]==='--refresh-edgeone'
 const refresh=args.length===1&&args[0]==='--refresh-preview'
-if(!refresh && ((production&&config)||new Set(args).size!==args.length||
+if(!refresh && !edgeone && !refreshEdgeone && ((production&&config)||new Set(args).size!==args.length||
    args.some(a=>a!=='--check'&&a!=='--production'&&a!==config)))
- throw Error('Use --check with optional --target=<path> or --production, or use --refresh-preview alone.')
+ throw Error('Use --check with optional --target=<path> or --production, --edgeone, --refresh-edgeone, or --refresh-preview alone.')
 const raw=config?read(path.resolve(config.slice(9))).replace(/^\uFEFF/,''):null
 const target=production?{authOrigin:process.env.TP_AUTH_ORIGIN}:raw===null?null:JSON.parse(raw)
 if(config&&!target)throw Error('Missing target')
@@ -78,6 +80,28 @@ if(refresh){
   return
 }
 if(updated!==original)throw Error('Stale demo artwork. Run node cloud/pages/build.cjs --refresh-preview')
+function buildEdgeOneFunction(){
+  const gallery=require('./gallery.cjs')
+  const rawWorker=read(path.join(__dirname,'worker.mjs'))
+  assert(rawWorker.includes('/*HD_KEYS*/[]')&&rawWorker.includes('export default {'))
+  const body=rawWorker
+    .replace('/*HD_KEYS*/[]',JSON.stringify(gallery.hdKeys()))
+    .replace('export default {','const worker = {')
+  return '// Auto-generated from cloud/pages/worker.mjs by cloud/pages/build.cjs --refresh-edgeone.\n'+
+    body+'\nexport async function onRequest(context){\n  return worker.fetch(context.request, context.env||{}, context)\n}\nexport default onRequest\n'
+}
+const edgeFnFile=path.join(root,'edge-functions','tp','[[default]].js')
+if(refreshEdgeone){
+  fs.mkdirSync(path.dirname(edgeFnFile),{recursive:true})
+  const nextFn=buildEdgeOneFunction()
+  if(!fs.existsSync(edgeFnFile)||read(edgeFnFile)!==nextFn)save(edgeFnFile,nextFn)
+  console.log('Updated',edgeFnFile,Buffer.byteLength(nextFn),'bytes')
+  return
+}
+if(args.includes('--check')||edgeone){
+  if(!fs.existsSync(edgeFnFile)||read(edgeFnFile)!==buildEdgeOneFunction())
+    throw Error('Stale EdgeOne function. Run node cloud/pages/build.cjs --refresh-edgeone')
+}
 function splice(s,a,b,replace){
  const i=s.indexOf(a),j=s.indexOf(b,i+a.length)
  if(i<0||j<i)throw Error(a+' or '+b)
@@ -350,9 +374,11 @@ function page(illustrated){
    .replace('/*__TP_CORE__*/[]',JSON.stringify(coreSwAssets))
    .replace('/*__TP_LAZY__*/[]',JSON.stringify(lazySwAssets)))
 
- const dir=path.join(base,target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
+ const dir=path.join(base,edgeone?'edgeone':target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
  fs.mkdirSync(dir,{recursive:true})
- const expected=['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt','sw.js']
+ const expected=edgeone
+   ?['index.html','og-card.jpg','robots.txt','sw.js']
+   :['_headers','_routes.json','_worker.js','index.html','og-card.jpg','robots.txt','sw.js']
  const folders=['assets',...(illustrated?gallery.allFolders:[])]
  if(!fs.lstatSync(dir).isDirectory()||fs.readdirSync(dir).some(f=>folders.includes(f)?
      !fs.lstatSync(path.join(dir,f)).isDirectory():!expected.includes(f)||!fs.lstatSync(path.join(dir,f)).isFile()))
@@ -365,25 +391,30 @@ function page(illustrated){
 
  save(path.join(dir,'index.html'),html)
  save(path.join(dir,'sw.js'),swCode)
- save(path.join(dir,'_headers'),src('_headers')
-   .replaceAll('no-cache','public, max-age=180, stale-while-revalidate=300')
-   .replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'")
-   .replace('strict-origin-when-cross-origin','no-referrer'))
- for(const k of ['_routes.json','robots.txt'])save(path.join(dir,k),src(k))
+ save(path.join(dir,'robots.txt'),src('robots.txt'))
  fs.copyFileSync(path.join(__dirname,'og-card.jpg'),path.join(dir,'og-card.jpg'))
- const worker=src('worker.mjs')
- assert(worker.includes('/*HD_KEYS*/[]'))
- save(path.join(dir,'_worker.js'),worker.replace('/*HD_KEYS*/[]',JSON.stringify(illustrated?gallery.hdKeys():[])))
+ if(!edgeone){
+   save(path.join(dir,'_headers'),src('_headers')
+     .replaceAll('no-cache','public, max-age=180, stale-while-revalidate=300')
+     .replace(/Content-Security-Policy:.*/,'Content-Security-Policy: '+csp+"; frame-ancestors 'none'")
+     .replace('strict-origin-when-cross-origin','no-referrer'))
+   save(path.join(dir,'_routes.json'),src('_routes.json'))
+   const worker=src('worker.mjs')
+   assert(worker.includes('/*HD_KEYS*/[]'))
+   save(path.join(dir,'_worker.js'),worker.replace('/*HD_KEYS*/[]',JSON.stringify(illustrated?gallery.hdKeys():[])))
+ }
  if(illustrated){gallery.copyTo(dir);gallery.copyI18n(dir)}
  assert.deepEqual(fs.readdirSync(dir).sort(),expected.concat(folders).sort())
 
  const br=s=>z.brotliCompressSync(Buffer.from(s)).length
  console.log(dir,'html',Buffer.byteLength(html),'br',br(html),'core',Buffer.byteLength(coreCode),'br',br(coreCode),'catalog',Buffer.byteLength(catalogCode),'br',br(catalogCode))
- if(target){
+ if(edgeone){
+  console.log('EdgeOne static output ready. Edge function at edge-functions/tp/[[default]].js')
+ }else if(target){
   const hashes=Object.fromEntries(expected.map(k=>[k,crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,k))).digest('hex')]))
   console.log('Cloudflare build SHA-256',hashes)
  }else console.log('Offline worker only. No live endpoint configuration loaded.')
 }
 // Keep synthetic fixtures for regression tests. Only the illustrated build is published.
-if(!target)page(false)
+if(!target&&!edgeone)page(false)
 page(true)

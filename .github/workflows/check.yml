@@ -53,6 +53,7 @@ jobs:
           node cloud/test.js
           node cloud/pages/test-db.mjs
           node cloud/pages/test-release.mjs
+          node cloud/pages/test-edgeone.mjs
       - name: Exercise the entry, guest mode, encounters and archive in Chrome
         run: |
           CHROMIUM_PATH="$(command -v google-chrome)"
