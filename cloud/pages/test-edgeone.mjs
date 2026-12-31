@@ -37,7 +37,7 @@ try{
   const evil=await mod.onRequest({request:new Request('https://evil.example/tp/ready'),env:{}})
   assert.equal(evil.status,403)
 
-  // 2. /tp/v2/session anonymous -> 200 {uid:null}
+  // 2. /tp/v2/session anonymous -> 200 {uid:null}, including runtimes where req.body lacks getReader()
   const anon=await mod.onRequest({
     request:new Request('https://terra-palette.top/tp/v2/session',{
       method:'POST',headers:{Origin:'https://terra-palette.top','Sec-Fetch-Site':'same-origin','Content-Type':'application/json'},body:'{}'
@@ -46,6 +46,22 @@ try{
   })
   assert.equal(anon.status,200)
   assert.deepEqual(await anon.json(),{uid:null})
+  const textOnlyReq={
+    url:'https://terra-palette.top/tp/v2/session',method:'POST',
+    headers:new Headers({Origin:'https://terra-palette.top','Sec-Fetch-Site':'same-origin','Content-Type':'application/json'}),
+    body:null,async text(){return '{}'}
+  }
+  const anonText=await mod.onRequest({request:textOnlyReq,env:{}})
+  assert.equal(anonText.status,200)
+  assert.deepEqual(await anonText.json(),{uid:null})
+  const tooBig=await mod.onRequest({
+    request:new Request('https://terra-palette.top/tp/v2/session',{
+      method:'POST',headers:{Origin:'https://terra-palette.top','Sec-Fetch-Site':'same-origin','Content-Type':'application/json'},
+      body:'{"pad":"'+'x'.repeat(5000)+'"}'
+    }),
+    env:{}
+  })
+  assert.equal(tooBig.status,413)
 
   // 3. Runtime TP_AUTH_ORIGIN validation & routing for authenticated /tp/v2/session
   const seen=[]
