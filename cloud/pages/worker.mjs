@@ -10,20 +10,12 @@ const apiHeaders = {
 }
 const fail = status => new Response('{}', {status,headers: apiHeaders})
 async function parseBody(req,limit=MAX) {
-  if (!req.body || Number(req.headers.get('content-length')) > limit) throw Error('size')
-  const reader = req.body.getReader(), parts = []
-  let bytes = 0
-  while (true) {
-    const {done, value} = await reader.read()
-    if (done) break
-    bytes += value.byteLength
-    if (bytes > limit) { void reader.cancel().catch(()=>{}); throw Error('size') }
-    parts.push(value)
-  }
-  const data = new Uint8Array(bytes)
-  let pos = 0
-  for (const p of parts) { data.set(p,pos); pos += p.byteLength }
-  return JSON.parse(new TextDecoder().decode(data))
+  const len = Number(req.headers.get('content-length'))
+  if (Number.isFinite(len) && len > limit) throw Error('size')
+  const text = await req.text()
+  if (!text) raise(400, 'input')
+  if (new TextEncoder().encode(text).byteLength > limit) throw Error('size')
+  return JSON.parse(text)
 }
 
 // Fixed routes only. All upstream sessions remain in the same Neon Auth branch.
