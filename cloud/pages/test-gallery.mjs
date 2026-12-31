@@ -36,6 +36,11 @@ try{
     assert.equal(res.headers.get('Set-Cookie'),null)
     assert(seen.pop().endsWith('/skin/'+file))
   }
+  const customArt=await worker.fetch(new Request('https://terra-palette.top'+hdPath+'char_002_amiya_1.png'),{})
+  assert.equal(customArt.status,200)
+  assert(seen.pop().endsWith('/skin/char_002_amiya_1b.png'))
+  const evilArt=await worker.fetch(new Request('https://evil.example'+hdPath+'char_002_amiya_1.png'),{})
+  assert.equal(evilArt.status,403)
   globalThis.fetch=async()=>new Response('redirect',{status:302,headers:{
     'Content-Type':'image/png','Location':'https://example.invalid/redirect'}})
   assert.equal((await request('char_002_amiya_1.png')).status,502)

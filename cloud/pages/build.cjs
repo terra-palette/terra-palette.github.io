@@ -35,8 +35,8 @@ const ogMeta=[
   '<meta property="og:site_name" content="Terra Palette · 泰拉拾色">',
   '<meta property="og:title" content="Terra Palette · 泰拉拾色">',
   '<meta property="og:description" content="Match any photo\'s 5-colour palette to Arknights operators, collect real-world colours on a Color Walk, and create postcards locally in your browser.">',
-  '<meta property="og:url" content="https://terra-palette.pages.dev/">',
-  '<meta property="og:image" content="https://terra-palette.pages.dev/og-card.jpg">',
+  '<meta property="og:url" content="https://terra-palette.top/">',
+  '<meta property="og:image" content="https://terra-palette.top/og-card.jpg">',
   '<meta property="og:image:type" content="image/jpeg">',
   '<meta property="og:image:width" content="1200">',
   '<meta property="og:image:height" content="630">',
@@ -44,7 +44,7 @@ const ogMeta=[
   '<meta name="twitter:card" content="summary_large_image">',
   '<meta name="twitter:title" content="Terra Palette · 泰拉拾色">',
   '<meta name="twitter:description" content="Match any photo\'s 5-colour palette to Arknights operators, walk with swatches, and craft custom postcards locally.">',
-  '<meta name="twitter:image" content="https://terra-palette.pages.dev/og-card.jpg">'
+  '<meta name="twitter:image" content="https://terra-palette.top/og-card.jpg">'
 ].join('')
 function src(file){
  if(file==='index.html'){
@@ -339,12 +339,16 @@ function page(illustrated){
  assert(html.includes('data-accounts="cloud"')&&!html.includes("location.hostname === 'terra-palette.github.io'"))
  assert(!/<script(?![^>]*\bsrc=)/i.test(html),'Expected zero inline scripts in index.html')
 
- // Build deterministic Service Worker precaching the shell and all hashed chunks.
- const swAssetPaths=Object.keys(assetFiles).sort().map(n=>'/assets/'+n)
- const buildDigest=shortHash(html+'\n'+swAssetPaths.join('\n'))
+ // Build deterministic Service Worker precaching the shell and core chunks (lazy chunks best-effort).
+ const coreSwAssets=['/'+catalogPath,'/'+corePath]
+ const lazySwAssets=Object.keys(assetFiles).sort().map(n=>'/assets/'+n).filter(p=>!coreSwAssets.includes(p))
+ const buildDigest=shortHash(html+'\n'+coreSwAssets.concat(lazySwAssets).join('\n'))
  const swSrc=src('sw.js')
- assert(swSrc.includes("'__TP_BUILD__'")&&swSrc.includes('/*__TP_ASSETS__*/[]'))
- const swCode=minJs(swSrc.replace("'__TP_BUILD__'",JSON.stringify(buildDigest)).replace('/*__TP_ASSETS__*/[]',JSON.stringify(swAssetPaths)))
+ assert(swSrc.includes("'__TP_BUILD__'")&&swSrc.includes('/*__TP_CORE__*/[]')&&swSrc.includes('/*__TP_LAZY__*/[]'))
+ const swCode=minJs(swSrc
+   .replace("'__TP_BUILD__'",JSON.stringify(buildDigest))
+   .replace('/*__TP_CORE__*/[]',JSON.stringify(coreSwAssets))
+   .replace('/*__TP_LAZY__*/[]',JSON.stringify(lazySwAssets)))
 
  const dir=path.join(base,target?'cloudflare':illustrated?'offline-gallery':'offline-worker')
  fs.mkdirSync(dir,{recursive:true})

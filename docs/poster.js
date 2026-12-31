@@ -73,9 +73,9 @@ function parseChallengeKey(raw){
 
 function challengeUrl(op,loc=typeof location!=='undefined'?location:null){
   const key=parseChallengeKey(op?.key||'')
-  if(!key)return 'https://terra-palette.pages.dev/'
+  if(!key)return 'https://terra-palette.top/'
   const hash='#challenge/'+key
-  if(!loc||loc.protocol==='file:'||!loc.origin||loc.origin==='null')return 'https://terra-palette.pages.dev/'+hash
+  if(!loc||loc.protocol==='file:'||!loc.origin||loc.origin==='null')return 'https://terra-palette.top/'+hash
   const path=loc.pathname&&loc.pathname!=='/index.html'?loc.pathname:'/'
   return loc.origin+path+hash
 }

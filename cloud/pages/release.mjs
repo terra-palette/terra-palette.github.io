@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {setTimeout as delay} from 'node:timers/promises'
 const repository='terra-palette/terra-palette.github.io'
-const project='terra-palette', host=project+'.pages.dev'
+const project='terra-palette', host=project+'.pages.dev', customHost='terra-palette.top'
 const root=fileURLToPath(new URL('../../',import.meta.url))
 const complete=join(root,'dist/pages/cloudflare')
 const fixture=join(root,'dist/pages/offline-gallery')
@@ -55,7 +55,8 @@ export function inspect(dir=complete,offline=fixture){
       const scrubbed=content
         .replace(/https:\/\/ep-[a-z0-9-]+\.neonauth\.[a-z0-9.-]+\.neon\.tech/g,'https://identity.example.invalid')
         .replace(/https:\/\/ep-[a-z0-9-]+\.apirest\.[a-z0-9.-]+\.neon\.tech/g,'https://data.example.invalid')
-      requireThat(!content.includes('.example.invalid')&&!content.includes('/tp/session')&&scrubbed===expected&&content.includes("const HOST = 'https://"+host+"'"),'Worker configuration mismatch')
+      requireThat(!content.includes('.example.invalid')&&!content.includes('/tp/session')&&scrubbed===expected&&
+        content.includes("const HOST = 'https://"+host+"'")&&content.includes("const CUSTOM_HOST = 'https://"+customHost+"'"),'Worker configuration mismatch')
     }else requireThat(content===expected,'Unexpected difference from offline build')
     output[name]=content
   }
@@ -66,7 +67,7 @@ export function inspect(dir=complete,offline=fixture){
     externalScripts[0].startsWith('catalog.')&&externalScripts[1].startsWith('core.')&&
     Boolean(assets[externalScripts[0]])&&Boolean(assets[externalScripts[1]])&&
     assets[externalScripts[1]].includes('/tp/v2/')&&
-    html.includes('data-accounts="cloud"')&&html.includes('https://'+host+'/og-card.jpg')&&!html.includes('neon.tech'),'Unexpected app shell')
+    html.includes('data-accounts="cloud"')&&html.includes('https://'+customHost+'/og-card.jpg')&&!html.includes('neon.tech'),'Unexpected app shell')
   const csp="script-src 'self'"
   const workerCsp="worker-src 'self'"
   requireThat(html.includes(csp)&&output._headers.includes(csp)&&html.includes(workerCsp)&&output._headers.includes(workerCsp),'Invalid CSP policy')

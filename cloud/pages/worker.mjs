@@ -34,6 +34,8 @@ const BOOK_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp19_book'
 const ERASE_RPC = 'https://data.example.invalid/neondb/rest/v1/rpc/tp25_erase'
 const MGMT_BASE = 'https://console.neon.tech/api/v2/projects/'
 const HOST = 'https://terra-palette.pages.dev'
+const CUSTOM_HOST = 'https://terra-palette.top'
+const HOSTS = new Set([CUSTOM_HOST, HOST])
 const COOKIE = '__Host-tp2'
 const NEON = '__Secure-neon-auth.session_token'
 const signed = s => typeof s==='string' && /^[a-zA-Z0-9_\-]+\.[a-zA-Z0-9_\-]+\.[a-zA-Z0-9_\-]+$/.test(s) && s.length<=16377
@@ -331,12 +333,12 @@ export default {
  async fetch(req,env,ctx){
    const url=new URL(req.url)
    if(!url.pathname.startsWith('/tp/'))return env.ASSETS.fetch(req)
-   if(url.origin!==HOST)return fail(403)
+   if(!HOSTS.has(url.origin))return fail(403)
    if(url.pathname.startsWith('/tp/art/'))return illustration(req,url,ctx)
    if(url.pathname==='/tp/ready'&&req.method==='GET'&&!url.search)
      return new Response('19G.1',{headers:{'Content-Type':'text/plain','Cache-Control':'no-store',
        'Access-Control-Allow-Origin':'https://terra-palette.github.io','X-Robots-Tag':'noindex'}})
-   if(url.pathname.startsWith('/tp/v2/'))return access(req,url,HOST,env)
+   if(url.pathname.startsWith('/tp/v2/'))return access(req,url,url.origin,env)
    return fail(404)
  }
 }
